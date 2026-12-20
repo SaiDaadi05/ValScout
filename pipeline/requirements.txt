@@ -1,0 +1,5 @@
+orjson
+zstandard
+numpy
+scipy
+pillow

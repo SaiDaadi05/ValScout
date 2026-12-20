@@ -1,0 +1,244 @@
+"use client";
+
+import { useState } from "react";
+import { Page } from "@/components/Page";
+import { useMatch } from "@/components/MatchContext";
+import { Card, Chip, Empty, SectionTitle, Toggle } from "@/components/ui";
+import { ACCENT, pct, title } from "@/lib/format";
+import { usePatterns } from "@/lib/useData";
+import type { Finding, PatternKind, PatternMap, PatternSideTable, Side, TeamProfile } from "@/lib/types";
+
+const GROUPS: { key: string; label: string; hint: string; kinds: PatternKind[] }[] = [
+  { key: "open", label: "Opening duels", hint: "Where and how fast they take the first fight, and who takes it.", kinds: ["opening", "tempo"] },
+  { key: "after", label: "After the first kill", hint: "Where they end up once the opening duel is won or lost.", kinds: ["first-kill-rotation"] },
+  { key: "setup", label: "Setups and rotations", hint: "Who plays where, how they stack, and how fast they rotate.", kinds: ["setup", "rotation"] },
+  { key: "util", label: "Utility", hint: "What comes out before contact, and which ability swings rounds.", kinds: ["utility"] },
+  { key: "react", label: "How they react", hint: "What changes after a failed hit, a lost site, or an enemy Operator.", kinds: ["vs-opponent", "retake", "post-plant", "economy"] },
+];
+
+const SIDE_TAG: Record<Side, string> = { attacker: "ATK", defender: "DEF" };
+
+export default function PatternsPage() {
+  return (
+    <Page href="/patterns" title={({ them, scope }) => `${them.team.name} patterns on ${title(scope.map ?? "")}`}>
+      {({ them, scope }) => <Patterns them={them} map={scope.map ?? ""} />}
+    </Page>
+  );
+}
+
+function Patterns({ them, map }: { them: TeamProfile; map: string }) {
+  const { filters } = useMatch();
+  const { data, error, loading } = usePatterns(them.team.id);
+  const [weak, setWeak] = useState(false);
+  if (error) return <Empty>Patterns have not been built yet. Run npm run pipeline.</Empty>;
+  if (loading || !data) return <div className="h-44 animate-pulse rounded-2xl bg-panel" />;
+  const pm = data.maps[map];
+  if (!pm) return <Empty>Not enough {title(map)} maps for {them.team.name} to find patterns (needs 2+).</Empty>;
+  const side = filters.side === "both" ? null : filters.side;
+  const shown = pm.findings.filter((f) => (!side || !f.side || f.side === side) && (weak || f.strength !== "weak"));
+  const key = shown.filter((f) => f.strength === "strong").slice(0, 5);
+  let step = 1;
+  return (
+    <>
+      <Card>
+        <SectionTitle
+          step={step++}
+          hint={`${pm.games} maps, ${pm.rounds} rounds on ${title(map)}.`}
+          sub="Strongest patterns first. Strong = 15+ rounds and a clear gap to their usual; positions are estimated from sparse event samples."
+          right={
+            <Toggle on={weak} onClick={() => setWeak(!weak)} color={ACCENT}>
+              Show weak signals
+            </Toggle>
+          }
+        >
+          Key patterns
+        </SectionTitle>
+        {key.length ? <FindingList rows={key} /> : <Empty>No strong patterns on this map yet.</Empty>}
+      </Card>
+      {GROUPS.map((g) => {
+        const rows = shown.filter((f) => g.kinds.includes(f.kind) && !key.includes(f));
+        const table = <GroupTable group={g.key} pm={pm} side={side} />;
+        if (!rows.length && !table) return null;
+        return (
+          <Card key={g.key}>
+            <SectionTitle step={step++} hint={g.hint}>
+              {g.label}
+            </SectionTitle>
+            {rows.length > 0 && <FindingList rows={rows} />}
+            {table}
+          </Card>
+        );
+      })}
+      <Opponents pm={pm} />
+    </>
+  );
+}
+
+function FindingList({ rows }: { rows: Finding[] }) {
+  return (
+    <ul className="flex flex-col">
+      {rows.map((f) => (
+        <li key={f.id} className="flex items-start gap-3 border-b border-slate-100 py-2.5 last:border-0">
+          <span
+            className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+            style={{ background: f.strength === "strong" ? ACCENT : f.strength === "moderate" ? "#64748B" : "transparent", border: f.strength === "weak" ? "1px solid #64748B" : undefined }}
+            title={`${f.strength} signal`}
+          />
+          <span className="w-9 shrink-0 pt-px text-[11px] font-semibold tracking-wide text-slate-400">{f.side ? SIDE_TAG[f.side] : ""}</span>
+          <span className="flex-1 text-[14px] leading-snug text-slate-800">{f.text}</span>
+          <span className="shrink-0 pt-px text-[11.5px] tabular-nums text-slate-400" title="Rounds behind this pattern">
+            {f.n} rds
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function sides(pm: PatternMap, side: Side | null): [Side, PatternSideTable][] {
+  return (["attacker", "defender"] as Side[]).filter((s) => (!side || s === side) && pm.tables[s]).map((s) => [s, pm.tables[s]!]);
+}
+
+const th = "pb-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400";
+const td = "py-1.5 pr-4 text-[13px] tabular-nums text-slate-700";
+
+function splitText(p: Record<string, number>) {
+  const tot = Object.values(p).reduce((a, b) => a + b, 0);
+  return tot
+    ? Object.entries(p)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `${k} ${pct(v / tot)}`)
+        .join(" · ")
+    : "—";
+}
+
+function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: Side | null }) {
+  if (group === "after") {
+    const atk = side === "defender" ? undefined : pm.tables.attacker?.afterOpening;
+    if (!atk?.length) return null;
+    return (
+      <div className="overflow-x-auto">
+        <table className="w-full">
+          <thead>
+            <tr>
+              <th className={th}>If they</th>
+              <th className={th}>Rounds</th>
+              <th className={th}>They plant</th>
+              <th className={th}>Plant rate</th>
+              <th className={th}>Round win</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...atk].sort((a, b) => b.n - a.n).map((r) => (
+              <tr key={r.opening + r.where} className="border-t border-slate-100">
+                <td className={td}>
+                  {r.opening} the opener {r.where === "Mid" ? "in Mid" : `on ${r.where}`}
+                </td>
+                <td className={td}>{r.n}</td>
+                <td className={td}>{splitText(r.plants)}</td>
+                <td className={td}>{pct(r.plantRate)}</td>
+                <td className={td}>{pct(r.winRate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+  if (group === "setup") {
+    const def = side === "attacker" ? undefined : pm.tables.defender;
+    if (!def?.setups?.length) return null;
+    return (
+      <div className="grid gap-6 md:grid-cols-2">
+        <div>
+          <span className={th}>Defense setups at 15 s</span>
+          <ul className="mt-1 flex flex-col gap-1">
+            {def.setups.map((s) => (
+              <li key={s.setup} className="flex items-center justify-between text-[13px] text-slate-700">
+                <span>{s.setup}</span>
+                <span className="tabular-nums text-slate-400">{s.n} rds</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <span className={th}>Where each player starts on defense</span>
+          <ul className="mt-1 flex flex-col gap-1">
+            {(def.anchors ?? []).filter((a) => a.n >= 5).slice(0, 6).map((a) => (
+              <li key={a.player} className="flex items-center justify-between text-[13px] text-slate-700">
+                <span>{a.player}</span>
+                <span className="tabular-nums text-slate-400">
+                  {a.region} {pct(a.share)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    );
+  }
+  if (group === "util") {
+    const rows = sides(pm, side);
+    if (!rows.length) return null;
+    return (
+      <div className="grid gap-6 md:grid-cols-2">
+        {rows.map(([s, t]) => (
+          <div key={s} className="overflow-x-auto">
+            <span className={th}>{s === "attacker" ? "Attack" : "Defense"}: used before contact</span>
+            <table className="mt-1 w-full">
+              <tbody>
+                {(t.utility ?? []).slice(0, 6).map((u) => (
+                  <tr key={u.agent + u.ability} className="border-t border-slate-100">
+                    <td className={td}>
+                      {title(u.agent)} · {title(u.ability)}
+                    </td>
+                    <td className={td}>{pct(u.early)}</td>
+                    <td className={`${td} text-slate-400`}>{u.zone ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (group === "open") {
+    const rows = sides(pm, side);
+    if (!rows.length) return null;
+    return (
+      <div className="flex flex-wrap gap-2">
+        {rows.map(([s, t]) => (
+          <Chip key={s}>
+            {s === "attacker" ? "Attack" : "Defense"}: first kill {pct(t.fkShare)} · round win {pct(t.winRate)}
+            {t.firstContact !== undefined ? ` · contact ~${Math.round(t.firstContact)} s` : ""}
+          </Chip>
+        ))}
+      </div>
+    );
+  }
+  return null;
+}
+
+function Opponents({ pm }: { pm: PatternMap }) {
+  const byOpp = new Map<string, { w: number; l: number }>();
+  for (const o of pm.tables.opponents) {
+    const e = byOpp.get(o.opp) ?? { w: 0, l: 0 };
+    if (o.won) e.w += o.n;
+    else e.l += o.n;
+    byOpp.set(o.opp, e);
+  }
+  if (!byOpp.size) return null;
+  return (
+    <Card>
+      <SectionTitle hint="Who these patterns were seen against (their wins–losses on this map).">Opponents in this sample</SectionTitle>
+      <div className="flex flex-wrap gap-2">
+        {[...byOpp.entries()].map(([o, e]) => (
+          <Chip key={o}>
+            {o} {e.w}–{e.l}
+          </Chip>
+        ))}
+      </div>
+    </Card>
+  );
+}

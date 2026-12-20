@@ -1,0 +1,161 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), sans-serif;
+}
+
+/*
+ * Dark theme. The slate scale is flipped so existing utilities read well on a dark canvas:
+ * low numbers are dark surfaces and borders, high numbers are light text.
+ * Light tints of accent hues (50-200) become dark washes, deep shades (700-900) become light text.
+ */
+@theme {
+  --color-canvas: #060b13;
+  --color-panel: rgba(16, 28, 44, 0.72);
+  --color-rail: rgba(9, 17, 28, 0.78);
+  --color-glass: rgba(148, 190, 230, 0.06);
+  --color-edge: rgba(148, 190, 230, 0.15);
+
+  --color-slate-50: #0f1a2a;
+  --color-slate-100: #172539;
+  --color-slate-200: #22344d;
+  --color-slate-300: #33496a;
+  --color-slate-400: #8ea2b9;
+  --color-slate-500: #a3b4c8;
+  --color-slate-600: #b7c5d6;
+  --color-slate-700: #cfdae6;
+  --color-slate-800: #e4ecf4;
+  --color-slate-900: #f1f6fb;
+  --color-slate-950: #f8fbfe;
+
+  --color-violet-50: #221a3d;
+  --color-violet-200: #4c3a85;
+  --color-violet-800: #ddd6fe;
+  --color-violet-900: #ede9fe;
+  --color-rose-50: #2d1522;
+  --color-rose-700: #fda4af;
+  --color-rose-800: #fecdd3;
+  --color-rose-900: #ffe4e6;
+  --color-orange-50: #2c1a10;
+  --color-orange-600: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-blue-50: #121f3d;
+  --color-blue-600: #60a5fa;
+  --color-blue-700: #93c5fd;
+  --color-amber-50: #2a1f0c;
+  --color-amber-300: #78591c;
+  --color-amber-900: #fde68a;
+  --color-teal-100: #ccfbf1;
+  --color-teal-700: #5eead4;
+  --color-teal-900: #99f6e4;
+  --color-green-700: #4ade80;
+  --color-red-700: #f87171;
+}
+
+/* Pages that print (the one-page brief) keep the light palette. */
+.light {
+  --color-panel: #ffffff;
+  --color-edge: #e2e8f0;
+  --color-glass: #ffffff;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+  background: #fff;
+  color: #0f172a;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  background-image: radial-gradient(ellipse 80% 60% at 60% -10%, rgba(14, 116, 160, 0.28), transparent 70%), radial-gradient(ellipse 60% 50% at 10% 110%, rgba(14, 90, 140, 0.18), transparent 70%);
+  background-attachment: fixed;
+  color: var(--color-slate-800);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 15px;
+  color-scheme: dark;
+}
+
+/* Glass surfaces: every panel blurs what is behind it. */
+.bg-panel,
+.bg-rail,
+.glass {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.glass {
+  background: var(--color-glass);
+  border: 1px solid var(--color-edge);
+}
+
+/* Soft blue glow behind a map; maps stay flat and top-down. */
+.map-glow {
+  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 116, 160, 0.08) 45%, rgba(6, 11, 19, 0) 70%), #08111c;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.t {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.t th,
+.t td {
+  border-bottom: 1px solid var(--color-slate-200);
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+.t thead th {
+  color: var(--color-slate-500);
+  font-weight: 500;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.t tbody tr:last-child td,
+.t tbody tr:last-child th {
+  border-bottom: none;
+}
+.t tbody tr:hover {
+  background: var(--color-slate-50);
+}
+
+input[type="range"] {
+  accent-color: #38bdf8;
+}
+
+select {
+  color-scheme: dark;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff;
+    background-image: none;
+  }
+  aside,
+  nav,
+  button {
+    display: none !important;
+  }
+  main {
+    width: 100%;
+  }
+}

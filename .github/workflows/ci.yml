@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Data API is reachable (answers "missing" without local data)
+        run: |
+          npx next start -p 3000 &
+          for i in $(seq 1 30); do curl -s localhost:3000 >/dev/null && break; sleep 1; done
+          curl -s localhost:3000/api/data/index.json | tee /tmp/api.txt
+          grep -q '"missing"' /tmp/api.txt
+
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r pipeline/requirements.txt
+      - run: python -m py_compile pipeline/*.py
+
+  no-data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make sure no licensed GRID data is committed
+        run: |
+          if git ls-files | grep -Ei '\.(zst|jsonl|parquet|sqlite|duckdb)$|^data/|stl-hackathon-2026-grid-starter'; then
+            echo "Licensed data files are tracked. Remove them from git history."; exit 1
+          fi
