@@ -6,7 +6,6 @@ import { useState } from "react";
 import { useMatch } from "./MatchContext";
 import { pageFor, SECTIONS } from "./nav";
 import { FilterPanel } from "./FilterPanel";
-import { CoachPanel } from "./CoachPanel";
 import { Icon } from "./ui";
 import { ACCENT, THEM_COLOR, US_COLOR } from "@/lib/format";
 import { DATA_VERSION, type TeamMeta } from "@/lib/types";
@@ -49,8 +48,8 @@ function TeamSelect({ value, onChange, teams, label, color }: { value: string; o
   );
 }
 
-/** Top bar: logo, the four sections as pills, the matchup and Ask AI. */
-function TopBar({ onCoach, coachOpen }: { onCoach: () => void; coachOpen: boolean }) {
+/** Top bar: logo, the four sections as pills and the matchup. */
+function TopBar() {
   const path = usePathname();
   const page = pageFor(path);
   const { index, usId, themId, setUs, setThem } = useMatch();
@@ -86,13 +85,6 @@ function TopBar({ onCoach, coachOpen }: { onCoach: () => void; coachOpen: boolea
         <span className="px-1 text-[12px] font-bold text-slate-400">vs</span>
         <TeamSelect label="Scouting" value={themId} onChange={setThem} teams={teams} color={THEM_COLOR} />
       </section>
-      <button
-        onClick={onCoach}
-        aria-pressed={coachOpen}
-        className={`flex flex-none items-center gap-2 rounded-full px-4 py-2.5 text-[14px] font-extrabold transition-colors ${coachOpen ? "bg-slate-200 text-slate-950 shadow-[inset_0_0_0_1px_rgba(56,189,248,.6)]" : "bg-sky-300 text-[#04131E] shadow-[0_6px_22px_rgba(56,189,248,.35)] hover:bg-sky-200"}`}
-      >
-        <Icon name="spark" size={16} /> Ask AI
-      </button>
     </header>
   );
 }
@@ -128,14 +120,14 @@ function Rail() {
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const page = pageFor(path);
-  const { index, usId, themId, setUs, setThem, coachOpen, setCoachOpen } = useMatch();
+  const { index, usId, themId, setUs, setThem } = useMatch();
   const [sideOpen, setSideOpen] = useState(false);
   const teams = index?.teams ?? [];
   const print = path === "/brief";
   const hasFilters = page.filters.length > 0 && !print;
   return (
     <div className="min-h-screen text-slate-800">
-      <TopBar onCoach={() => setCoachOpen(!coachOpen)} coachOpen={coachOpen} />
+      <TopBar />
       <div className="flex">
         <Rail />
 
@@ -169,12 +161,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <StaleData />
           {children}
         </main>
-
-        {coachOpen && !print && (
-          <aside aria-label="Coach AI" className="fixed bottom-0 right-0 top-16 z-40 w-[360px] max-w-[92vw] border-l border-edge bg-[#0a131f]/95 shadow-2xl backdrop-blur-xl 2xl:sticky 2xl:top-16 2xl:h-[calc(100vh-4rem)] 2xl:shadow-none">
-            <CoachPanel page={page} onClose={() => setCoachOpen(false)} />
-          </aside>
-        )}
       </div>
     </div>
   );
