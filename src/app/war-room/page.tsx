@@ -7,7 +7,7 @@ import { RoundExplorer } from "@/components/RoundExplorer";
 import { MovementMap } from "@/components/MovementMap";
 import { QUESTIONS, QuestionAnswer, QuestionList, type Question } from "@/components/MapQuestions";
 import { Bar, Card, Icon, MiniBars, SectionTitle, Segmented, Toggle } from "@/components/ui";
-import { ACCENT, pct, title } from "@/lib/format";
+import { ACCENT, LOSS, pct, rateColor, recordColor, title, WIN } from "@/lib/format";
 import type { TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 import { useMatch } from "@/components/MatchContext";
@@ -137,24 +137,25 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
       return {
         layer: null,
         legend: [
-          ["line", ACCENT, `They won the duel (${w}): blue dot = their shooter, line = the shot, arrow = the player who died`],
-          ["line", "#E2E8F0", `They lost it (${duels.length - w}): blue ring = their player who died, white dot = the opponent who shot`],
-          ...(showPaths ? ([["path", ACCENT, "Paths: how each player got there in the 10 s before (blue = theirs, dashed white = opponent)"]] as Swatch[]) : []),
+          ["line", WIN, `Won (${w})`],
+          ["line", LOSS, `Lost (${duels.length - w})`],
+          ["dot", ACCENT, "Their player · white = opponent · arrow points at who died"],
+          ...(showPaths ? ([["path", ACCENT, "How they got there, last 10 s (dashed = opponent)"]] as Swatch[]) : []),
         ] as Swatch[],
         count: `${duels.length} opening duels${zone ? ` in ${zone}` : ""}`,
       };
     }
     if (view === "fk") {
       const pts: Pt[] = [];
-      for (const k of sp.kills) if (k[6] && sideOk(k[3], k[8]) && tOk(k[2]) && playerOk(k[5])) pts.push({ u: k[0], v: k[1], r: 8, color: ACCENT, title: `${clock(k[2])} opening kill by ${nm(k[5])} (${title(k[4])})` });
+      for (const k of sp.kills) if (k[6] && sideOk(k[3], k[8]) && tOk(k[2]) && playerOk(k[5])) pts.push({ u: k[0], v: k[1], r: 8, color: WIN, title: `${clock(k[2])} opening kill by ${nm(k[5])} (${title(k[4])})` });
       const won = pts.length;
-      for (const k of sp.deaths) if (k[6] && sideOk(k[3], k[8]) && tOk(k[2]) && playerOk(k[5])) pts.push({ u: k[0], v: k[1], r: 8, color: "#E2E8F0", ring: true, title: `${clock(k[2])} opening death: ${nm(k[5])}` });
-      return { layer: L(pts), legend: [["dot", ACCENT, `They won the duel (${won})`], ["ring", "#E2E8F0", `They lost it, dot = where their player died (${pts.length - won})`]] as Swatch[], count: `${pts.length} opening duels` };
+      for (const k of sp.deaths) if (k[6] && sideOk(k[3], k[8]) && tOk(k[2]) && playerOk(k[5])) pts.push({ u: k[0], v: k[1], r: 8, color: LOSS, ring: true, title: `${clock(k[2])} opening death: ${nm(k[5])}` });
+      return { layer: L(pts), legend: [["dot", WIN, `Won, where their player shot from (${won})`], ["ring", LOSS, `Lost, where their player died (${pts.length - won})`]] as Swatch[], count: `${pts.length} opening duels` };
     }
     if (view === "fights") {
-      const k = sp.kills.filter((x) => sideOk(x[3], x[8]) && tOk(x[2]) && playerOk(x[5])).map((x) => ({ u: x[0], v: x[1], r: 6, color: ACCENT, title: `${clock(x[2])} ${nm(x[5])} killed with ${title(x[4])}` }));
-      const d = sp.deaths.filter((x) => sideOk(x[3], x[8]) && tOk(x[2]) && playerOk(x[5])).map((x) => ({ u: x[0], v: x[1], r: 6, color: "#94A3B8", ring: true, title: `${clock(x[2])} ${nm(x[5])} died` }));
-      return { layer: L([...d, ...k]), legend: [["dot", ACCENT, `Kill: where their player stood when they got the kill (${k.length})`], ["ring", "#94A3B8", `Death: where their player died (${d.length})`]] as Swatch[], count: `${k.length} kills and ${d.length} deaths` };
+      const k = sp.kills.filter((x) => sideOk(x[3], x[8]) && tOk(x[2]) && playerOk(x[5])).map((x) => ({ u: x[0], v: x[1], r: 6, color: WIN, title: `${clock(x[2])} ${nm(x[5])} killed with ${title(x[4])}` }));
+      const d = sp.deaths.filter((x) => sideOk(x[3], x[8]) && tOk(x[2]) && playerOk(x[5])).map((x) => ({ u: x[0], v: x[1], r: 6, color: LOSS, ring: true, title: `${clock(x[2])} ${nm(x[5])} died` }));
+      return { layer: L([...d, ...k]), legend: [["dot", WIN, `Kill (${k.length})`], ["ring", LOSS, `Death (${d.length})`]] as Swatch[], count: `${k.length} kills and ${d.length} deaths` };
     }
     if (view === "util") {
       const cs = sp.casts.filter((c) => sideOk(c[3], c[9]) && tOk(c[2]) && playerOk(c[6]));
@@ -170,16 +171,16 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
       const ps = sp.plants.filter((p) => roundOk(p[5]) && tOk(p[2]) && side !== "defender");
       const w = ps.filter((p) => p[4]).length;
       return {
-        layer: L(ps.map((p) => ({ u: p[0], v: p[1], r: 7, color: p[4] ? ACCENT : "#64748B", title: `${clock(p[2])} plant on ${p[3]}, round ${p[4] ? "won" : "lost"}` }))),
-        legend: [["dot", ACCENT, `Plant, round won (${w})`], ["dot", "#64748B", `Plant, round lost (${ps.length - w})`]] as Swatch[],
+        layer: L(ps.map((p) => ({ u: p[0], v: p[1], r: 7, color: p[4] ? WIN : LOSS, title: `${clock(p[2])} plant on ${p[3]}, round ${p[4] ? "won" : "lost"}` }))),
+        legend: [["dot", WIN, `Round won (${w})`], ["dot", LOSS, `Round lost (${ps.length - w})`]] as Swatch[],
         count: side === "defender" ? "Plants only happen on attack: switch the side to Attack or Both" : `${ps.length} plants`,
       };
     }
     const os = sp.op.filter((o) => sideOk(o[3], o[6]) && tOk(o[2]) && playerOk(o[4]));
     const k = os.filter((o) => o[5]).length;
     return {
-      layer: L(os.map((o) => ({ u: o[0], v: o[1], r: 8, color: o[5] ? ACCENT : "#E2E8F0", ring: !o[5], title: `${clock(o[2])} ${nm(o[4])}: ${o[5] ? "Operator kill" : "died holding the Operator"}` }))),
-      legend: [["dot", ACCENT, `Operator kill, where the shooter stood (${k})`], ["ring", "#E2E8F0", `Operator player died here (${os.length - k})`]] as Swatch[],
+      layer: L(os.map((o) => ({ u: o[0], v: o[1], r: 8, color: o[5] ? WIN : LOSS, ring: !o[5], title: `${clock(o[2])} ${nm(o[4])}: ${o[5] ? "Operator kill" : "died holding the Operator"}` }))),
+      legend: [["dot", WIN, `Operator kill (${k})`], ["ring", LOSS, `Operator player died (${os.length - k})`]] as Swatch[],
       count: `${k} Operator kills`,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -271,7 +272,10 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
                 </button>
                 {duelZones.map(([z, x]) => (
                   <button key={z} onClick={() => setZone(z === zone ? "*" : z)} title={`They won ${x.w} of ${x.n}`} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${zone === z ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-500 hover:text-slate-800"}`}>
-                    {z} <span className="tabular-nums opacity-70">{x.w}–{x.n - x.w}</span>
+                    {z}{" "}
+                    <span className="font-semibold tabular-nums" style={{ color: zone === z ? undefined : recordColor(x.w, x.n - x.w) }}>
+                      {x.w}–{x.n - x.w}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -280,7 +284,7 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
                   How they got there
                 </Toggle>
                 {pathsOn && !showPaths && <span>Pick a place or a shorter time to see the paths.</span>}
-                <span className="ml-auto">Numbers = duels won–lost there</span>
+                <span className="ml-auto">Numbers = duels won–lost</span>
               </div>
             </div>
           )}
@@ -321,7 +325,7 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
           </Card>
           {q && <QuestionAnswer q={q} them={them} map={activeMap} rounds={rounds} />}
           <Card>
-            <SectionTitle right={pool && <span className="text-[12.5px] text-slate-400">{pool.w}–{pool.l} in maps</span>}>Sites</SectionTitle>
+            <SectionTitle right={pool && <span className="text-[12.5px] text-slate-400"><b className="font-semibold" style={{ color: recordColor(pool.w, pool.l) }}>{pool.w}–{pool.l}</b> in maps</span>}>Sites</SectionTitle>
             <div className="grid grid-cols-2 gap-3">
               {[
                 ["Attack win", atk],
@@ -329,7 +333,15 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
               ].map(([l, rs]) => (
                 <div key={l as string} className="flex flex-col rounded-lg bg-canvas px-3 py-2.5">
                   <span className="text-[12px] text-slate-400">{l as string}</span>
-                  <span className="font-display text-2xl font-semibold text-slate-950">{pct((rs as typeof atk).filter((r) => r.won).length / Math.max(1, (rs as typeof atk).length))}</span>
+                  {(() => {
+                    const list = rs as typeof atk;
+                    const v = list.length ? list.filter((r) => r.won).length / list.length : null;
+                    return (
+                      <span className="font-display text-2xl font-semibold" style={{ color: rateColor(v) ?? "#F8FBFE" }}>
+                        {pct(v)}
+                      </span>
+                    );
+                  })()}
                 </div>
               ))}
             </div>
@@ -340,7 +352,7 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
                   <span className="font-semibold">{s}</span>
                   <Bar value={x.n} max={Math.max(...sites.map(([, y]) => y.n))} color={ACCENT} width="100%" />
                   <span className="whitespace-nowrap text-slate-600 tabular-nums">
-                    {x.n} · won {pct(x.won / x.n)} · {median(x.t) ?? "–"}s
+                    {x.n} · <b className="font-semibold" style={{ color: rateColor(x.won / x.n) }}>won {pct(x.won / x.n)}</b> · {median(x.t) ?? "–"}s
                   </span>
                 </div>
               ))}
@@ -367,8 +379,8 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
                 {fkZones.map(([z, x]) => (
                   <tr key={z} onClick={() => { setView("fk"); setMode("dots"); setZone(z); }} className="cursor-pointer hover:bg-slate-50" title="Show these duels on the map">
                     <th className="font-semibold">{z}</th>
-                    <td className="tabular-nums text-sky-400">{x.them}</td>
-                    <td className="tabular-nums text-slate-500">{x.us}</td>
+                    <td className="font-semibold tabular-nums" style={{ color: WIN }}>{x.them}</td>
+                    <td className="font-semibold tabular-nums" style={{ color: LOSS }}>{x.us}</td>
                   </tr>
                 ))}
               </tbody>

@@ -143,12 +143,12 @@ export function Bar({ value, max = 1, color, width = 72, height = 8, label }: { 
   );
 }
 
-/** Big number with a short label. Numbers are white unless `color` is the accent. */
+/** Big number with a short label. `color` tints the number, e.g. green/yellow/red from rateColor. */
 export function Stat({ label, value, sub, color }: { label: string; value: ReactNode; sub?: ReactNode; color?: string }) {
   return (
     <div className="flex min-w-[120px] flex-1 flex-col gap-0.5 rounded-2xl border border-edge bg-panel px-4 py-3" title={typeof sub === "string" ? sub : undefined}>
       <span className="text-[12px] text-slate-400">{label}</span>
-      <span className="text-[26px] font-bold leading-tight tracking-tight tabular-nums" style={{ color: color === ACCENT ? ACCENT : "#F1F6FB" }}>
+      <span className="text-[26px] font-bold leading-tight tracking-tight tabular-nums" style={{ color: color ?? "#F1F6FB" }}>
         {value}
       </span>
       {sub && <span className="truncate text-[11.5px] text-slate-400">{sub}</span>}

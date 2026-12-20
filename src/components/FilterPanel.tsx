@@ -5,7 +5,7 @@ import { useMatch } from "./MatchContext";
 import { Icon } from "./ui";
 import type { NavPage } from "./nav";
 import { BUYS, DEFAULT_FILTERS, effectiveMap, events, HALF_LABEL, mapsPlayed, SITUATION_LABEL, type FilterKey, type Filters, type Half, type Situation } from "@/lib/filters";
-import { BUY_LABEL, title } from "@/lib/format";
+import { BUY_LABEL, recordColor, title } from "@/lib/format";
 import type { Buy } from "@/lib/types";
 
 const ACC = "#38BDF8";
@@ -153,7 +153,7 @@ export function FilterPanel({ page }: { page: NavPage }) {
                   className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${on ? "border-sky-400/70 bg-sky-400/15" : "border-slate-100 bg-canvas hover:border-slate-200"}`}
                 >
                   <span className={`text-[13px] font-medium ${on ? "text-slate-950" : "text-slate-700"}`}>{title(m)}</span>
-                  <span className="text-[11px] tabular-nums text-slate-400">{p ? `${p.w}–${p.l}` : n}</span>
+                  <span className="text-[11.5px] font-semibold tabular-nums" style={{ color: p ? recordColor(p.w, p.l) : undefined }}>{p ? `${p.w}–${p.l}` : n}</span>
                 </button>
               );
             })}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ACCENT, title } from "@/lib/format";
+import { ACCENT, LOSS, title, WIN } from "@/lib/format";
 import { trail, type WalkGrid } from "@/lib/walk";
 import type { DuelPt } from "@/lib/types";
 
@@ -22,7 +22,8 @@ export function duelSvg(duels: DuelPt[], names: Record<string, string>, grid: Wa
     if (!ouv || !tuv) return;
     const shooter = won ? ouv : tuv;
     const victim = won ? tuv : ouv;
-    const color = won ? ACCENT : OTHER_C;
+    // the shot line says who won: green they won it, red they lost it
+    const color = won ? WIN : LOSS;
     if (paths) {
       for (const [f, c, dash] of [
         [oa, ACCENT, undefined],

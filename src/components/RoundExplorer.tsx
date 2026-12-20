@@ -6,7 +6,9 @@ import { FxMark, MarkerLegend, PlayerMarker, useUnitScale } from "./MapFx";
 import { Card, Icon, SectionTitle, Segmented, Toggle } from "./ui";
 import { useReplay } from "@/lib/useData";
 import { AbilityName, AgentName, useIcons } from "@/lib/icons";
-import { ACCENT, BUY_COLOR, BUY_LABEL, title } from "@/lib/format";
+import { ACCENT, BUY_LABEL, LOSS, title, WIN } from "@/lib/format";
+
+const BUY_LETTER: Record<string, string> = { pistol: "P", eco: "E", half: "H", full: "F" };
 import { FX_LABEL, fxOf } from "@/lib/abilityFx";
 import { posAt, trail, useWalkGrid } from "@/lib/walk";
 import type { OpSource, Replay, ReplayRound, TeamProfile } from "@/lib/types";
@@ -178,18 +180,18 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
                   onClick={() => { setRn(r.rn); setT(0); setPlaying(false); }}
                   title={`Round ${r.rn}: ${won ? them.team.name : opp?.[1]} won (${r.wt ?? ""}), ${them.team.name} ${BUY_LABEL[r.buy[tid]]}`}
                   className={`flex h-11 w-9 flex-col items-center justify-center rounded-md text-[11px] font-bold ${sel ? "ring-2 ring-slate-900 ring-offset-2 ring-offset-[#111a2d]" : ""}`}
-                  style={{ background: won ? "#FB718526" : "#1A2438", color: won ? THEM_C : OPP_C, opacity: inScope || sel ? 1 : 0.3 }}
+                  style={{ background: won ? `${WIN}2E` : `${LOSS}2E`, color: won ? WIN : LOSS, opacity: inScope || sel ? 1 : 0.3 }}
                 >
                   {r.rn}
-                  <span className="mt-0.5 h-1.5 w-5 rounded-full" style={{ background: BUY_COLOR[r.buy[tid]] }} />
+                  <span className="text-[9.5px] font-extrabold opacity-80">{BUY_LETTER[r.buy[tid]]}</span>
                 </button>
               );
             })}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-400">
-            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: "#FB718540" }} /> {them.team.name} won</span>
-            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm bg-slate-100" /> {opp?.[1]} won</span>
-            <span>Bar under the number = {them.team.name}&apos;s buy</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: WIN }} /> {them.team.name} won</span>
+            <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: LOSS }} /> {them.team.name} lost</span>
+            <span>Letter = their buy (P E H F)</span>
             {matching.size < rep.rounds.length && <span>Faded rounds don&apos;t match the filters</span>}
           </div>
           <RoundStory rep={rep} round={round} tid={tid} />
@@ -392,7 +394,7 @@ function RoundStory({ rep, round, tid }: { rep: Replay; round: ReplayRound; tid:
   ];
   const won = winner === tid;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-canvas px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${won ? THEM_C : OPP_C}` }}>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-canvas px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${won ? WIN : LOSS}` }}>
       <div className="flex flex-col">
         <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Round {round.rn}</span>
         <span className="font-display text-[22px] font-bold leading-none tabular-nums text-slate-950">

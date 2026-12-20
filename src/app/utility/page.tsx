@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Page } from "@/components/Page";
 import { MapCanvas, type Line } from "@/components/MapCanvas";
 import { Bar, Card, Icon, SectionTitle, Segmented, Stacked, Stat } from "@/components/ui";
-import { ACCENT, num, pct, SLOT_KEY, SLOT_ORDER, title } from "@/lib/format";
+import { ACCENT, num, pct, rateColor, SLOT_KEY, SLOT_ORDER, title } from "@/lib/format";
 import type { AbilityRow, League, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 import { abilitiesInScope, agentPoolInScope } from "@/lib/abilities";
@@ -199,7 +199,7 @@ function Lab({ them, us, league, scope, usScope }: { them: TeamProfile; us: Team
                       {num(r.atkPerRound, 2)} <span className="text-slate-400">/</span> {num(r.defPerRound, 2)}
                     </td>
                     <td className="tabular-nums">{pct(r.preContact / r.casts)}</td>
-                    <td className="tabular-nums">{pct(r.usedWon / Math.max(1, r.usedRounds))}</td>
+                    <td className="font-semibold tabular-nums" style={{ color: rateColor(r.usedRounds ? r.usedWon / r.usedRounds : null) }}>{pct(r.usedWon / Math.max(1, r.usedRounds))}</td>
                   </tr>
                 );
               })}
@@ -256,7 +256,7 @@ function Lab({ them, us, league, scope, usScope }: { them: TeamProfile; us: Team
               <div className="grid grid-cols-3 gap-2">
                 <MiniStat label="Before first kill" value={pct(sel.preContact / Math.max(1, sel.casts))} />
                 <MiniStat label="After the plant" value={pct(sel.postPlant / Math.max(1, sel.casts))} />
-                <MiniStat label="Round won when used" value={pct(sel.usedWon / Math.max(1, sel.usedRounds))} />
+                <MiniStat label="Round won when used" value={pct(sel.usedWon / Math.max(1, sel.usedRounds))} color={rateColor(sel.usedRounds ? sel.usedWon / sel.usedRounds : null)} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Where it&apos;s used from</span>
@@ -285,7 +285,7 @@ function Lab({ them, us, league, scope, usScope }: { them: TeamProfile; us: Team
                     <AgentName name={u.agent} size={18} hideName /> <AbilityName name={u.ability} size={16} />
                   </span>
                   <span className="text-slate-500 tabular-nums">
-                    {u.casts} used · {pct(u.usedWon / Math.max(1, u.usedRounds))} won
+                    {u.casts} used · <b className="font-semibold" style={{ color: rateColor(u.usedRounds ? u.usedWon / u.usedRounds : null) }}>{pct(u.usedWon / Math.max(1, u.usedRounds))} won</b>
                   </span>
                 </div>
                 <Stacked parts={parts} />
@@ -350,11 +350,11 @@ function StandsOut({ agent, items }: { agent: string; items: string[] }) {
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
+function MiniStat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <div className="flex flex-col rounded-lg bg-canvas px-3 py-2">
       <span className="text-[11.5px] text-slate-400">{label}</span>
-      <span className="font-display text-[20px] font-semibold tabular-nums text-slate-950">{value}</span>
+      <span className="font-display text-[20px] font-semibold tabular-nums text-slate-950" style={color ? { color } : undefined}>{value}</span>
     </div>
   );
 }

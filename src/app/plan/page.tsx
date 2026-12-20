@@ -5,7 +5,7 @@ import { Page } from "@/components/Page";
 import { Bar, Card, SectionTitle, Segmented, TextLink } from "@/components/ui";
 import { threeThings } from "@/lib/insights";
 import { activePool, predictVeto } from "@/lib/veto";
-import { pct, smoothWr, THEM_COLOR as THEM, title, US_COLOR as US } from "@/lib/format";
+import { LOSS, pct, recordColor, smoothWr, THEM_COLOR as THEM, title, US_COLOR as US, WIN } from "@/lib/format";
 import type { GameRow, PoolRow, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 
@@ -157,8 +157,8 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
                   return (
                     <tr key={m}>
                       <th className="font-medium">{title(m)}</th>
-                      <td>{u ? <Bar value={u.w} max={u.w + u.l} color={US} label={`${u.w}–${u.l}`} /> : <span className="text-slate-400">–</span>}</td>
-                      <td>{t ? <Bar value={t.w} max={t.w + t.l} color={THEM} label={`${t.w}–${t.l}`} /> : <span className="text-slate-400">–</span>}</td>
+                      <td>{u ? <Bar value={u.w} max={u.w + u.l} color={US} label={<b className="font-semibold" style={{ color: recordColor(u.w, u.l) }}>{u.w}–{u.l}</b>} /> : <span className="text-slate-400">–</span>}</td>
+                      <td>{t ? <Bar value={t.w} max={t.w + t.l} color={THEM} label={<b className="font-semibold" style={{ color: recordColor(t.w, t.l) }}>{t.w}–{t.l}</b>} /> : <span className="text-slate-400">–</span>}</td>
                       <td className="tabular-nums text-slate-500">
                         {t?.picked ?? 0} / {t?.banned ?? 0}
                       </td>
@@ -174,15 +174,15 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
           </div>
         </Card>
         <Card>
-          <SectionTitle right={<span className="text-[12.5px] text-slate-400">{wins}–{total - wins}</span>}>Recent maps</SectionTitle>
+          <SectionTitle right={<span className="text-[12.5px] font-semibold" style={{ color: recordColor(wins, total - wins) }}>{wins}–{total - wins}</span>}>Recent maps</SectionTitle>
           <ul className="flex flex-col">
             {recent.map((g) => (
               <li key={g.gid} className="flex items-center gap-3 border-b border-slate-100 py-2 last:border-0" title={`${g.date} · ${g.event}`}>
-                <span className={`w-4 text-[12px] font-semibold ${g.won ? "text-sky-400" : "text-slate-400"}`}>{g.won ? "W" : "L"}</span>
+                <span className="flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold text-[#0B1120]" style={{ background: g.won ? WIN : LOSS }}>{g.won ? "W" : "L"}</span>
                 <span className="min-w-0 flex-1 truncate text-[13.5px]">
                   {title(g.map)} <span className="text-slate-400">vs</span> <span style={g.oppId === us.team.id ? { color: US } : undefined}>{g.opp}</span>
                 </span>
-                <span className="tabular-nums text-[13.5px] text-slate-600">
+                <span className="tabular-nums text-[13.5px] font-semibold" style={{ color: g.won ? WIN : LOSS }}>
                   {g.score}–{g.oscore}
                 </span>
               </li>

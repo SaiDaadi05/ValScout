@@ -2,7 +2,10 @@
 
 import { Page } from "@/components/Page";
 import { Bar, Card, SectionTitle } from "@/components/ui";
-import { ACCENT, AGENT_ROLE, num, pct, title } from "@/lib/format";
+import { ACCENT, AGENT_ROLE, num, pct, rateColor, recordColor, title } from "@/lib/format";
+
+/** K/D: green above 1.08, red below 0.92, yellow in between. */
+const kdColor = (kd: number) => rateColor(kd, 1, 0.08);
 import type { League, Player, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 import { playersInScope } from "@/lib/players";
@@ -72,7 +75,7 @@ function Players({ them, league, scope }: { them: TeamProfile; league: League | 
                   </span>
                 </div>
                 <div className="flex flex-col items-end">
-                  <span className="font-display text-2xl font-semibold tabular-nums text-slate-950">{num(p.kd, 2)}</span>
+                  <span className="font-display text-2xl font-semibold tabular-nums" style={{ color: kdColor(p.kd) }}>{num(p.kd, 2)}</span>
                   <span className="text-[11px] text-slate-400">K/D</span>
                 </div>
               </div>
@@ -84,7 +87,8 @@ function Players({ them, league, scope }: { them: TeamProfile; league: League | 
                       <span className="flex justify-between text-slate-400">
                         {r.label} <span className="text-slate-900 tabular-nums">{r.fmt(r.get(p))}</span>
                       </span>
-                      <Bar value={pc ?? r.get(p)} max={pc !== null ? 1 : max(r.get)} color={ACCENT} width="100%" height={4} />
+                      {/* with league ranks: green = top third of the league, red = bottom third */}
+                      <Bar value={pc ?? r.get(p)} max={pc !== null ? 1 : max(r.get)} color={pc !== null ? rateColor(pc, 0.5, 0.17)! : ACCENT} width="100%" height={4} />
                     </div>
                   );
                 })}
@@ -95,7 +99,7 @@ function Players({ them, league, scope }: { them: TeamProfile; league: League | 
         })}
       </div>
       <Card>
-        <SectionTitle sub="KAST counts rounds with a kill, survival or a trade (assists are not in the data feed). Card bars show league rank when no filter is on.">All players</SectionTitle>
+        <SectionTitle sub="KAST counts rounds with a kill, survival or a trade (assists are not in the data feed). Card bars show league rank when no filter is on: green top third, yellow middle, red bottom third.">All players</SectionTitle>
         <div className="overflow-x-auto">
           <table className="t min-w-[860px]">
             <thead>
@@ -123,10 +127,10 @@ function Players({ them, league, scope }: { them: TeamProfile; league: League | 
                   </td>
                   <td className="tabular-nums">{num(p.kpr, 2)}</td>
                   <td className="tabular-nums">{num(p.adr, 0)}</td>
-                  <td className="tabular-nums">{num(p.kd, 2)}</td>
+                  <td className="font-semibold tabular-nums" style={{ color: kdColor(p.kd) }}>{num(p.kd, 2)}</td>
                   <td className="tabular-nums">{pct(p.kast)}</td>
                   <td className="tabular-nums">{pct(p.hs)}</td>
-                  <td className="tabular-nums">
+                  <td className="font-semibold tabular-nums" style={{ color: recordColor(p.fk, p.fd) }}>
                     {p.fk}–{p.fd}
                   </td>
                   <td className="tabular-nums">{pct(p.traded)}</td>
