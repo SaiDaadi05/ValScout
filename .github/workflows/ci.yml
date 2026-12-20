@@ -17,6 +17,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
+      - name: Ability report is up to date
+        run: |
+          npm run report:abilities
+          git diff --exit-code docs/ability-accuracy-report.md docs/abilities.json
       - run: npm run build
       - name: Data API is reachable (answers "missing" without local data)
         run: |

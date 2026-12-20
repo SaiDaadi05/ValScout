@@ -7,7 +7,8 @@ import { useMapMeta, useTracks } from "@/lib/useData";
 import { zoneOf } from "@/lib/zones";
 import { AgentName, useIcons } from "@/lib/icons";
 import { ACCENT, BUY_LABEL, title } from "@/lib/format";
-import { posAt, trail, useWalkGrid } from "@/lib/walk";
+import { posAt, runSpeedUV, trail, useWalkGrid } from "@/lib/walk";
+import { MapTransform } from "@/lib/mapTransform";
 import type { Scope } from "@/lib/filters";
 import { useMatch } from "./MatchContext";
 import type { Side, TeamProfile } from "@/lib/types";
@@ -31,6 +32,8 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
   const icons = useIcons();
   const grid = useWalkGrid(map);
   const { data: meta } = useMapMeta(map);
+  // running speed in this map's units: maps differ in size
+  const run = useMemo(() => (meta ? runSpeedUV(MapTransform.fromMeta(meta).mapUnitsPerMeterOrNull()) : runSpeedUV(null)), [meta]);
   const { filters } = useMatch();
   const globalSide = filters.side === "both" ? null : filters.side;
   const [sideSel, setSide] = useState<Side>("defender");
@@ -105,7 +108,7 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
     const m = new Map<string, { n: number; zones: Map<string, number> }>();
     for (const [, , tr] of rounds)
       for (const [pid, f] of Object.entries(tr)) {
-        const p = posAt(f, t, null, true);
+        const p = posAt(f, t, null, true, run);
         if (!p) continue;
         const x = m.get(pid) ?? { n: 0, zones: new Map() };
         const z = zoneOf(meta, p.u, p.v);
@@ -114,7 +117,7 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
         m.set(pid, x);
       }
     return m;
-  }, [rounds, t, meta]);
+  }, [rounds, t, meta, run]);
 
   // routes around walls are cached, so after the first frame this stays fast even with many rounds
   const g = grid;
@@ -133,10 +136,10 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
           // after their last sample a player who died is gone; survivors hold their spot
           if (t > last + 1 && deaths.has(pid)) continue;
           if (trails) {
-            const pts = trail(f, Math.max(0, t - 6), t, g, 0.75);
+            const pts = trail(f, Math.max(0, t - 6), t, g, 0.75, g, run);
             if (pts) out.push(<path key={`t${tag}${ri}-${pid}`} d={pts} fill="none" stroke={color} strokeWidth={2} strokeOpacity={only.length ? 0.5 : 0.22} strokeLinejoin="round" />);
           }
-          const p = posAt(f, t, g);
+          const p = posAt(f, t, g, true, run);
           if (!p) continue;
           out.push(<circle key={`p${tag}${ri}-${pid}`} cx={p.u * 1000} cy={p.v * 1000} r={only.length && tag === "t" ? 7 : 5} fill={color} fillOpacity={p.gap > 4 ? 0.35 : 0.8} stroke="#0B1120" strokeWidth={1.5} />);
         }
@@ -160,7 +163,7 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
     if (showUs && ours) layer(ours, usRounds, ACCENT, () => true, "u");
     if (showThem) layer(them, rounds, both ? OPP_C : ACCENT, (pid) => (!only.length || only.includes(pid)) && scope.playerOk(pid), "t");
     return out;
-  }, [rounds, usRounds, showThem, showUs, ours, t, trails, util, only, g, them, map, icons, scope]);
+  }, [rounds, usRounds, showThem, showUs, ours, t, trails, util, only, g, them, map, icons, scope, run]);
 
   const buys = [...new Set(rounds.map(([ri]) => them.rounds[ri].buy))];
   return (
