@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { MapCanvas } from "./MapCanvas";
 import { AbilityFootprint, zoneLabel } from "./AbilityFootprint";
 import { ScaleCheck, ScaleBar, type Measure } from "./ScaleCheck";
@@ -10,97 +11,11 @@ import { abilitySpec, figures, geometryTier, mainZone, tierOf, wikiUrl, type Abi
 import { resolveCast, type Placement } from "@/lib/abilityGeometry";
 import { MAP_BOX, UU_PER_METER, clampPan, zoomAt, type MapTransform, type Vec2, type Viewport } from "@/lib/mapTransform";
 import { useMapTransform } from "@/lib/useMapTransform";
+import { useMapMeta } from "@/lib/useData";
+import type { BoardTool } from "./board/Board3D";
 import { sight, useWalkGrid, type WalkGrid } from "@/lib/walk";
 import { title } from "@/lib/format";
-
-type Team = "atk" | "def";
-
-/** Board items live in world space: game units (cm) and a world yaw, so they keep their size and spot whatever the map image does. */
-interface Item {
-  id: number;
-  kind: "agent" | "ability";
-  team: Team;
-  agent: string;
-  /** ability name, for abilities */
-  ability?: string;
-  x: number;
-  y: number;
-  /** world yaw in degrees */
-  yaw: number;
-  vision: boolean;
-}
-
-interface Stroke {
-  c: string;
-  /** world points, game units */
-  pts: Vec2[];
-}
-
-interface BoardState {
-  v: 2;
-  items: Item[];
-  strokes: Stroke[];
-  rosters: Record<Team, string[]>;
-  us: Team;
-}
-
-/** Version 1, saved before this overhaul: map units (0..1), facing in degrees clockwise from up, strokes in the 1000 box. */
-interface LegacyItem {
-  id: number;
-  kind: "agent" | "ability";
-  team: Team;
-  agent: string;
-  ability?: string;
-  u: number;
-  v: number;
-  rot: number;
-  vision: boolean;
-}
-
-type Armed = Pick<Item, "kind" | "team" | "agent" | "ability">;
-
-const US_C = "#38BDF8";
-const THEM_C = "#FB7185";
-const EMPTY: BoardState = { v: 2, items: [], strokes: [], rosters: { atk: [], def: [] }, us: "def" };
-const key = (map: string) => `scout.board.${map}`;
-/** Agent field of view in degrees (VALORANT's horizontal FOV at 16:9). */
-const AGENT_FOV = 103;
-
-/**
- * Saved boards from before world coordinates are converted with the map's transform. The old copy
- * is kept under `<key>.v1` so nothing is lost if the conversion ever needs redoing.
- */
-export function migrateBoard(raw: unknown, tf: MapTransform): BoardState {
-  const s = (raw ?? {}) as Omit<Partial<BoardState>, "items" | "strokes" | "v"> & { v?: number; items?: (Item | LegacyItem)[]; strokes?: { c: string; pts: Vec2[] }[] };
-  if (s.v === 2) return { ...EMPTY, ...(s as Partial<BoardState>), v: 2, rosters: rostersOf(s.rosters) };
-  const items: Item[] = (s.items ?? []).map((i) => {
-    if ("x" in i) return i as Item;
-    const l = i as LegacyItem;
-    const [x, y] = tf.mapToWorld([l.u, l.v]);
-    return { id: l.id, kind: l.kind, team: l.team, agent: l.agent, ability: l.ability, vision: l.vision, x, y, yaw: tf.mapHeadingToYaw(l.rot ?? 0) };
-  });
-  const strokes: Stroke[] = (s.strokes ?? []).map((st) => ({ c: st.c, pts: st.pts.map((p) => tf.boxToWorld(p)) }));
-  return { v: 2, items, strokes, rosters: rostersOf(s.rosters), us: s.us === "atk" ? "atk" : "def" };
-}
-
-/** Saved rosters can be partial or hand-edited: always hand back both teams as string lists. */
-function rostersOf(r: unknown): Record<Team, string[]> {
-  const o = (r ?? {}) as Partial<Record<Team, unknown>>;
-  const list = (v: unknown) => (Array.isArray(v) ? v.filter((a): a is string => typeof a === "string") : []);
-  return { atk: list(o.atk), def: list(o.def) };
-}
-
-function load(map: string, tf: MapTransform): BoardState {
-  try {
-    const raw = localStorage.getItem(key(map));
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw);
-    if (parsed?.v !== 2) localStorage.setItem(`${key(map)}.v1`, raw);
-    return migrateBoard(parsed, tf);
-  } catch {
-    return EMPTY;
-  }
-}
+import { AGENT_FOV, EMPTY, THEM_C, US_C, boardKey as key, loadBoard as load, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
 
 function abilityTitle(name: string) {
   const s = abilitySpec(name);
@@ -141,10 +56,26 @@ function placementIssues(spec: AbilitySpec, place: Placement, caster: Item | nul
  * turn them to see what they cover and what they can see, and draw on top. Every ability is drawn at
  * its in-game size from the ability table (src/lib/abilityData.ts) through the map's own transform.
  */
+/** The 3D view and three.js load only when someone opens it, never for the 2D board or other pages. */
+/** The view survives a map switch (the board remounts per map) but a page load always starts in 2D. */
+let lastView: "2d" | "3d" = "2d";
+
+const Board3D = dynamic(() => import("./board/Board3D"), {
+  ssr: false,
+  loading: () => <div className="flex h-full w-full items-center justify-center bg-[#0B1120] text-[13px] text-slate-400">Loading the 3D view…</div>,
+});
+
 export function TacticsBoard({ map, theirComp, theirName }: { map: string; theirComp?: string[]; theirName: string }) {
   const icons = useIcons();
   const grid = useWalkGrid(map);
   const tf = useMapTransform(map);
+  const { data: meta } = useMapMeta(map);
+  const [view, setViewState] = useState<"2d" | "3d">(lastView);
+  const setView = useCallback((v: "2d" | "3d") => {
+    lastView = v;
+    setViewState(v);
+  }, []);
+  const [no3d, setNo3d] = useState<string | null>(null);
   const [st, setSt] = useState<BoardState>(EMPTY);
   const [loaded, setLoaded] = useState<string | null>(null);
   useEffect(() => {
@@ -162,7 +93,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
   }, [st, map, loaded]);
 
   const [team, setTeam] = useState<Team>("def");
-  const [tool, setTool] = useState<"move" | "pen" | "measure">("move");
+  const [tool, setTool] = useState<BoardTool>("move");
   const [sel, setSel] = useState<number | null>(null);
   const [armed, setArmed] = useState<Armed | null>(null);
   const [hover, setHover] = useState<Vec2 | null>(null);
@@ -195,7 +126,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [view]);
   // ctrl / cmd + wheel (and trackpad pinch) zooms about the cursor; plain wheel keeps scrolling the page
   useEffect(() => {
     const el = frameRef.current;
@@ -208,7 +139,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [view]);
   const zoomBy = (f: number) => setVp((v) => zoomAt(v, f, [v.sizePx / 2, v.sizePx / 2]));
 
   /** Pointer position in map units (0..1), through the zoomed frame. */
@@ -230,7 +161,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     return resolveCast(spec, caster ? { x: caster.x, y: caster.y, yaw: caster.yaw } : null, at, defaultYaw(it.team));
   };
 
-  const place = (it: Armed, at: Vec2) => {
+  const place = (it: Armed, at: Vec2, lift?: number) => {
     if (!tf) return;
     const id = st.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
     const { place: p } = castFrom(it, at);
@@ -238,7 +169,10 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
       // an agent dragged straight from the palette joins that side's lineup, so its abilities show up
       const r = s.rosters[it.team];
       const rosters = it.kind === "agent" && !r.includes(it.agent) ? { ...s.rosters, [it.team]: [...r, it.agent] } : s.rosters;
-      return { ...s, rosters, items: [...s.items, { ...it, id, x: p.x, y: p.y, yaw: it.kind === "agent" ? defaultYaw(it.team) : p.yaw, vision: it.kind === "agent" ? false : true }] };
+      const item: Item = { ...it, id, x: p.x, y: p.y, yaw: it.kind === "agent" ? defaultYaw(it.team) : p.yaw, vision: it.kind === "agent" ? false : true };
+      // standing on a box (3D only); an ability cast from its agent lands on the floor
+      if (lift && (it.kind === "agent" || (p.x === at[0] && p.y === at[1]))) item.lift = lift;
+      return { ...s, rosters, items: [...s.items, item] };
     });
     setSel(id);
   };
@@ -350,6 +284,15 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     onClick: () => setArmed((a) => (a && a.agent === it.agent && a.ability === it.ability && a.kind === it.kind ? null : it)),
   });
 
+  const unavailable = useCallback(
+    (reason: string) => {
+      setNo3d(reason);
+      setView("2d");
+      setTool((t) => (t === "sight" ? "move" : t));
+    },
+    [setView],
+  );
+
   const selSpec = selected?.kind === "ability" ? abilitySpec(selected.ability) : null;
   const selIssues = selected && selSpec && tf ? placementIssues(selSpec, selected, casterFor(selected), tf, grid) : [];
   const heading = selected && tf ? Math.round(tf.yawToMapHeading(selected.yaw)) % 360 : 0;
@@ -454,12 +397,27 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented
+            value={view}
+            onChange={(v) => {
+              if (v === "3d" && no3d) return;
+              setView(v);
+              setArmed(null);
+              if (v === "2d" && tool === "sight") setTool("move");
+              if (v === "3d" && tool === "measure") setTool("move");
+            }}
+            options={[
+              { value: "2d", label: <span data-testid="view-2d">2D</span> },
+              { value: "3d", label: <span data-testid="view-3d" title={no3d ?? "Interactive 3D view of the same plan"}>3D</span> },
+            ]}
+          />
+          <Segmented
             value={tool}
             onChange={(t) => { setTool(t); setArmed(null); }}
             options={[
               { value: "move", label: <span className="flex items-center gap-1.5"><Icon name="arrow" size={14} /> Move</span> },
               { value: "pen", label: <span className="flex items-center gap-1.5"><Icon name="pen" size={14} /> Draw</span> },
-              ...(debug ? [{ value: "measure" as const, label: <span className="flex items-center gap-1.5"><Icon name="scope" size={14} /> Measure</span> }] : []),
+              ...(debug && view === "2d" ? [{ value: "measure" as const, label: <span className="flex items-center gap-1.5"><Icon name="scope" size={14} /> Measure</span> }] : []),
+              ...(view === "3d" ? [{ value: "sight" as const, label: <span className="flex items-center gap-1.5"><Icon name="scope" size={14} /> Sightline</span> }] : []),
             ]}
           />
           {tool === "pen" &&
@@ -483,6 +441,39 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
           </div>
         </div>
 
+        {no3d && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] text-amber-300">{no3d} The 2D board still works as usual.</p>}
+        {view === "3d" && tf && meta ? (
+          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-edge" data-testid="board-3d">
+            <Board3D
+              map={map}
+              tf={tf}
+              meta={meta}
+              state={st}
+              selected={sel}
+              armed={armed}
+              tool={tool}
+              penColor={penColor}
+              colorOf={color}
+              agentIcon={(a) => icons.agent(a)}
+              abilityIcon={(a) => icons.ability(a)?.src ?? null}
+              resolve={(it, at) => castFrom(it, at).place}
+              casterFor={(it) => casterFor(it)}
+              onSelect={setSel}
+              onPlace={(it, at, lift) => place(it, at, lift)}
+              onMove={(id, [x, y], lift) => setItem(id, (i) => ({ ...i, x, y, lift }))}
+              onYaw={(id, yaw) => setItem(id, (i) => ({ ...i, yaw }))}
+              onStrokeStart={(w) => update((s) => ({ ...s, strokes: [...s.strokes, { c: penColor, pts: [w] }] }))}
+              onStrokeAdd={(w) =>
+                update((s) => {
+                  const last = s.strokes[s.strokes.length - 1];
+                  return last ? { ...s, strokes: [...s.strokes.slice(0, -1), { ...last, pts: [...last.pts, w] }] } : s;
+                })
+              }
+              onDisarm={() => setArmed(null)}
+              onUnavailable={unavailable}
+            />
+          </div>
+        ) : (
         <div ref={frameRef} className="relative aspect-square w-full overflow-hidden rounded-2xl">
           <div className="absolute inset-0" style={{ transform: `translate(${vp.panX}px, ${vp.panY}px) scale(${vp.zoom})`, transformOrigin: "0 0" }}>
             <MapCanvas map={map} callouts />
@@ -543,7 +534,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                 } else if (d.mode === "move" && d.id !== undefined) {
                   const [u, v] = pos(e);
                   const [x, y] = toWorld([Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))]);
-                  setItem(d.id, (i) => ({ ...i, x, y }));
+                  // the flat map can't tell what it stands on, so a moved item goes back to the floor
+                  setItem(d.id, (i) => ({ ...i, x, y, lift: undefined }));
                 } else if (d.mode === "rotate" && d.id !== undefined) {
                   const [u, v] = pos(e);
                   setItem(d.id, (i) => {
@@ -648,6 +640,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
           </div>
           {tf && <ScaleBar tf={tf} vp={vp} />}
         </div>
+        )}
         {!tf && <p className="text-[12.5px] text-slate-500">Waiting for this map&apos;s layout. Abilities are placed in game coordinates, so the board needs the map&apos;s transform first.</p>}
 
         {debug && tf && <ScaleCheck.Panel tf={tf} map={map} vp={vp} hover={hover} gridM={gridM} setGridM={setGridM} measure={measure} clearMeasure={() => setMeasure(null)} />}
@@ -664,6 +657,14 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                 <input type="range" min={0} max={359} value={heading} onChange={(e) => tf && setItem(selected.id, (i) => ({ ...i, yaw: tf.mapHeadingToYaw(+e.target.value) }))} className="w-32" />
                 <span className="w-9 tabular-nums">{heading}°</span>
               </label>
+              {selected.lift ? (
+                <span className="flex items-center gap-2 text-slate-600">
+                  {selected.lift.toFixed(1)} m above the floor
+                  <button onClick={() => setItem(selected.id, (i) => ({ ...i, lift: undefined }))} className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-medium text-slate-600 hover:text-slate-900">
+                    Drop to floor
+                  </button>
+                </span>
+              ) : null}
               {selected.kind === "agent" && (
                 <button onClick={() => setItem(selected.id, (i) => ({ ...i, vision: !i.vision }))} className={`rounded-md px-2.5 py-1 font-medium ${selected.vision ? "bg-sky-400 text-[#0B1120]" : "bg-slate-100 text-slate-600"}`}>
                   {selected.vision ? "Hide" : "Show"} what they see
@@ -676,9 +677,15 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
             {selSpec && <AbilityFacts spec={selSpec} issues={selIssues} hasCaster={!!casterFor(selected)} debug={debug} />}
           </div>
         ) : (
+          view === "3d" ? (
+          <p className="text-[12.5px] text-slate-500">
+            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. Right drag orbits, middle or Shift drag pans, the wheel zooms; F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
+          </p>
+          ) : (
           <p className="text-[12.5px] text-slate-500">
             Drag an agent or ability onto the map (or click it, then click the map). With the agent on the board, an ability shows its cast range and lands where that agent can cast it. Click something to move it, turn it by dragging the notch on its edge, with the Facing slider or the [ and ] keys, and remove it with the ×, a double-click, or Delete. Zoom with the + and − buttons or Ctrl and the scroll wheel, and drag the map to pan. Sizes come from the game wiki and are drawn to scale for this map. The board is saved per map in this browser.
           </p>
+          )
         )}
       </div>
     </div>

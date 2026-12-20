@@ -1,0 +1,221 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { MapTransform, UU_PER_METER, type Vec2 } from "../src/lib/mapTransform.ts";
+import { sceneFrame, dirToHeading } from "../src/lib/board3d/coordinates.ts";
+import { buildModel, rasterToCells, type RasterImage } from "../src/lib/board3d/geometry.ts";
+import { floorAt, lineOfSight, snapToFloor, standable, rayToSolid } from "../src/lib/board3d/collision.ts";
+import { viewshed, visibleShare } from "../src/lib/board3d/visibility.ts";
+import { mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
+import { COVER, FLOOR, LEDGE, VOID, WALL } from "../src/lib/board3d/types.ts";
+import { MAPS, cropped } from "./fixtures.ts";
+
+const close = (a: number, b: number, eps = 1e-6, msg?: string) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b)), msg ?? `${a} != ${b}`);
+
+// ---------- coordinates ----------
+
+const frames = () =>
+  MAPS.flatMap((m) => [0, 1, 2, 3].map((rot) => ({ name: `${m.name} rot ${rot}`, tf: MapTransform.fromMeta(cropped(m, rot)) })));
+
+test("2D -> 3D -> 2D round trip keeps every position (all maps, all rotations)", () => {
+  for (const { name, tf } of frames()) {
+    const f = sceneFrame(tf);
+    for (const w of [[0, 0], [1234, -5678], [-4200, 3100], [9000, 9000]] as Vec2[]) {
+      const s = f.worldToScene(w, 2.5);
+      assert.equal(s[1], 2.5);
+      const back = f.sceneToWorld(s);
+      close(back[0], w[0], 1e-9, `${name} x`);
+      close(back[1], w[1], 1e-9, `${name} y`);
+      // and the same through map uv, as the 2D board stores it
+      const uv = tf.worldToMap(w);
+      const s2 = f.mapToScene(uv);
+      close(s2[0], s[0], 1e-9);
+      close(s2[2], s[2], 1e-9);
+      const uv2 = f.sceneToMap(s2);
+      close(uv2[0], uv[0], 1e-12);
+      close(uv2[1], uv[1], 1e-12);
+    }
+  }
+});
+
+test("one scene unit is one meter in every direction", () => {
+  for (const { name, tf } of frames()) {
+    const f = sceneFrame(tf);
+    const a: Vec2 = [500, -300];
+    for (const ang of [0, 30, 90, 137, 270]) {
+      const r = (ang * Math.PI) / 180;
+      const b: Vec2 = [a[0] + Math.cos(r) * 7.5 * UU_PER_METER, a[1] + Math.sin(r) * 7.5 * UU_PER_METER];
+      const sa = f.worldToScene(a);
+      const sb = f.worldToScene(b);
+      close(Math.hypot(sb[0] - sa[0], sb[2] - sa[2]), 7.5, 1e-9, `${name} ${ang}`);
+    }
+  }
+});
+
+test("facing round trip: yaw -> rotation.y -> yaw, and the direction matches the 2D heading", () => {
+  for (const { name, tf } of frames()) {
+    const f = sceneFrame(tf);
+    for (const yaw of [0, 15, 90, 180, 271, 359]) {
+      const back = f.rotYToYaw(f.yawToRotY(yaw));
+      close(((back - yaw + 540) % 360) - 180, 0, 1e-9, `${name} yaw ${yaw}`);
+      const [dx, dz] = f.yawToDir(yaw);
+      close(dirToHeading(dx, dz), tf.yawToMapHeading(yaw), 1e-9);
+      close(((f.dirToYaw(dx, dz) - yaw + 540) % 360) - 180, 0, 1e-9);
+      // a three.js object looking down -Z turned by rotation.y looks along (-sin, -cos)
+      const ry = f.yawToRotY(yaw);
+      close(-Math.sin(ry), dx, 1e-9);
+      close(-Math.cos(ry), dz, 1e-9);
+    }
+  }
+});
+
+test("heading 0 points up the 2D map, which is -Z in the scene", () => {
+  const { tf } = frames()[0];
+  const f = sceneFrame(tf);
+  const [dx, dz] = f.yawToDir(tf.mapHeadingToYaw(0));
+  close(dx, 0, 1e-9);
+  close(dz, -1, 1e-9);
+});
+
+// ---------- geometry from a synthetic minimap ----------
+
+/**
+ * 200 x 200 px synthetic minimap of a 50 m map (4 px per meter): a floor rectangle with an outline,
+ * a solid block in the middle, a 2 x 2 m outlined box, and a free-standing line (a ledge).
+ */
+function synthetic(): RasterImage {
+  const w = 200;
+  const data = new Uint8ClampedArray(w * w * 4);
+  const px = (x: number, y: number, kind: "floor" | "line" | "clear") => {
+    const i = (y * w + x) * 4;
+    if (kind === "clear") data[i + 3] = 0;
+    else if (kind === "floor") data.set([36, 48, 68, 255], i);
+    else data.set([120, 138, 164, 255], i);
+  };
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) px(x, y, "clear");
+  // floor 20..180 px (5..45 m)
+  for (let y = 20; y < 180; y++) for (let x = 20; x < 180; x++) px(x, y, x < 22 || x >= 178 || y < 22 || y >= 178 ? "line" : "floor");
+  // solid block 80..120 px (20..30 m), outlined
+  for (let y = 80; y < 120; y++) for (let x = 80; x < 120; x++) px(x, y, x < 82 || x >= 118 || y < 82 || y >= 118 ? "line" : "clear");
+  // a 2 x 2 m box at 40 m, 10 m (160..168, 40..48), outlined, floor inside
+  for (let y = 40; y < 48; y++) for (let x = 160; x < 168; x++) px(x, y, x < 161 || x >= 167 || y < 41 || y >= 47 ? "line" : "floor");
+  // a free-standing 8 m line at z = 40 m from x = 10..18 m
+  for (let x = 40; x < 72; x++) for (let y = 160; y < 162; y++) px(x, y, "line");
+  return { data, w, h: w };
+}
+
+const cfg = { ...mapConfig3D("test"), elevations: {} };
+
+test("minimap cells: clear, floor and line are told apart", () => {
+  const c = rasterToCells(synthetic(), 100);
+  assert.equal(c[0], 0);
+  assert.equal(c[30 * 100 + 30], 1);
+  assert.equal(c[10 * 100 + 30], 2);
+});
+
+test("model: outside is void, outline and enclosed blocks are walls, outlined squares are boxes, lone lines are ledges", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  assert.equal(m.n, 200);
+  close(m.cell, 0.25);
+  const at = (x: number, z: number) => m.kind[Math.floor(z / m.cell) * m.n + Math.floor(x / m.cell)];
+  assert.equal(at(1, 1), VOID);
+  assert.equal(at(10, 10), FLOOR);
+  assert.equal(at(25, 25), WALL, "inside the solid block");
+  assert.equal(at(20.2, 25), WALL, "its outline");
+  assert.equal(at(5.2, 25), WALL, "outer outline");
+  assert.equal(at(41, 11), COVER, "inside the box");
+  assert.equal(at(14, 40.2), LEDGE, "free-standing line");
+  assert.ok(m.blocks.length > 0 && m.blocks.length < 200, `merged into ${m.blocks.length} blocks`);
+  const cover = m.blocks.filter((b) => b.kind === "cover");
+  assert.ok(cover.length >= 1);
+  for (const b of cover) close(b.y1, cfg.coverHeight.m, 1e-6);
+});
+
+test("snapping: a spot inside a wall moves to the floor next to it; floor spots stay put", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  assert.equal(standable(m, 25, 25), false);
+  const s = snapToFloor(m, 20.6, 25, 6)!;
+  assert.ok(s && standable(m, s[0], s[1]));
+  assert.ok(Math.hypot(s[0] - 20.6, s[1] - 25) < 1.5, "lands beside the wall, not across the map");
+  assert.deepEqual(snapToFloor(m, 10.2, 10.2), [10.2, 10.2]);
+});
+
+test("line of sight: blocked by the solid block, clear across open floor, over a box only from above", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  const eye = (x: number, z: number, h = 1.6): [number, number, number] => [x, floorAt(m, x, z) + h, z];
+  assert.equal(lineOfSight(m, eye(10, 25), eye(40, 25)).clear, false, "through the block");
+  assert.equal(lineOfSight(m, eye(10, 10), eye(40, 15)).clear, true, "open floor");
+  // box spans 40..42 m x 10..12 m and is 1.8 m tall
+  assert.equal(lineOfSight(m, eye(37, 11, 1.0), eye(43.5, 11, 1.0)).clear, false, "crouched behind the box");
+  assert.equal(lineOfSight(m, eye(37, 11, 2.2), eye(43.5, 11, 2.2)).clear, true, "eyes above the box");
+  const r = lineOfSight(m, eye(10, 25), eye(40, 25));
+  close(r.distance, 30, 1e-9);
+});
+
+test("viewshed: wider when nothing blocks, and the block casts a shadow", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  const open = viewshed(m, 10, 10, { heading: 90, fov: 60, range: null });
+  const blocked = viewshed(m, 10, 25, { heading: 90, fov: 20, range: null });
+  // looking at the block, the floor behind it (x > 30 m) is never visible
+  for (const r of blocked.rays)
+    for (let k = 0; k < r.samples.length; k++) {
+      const x = 10 + r.dx * r.samples[k];
+      if (x > 31 && Math.abs(25 + r.dz * r.samples[k] - 25) < 3) assert.equal(r.visible[k], 0);
+    }
+  assert.ok(visibleShare(open) > 0.9, `open share ${visibleShare(open)}`);
+  // a range limit stops rays there
+  const lim = viewshed(m, 10, 10, { heading: 90, fov: 10, range: 5 });
+  for (const r of lim.rays) assert.ok(r.samples[r.samples.length - 1] <= 5 + 1e-6);
+});
+
+test("rays stop at walls tall enough to block, not at the floor", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  const d = rayToSolid(m, 10, 25, 1, 0, 60);
+  assert.ok(d > 9 && d < 11.5, `hit the block outline at ~10 m, got ${d}`);
+});
+
+test("elevations: a configured callout raises its area and blends into a ramp", () => {
+  const m = buildModel(synthetic(), 50, { ...cfg, elevations: { High: 2 }, rampMeters: 3 }, [
+    { name: "High", u: 0.2, v: 0.2 },
+    { name: "Low", u: 0.8, v: 0.8 },
+  ]);
+  assert.ok(floorAt(m, 10, 10) > 1.5, `raised area ${floorAt(m, 10, 10)}`);
+  assert.ok(Math.abs(floorAt(m, 40, 40)) < 0.3, `level area ${floorAt(m, 40, 40)}`);
+});
+
+test("every map gets a 3D config, with heights labelled as estimates", () => {
+  for (const k of ["haven", "ascent", "bind", "split", "lotus", "sunset", "abyss", "corrode", "unknown-map"]) {
+    const c = mapConfig3D(k);
+    assert.equal(c.wallHeight.accuracy, "estimated");
+    assert.ok(c.notes.length > 0);
+    assert.ok(c.references.missing.length > 0);
+  }
+  assert.equal(mapConfig3D("haven").elevationAccuracy, "estimated");
+  assert.equal(mapConfig3D("ascent").elevationAccuracy, "missing");
+});
+
+test("ability footprints keep their table size in the 3D scene (all maps, all rotations)", async () => {
+  const { abilitySpec } = await import("../src/lib/abilityData.ts");
+  const { abilityPrims } = await import("../src/lib/abilityGeometry.ts");
+  const smoke = abilitySpec("Dark Cover")!;
+  const r = smoke.zones[0].geo.type === "circle" ? smoke.zones[0].geo.r!.v : NaN;
+  assert.ok(r > 0);
+  for (const { name, tf } of frames()) {
+    const f = sceneFrame(tf);
+    const [zp] = abilityPrims(smoke, { x: 1200, y: -800, yaw: 30 });
+    const c = zp.prims[0];
+    assert.equal(c.kind, "circle");
+    if (c.kind !== "circle") continue;
+    const centre = f.worldToScene(c.c);
+    const rim = f.worldToScene([c.c[0] + c.r, c.c[1]]);
+    close(Math.hypot(rim[0] - centre[0], rim[2] - centre[2]), r, 1e-9, name);
+  }
+});
+
+test("a spot on a box top is above the floor, and line of sight from there clears the box", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  const top = m.top[Math.floor(11 / m.cell) * m.n + Math.floor(41 / m.cell)];
+  close(top, cfg.coverHeight.m, 1e-6);
+  assert.equal(standable(m, 41, 11), false, "a box is not floor");
+  // standing on the box, eyes 1.6 m above its top, sees over another box-height obstacle
+  assert.equal(lineOfSight(m, [41, top + 1.6, 11], [30, 1.0, 11]).clear, true);
+});

@@ -1,0 +1,94 @@
+# 3D tactics board
+
+The Board page (`/coach`) has a **2D / 3D** switch above the map. Both views edit the same plan:
+the board state lives in `TacticsBoard` (`src/lib/board.ts` for its types and storage), and the 3D
+view only reads it and sends edits back. Switching never copies, resets or duplicates anything.
+
+## How it fits together
+
+| Piece | File | What it does |
+|---|---|---|
+| Shared state | `src/lib/board.ts` | Board types, saved-board migration, `localStorage` per map. `Item.lift` (optional) is height above the floor for items standing on a box. |
+| Switch + lazy load | `src/components/TacticsBoard.tsx` | `next/dynamic(..., { ssr: false })`: three.js loads only when 3D is opened. 2D stays the default on every page load. |
+| Coordinates | `src/lib/board3d/coordinates.ts` | World units (cm) and yaw <-> scene meters and `rotation.y`. |
+| Map model | `src/lib/board3d/geometry.ts` | Builds the 3D map from the minimap picture + `mapRegistry.ts`. |
+| Map settings | `src/lib/board3d/mapRegistry.ts` | Per-map colours, estimated heights, notes, missing references. |
+| Collision | `src/lib/board3d/collision.ts` | Floor height, standable spots, snapping, line of sight, rays. |
+| Visibility | `src/lib/board3d/visibility.ts` | Viewshed (what a spot can see) over the height field. |
+| Renderer | `src/components/board/Board3D.tsx` | Canvas, lights, picking, dragging, drawing, sightline tool, fallback. |
+| Pieces | `src/components/board/*` | `MapEnvironment`, `Agent3D` (markers), `Ability3D` (footprints, cast guides), `Drawing3D` (strokes, vision), `CameraRig`, `Board3DToolbar`, `meshes.ts` (geometry builders), `sprites.ts` (icon and label textures). |
+
+## Coordinates
+
+The 3D scene is laid out like the 2D board, so the **Top** camera shows the 2D picture:
+
+```
+scene X = u * side    scene Z = v * side    scene Y = height (m)
+```
+
+`u, v` are the 2D map units from `MapTransform` (see `coordinates.md`) and `side` is the map image's
+width in meters (`mapSideMeters()`). Every valorant-api map is a rotation plus one uniform scale, so
+one scene unit is one meter in every direction. Facing: `rotation.y = -heading` (heading = degrees
+clockwise from up on the 2D map). `tests/board3d.test.ts` checks 2D -> 3D -> 2D round trips, meters
+in every direction and facing round trips on every rotation the pipeline can produce.
+
+Camera moves never touch the plan: the camera is not part of the board state.
+
+## How a map is built
+
+From the same minimap picture the 2D board draws (`/api/data/maps/<map>.png`), at 0.25 m per cell:
+
+1. Transparent pixels joined to the image edge are outside the map. Enclosed transparent areas are solid blocks (buildings).
+2. Bright lines next to a solid are walls. Small outlined squares inside the floor are boxes (cover). Other free-standing lines are ledges, steps or rails.
+3. Floor height per area comes from `mapRegistry.ts` (keyed by the callout names the 2D board shows), blended into ramps where areas meet.
+4. Walls get flat roofs per building; boxes and ledges get one height each.
+
+Everything is merged into a few meshes (floor, walls, boxes, ledges, outlines), so a map is a handful of draw calls.
+
+### Accuracy
+
+| What | Status |
+|---|---|
+| Layout, floor shape, wall positions, box positions | **From the official minimap**, so identical to the 2D board. Thin details below ~0.25 m may be lost. |
+| Wall height (5 m), box height (1.8 m), ledge height (1 m) | **Estimated.** Not measured in game. |
+| Floor heights | **Estimated on Haven only** (A Sewer lower; A Tower, C Garage, Defender Spawn and Mid Window raised). **Missing on every other map** (flat). |
+| Stacked floors (tunnels, bridges), doors, windows | **Not modelled.** One floor per spot; a wall either blocks or isn't there. |
+| Ability footprints on the ground | **Exact table sizes** (`abilityData.ts`), the same as 2D. |
+| Smoke domes, ability wall heights | **Illustrative.** Smokes are drawn as a dome whose base is the true footprint; ability walls use the table's height where it has one, else 4 m. |
+| Line of sight | Exact over the model above, with an estimated 1.6 m eye and 1.5 m target height. Not accurate where the model isn't (doors, windows, heights). |
+
+The **Accuracy** button in the 3D view says the same thing for the map you are on.
+
+### Missing reference material (every map)
+
+No screenshots, measurements or models were supplied. To make a map accurate we would need, per map:
+in-game screenshots of each area, floor heights per callout, wall and box heights, door and window
+openings, and where floors stack (Haven's sewer, Bind's teleporters, Lotus's drop, Abyss's edges).
+
+## Refining a map
+
+1. Open `src/lib/board3d/mapRegistry.ts`.
+2. Add or edit the map under `ELEVATIONS`: `{ "Callout Name": meters, ... }`. Names are the ones the 2D board shows (A Long, Mid Courtyard, ...). Areas you leave out sit at 0.
+3. Change `PALETTES` for its colours. Add notes explaining what is measured and what is a guess.
+4. Run `npm test`, then open the map in 3D and check it from the **Top** and **Iso** cameras.
+
+A map with no entry still works: it gets the default colours and flat floors.
+
+## Controls
+
+Left click selects, places and draws. Drag a token to move it, drag the white ball in front of a
+selected one to turn it. Right drag orbits, middle drag or Shift + drag pans, the wheel zooms.
+F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Camera buttons:
+Top, Iso, 3/4, each site, Focus and Eye view (from the selected item at eye height). **Layers**
+toggles map labels, agent names, vision, ability coverage, a 5 m grid, cutaway walls, wall opacity
+and quality (Low turns off shadows and high-DPI rendering for integrated graphics; machines with
+4 or fewer cores start on Low). The **Sightline** tool checks whether two spots or agents can see
+each other and where the line is blocked.
+
+## Performance and fallback
+
+- three.js and the 3D code are a separate chunk loaded only when 3D is opened.
+- Renders on demand (only when something changes), not every frame.
+- Only the selected map is built (~0.3 s), cached for the current and previous map.
+- Geometries and textures are disposed on map switch and when leaving 3D.
+- No WebGL, or a map that fails to build: the board switches back to 2D with a message.
