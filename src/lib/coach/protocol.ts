@@ -45,6 +45,8 @@ export interface CoachContext {
 /** Lines of the streamed answer (one JSON object per line). */
 export type CoachEvent =
   | { type: "text"; delta: string }
+  /** drop the last N characters of answer text: the model failed mid-answer and the step is being redone */
+  | { type: "undo_text"; chars: number }
   | { type: "tool"; id: string; name: string; label: string }
   | { type: "tool_done"; id: string; ok: boolean }
   | { type: "drawing"; drawing: Drawing }

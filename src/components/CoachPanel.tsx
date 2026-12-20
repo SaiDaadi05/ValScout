@@ -230,6 +230,23 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
           return { ...t, parts: [...t.parts, { kind: "text", text: e.delta }] };
         });
         break;
+      case "undo_text":
+        patchLast((t) => {
+          let left = e.chars;
+          const parts = [...t.parts];
+          while (left > 0 && parts.length && parts[parts.length - 1].kind === "text") {
+            const last = parts[parts.length - 1] as { kind: "text"; text: string };
+            if (last.text.length > left) {
+              parts[parts.length - 1] = { kind: "text", text: last.text.slice(0, last.text.length - left) };
+              left = 0;
+            } else {
+              left -= last.text.length;
+              parts.pop();
+            }
+          }
+          return { ...t, parts };
+        });
+        break;
       case "tool":
         patchLast((t) => {
           const last = t.parts[t.parts.length - 1];

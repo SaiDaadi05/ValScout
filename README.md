@@ -62,7 +62,7 @@ The Ask AI panel calls Google Gemini (`gemini-4-hydrogen`, free tier) from the a
 echo "GEMINI_API_KEY=..." > .env.local
 ```
 
-The free tier needs no billing account. When the free limit runs out the panel says so and waits; it never charges. Optional: `COACH_MODEL`, `COACH_FALLBACK_MODEL` (default `gemini-3.8-flash`, used when the main model is out of quota) and `COACH_THINKING` (`low`, `medium` default, `high`).
+The free tier needs no billing account. When the free limit runs out the panel says so and waits; it never charges. Optional: `COACH_MODEL`, `COACH_FALLBACK_MODEL` (default `gemini-3.8-flash,gemini-3.5-flash-lite`, tried in order when a model is out of quota or overloaded) and `COACH_THINKING` (`low`, `medium` default, `high`).
 
 If the page looks unstyled or panels overlap after a `git pull`, stop the dev server, run `rm -rf .next`, and start it again.
 
