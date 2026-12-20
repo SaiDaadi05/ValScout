@@ -190,7 +190,10 @@ test("every map gets a 3D config, with heights labelled as estimates", () => {
     assert.ok(c.references.missing.length > 0);
   }
   assert.equal(mapConfig3D("haven").elevationAccuracy, "estimated");
-  assert.equal(mapConfig3D("ascent").elevationAccuracy, "missing");
+  // Ascent has hand-placed platforms and stairs (estimated); maps without any stay flat
+  assert.equal(mapConfig3D("ascent").elevationAccuracy, "estimated");
+  assert.ok(mapConfig3D("ascent").detail?.walls?.some((w) => w.name === "Boathouse divider"));
+  assert.equal(mapConfig3D("bind").elevationAccuracy, "missing");
 });
 
 test("ability footprints keep their table size in the 3D scene (all maps, all rotations)", async () => {

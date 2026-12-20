@@ -1,0 +1,238 @@
+/**
+ * Hand-reconstructed map detail (mapRegistry `detail`): raised floors, stairs, walls with openings,
+ * real crate footprints and map mechanics. Pure functions shared by the collision grid
+ * (geometry.ts) and the renderer, so what you see is what sight lines and snapping use.
+ */
+import { COVER, FLOOR, LEDGE, WALL, type MapDetail, type MechState, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
+
+export const DEFAULT_MECH: MechState = { doors: "closed", rotation: 0 };
+
+export function inRect(r: Rect, x: number, z: number) {
+  return x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
+}
+
+export function pointInPoly(p: XZ[], x: number, z: number) {
+  let c = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, zi] = p[i];
+    const [xj, zj] = p[j];
+    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+}
+
+export function zonePoly(z: ZoneSpec): XZ[] {
+  if (z.poly) return z.poly;
+  const [x0, z0, x1, z1] = z.rect!;
+  return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+}
+
+export function inZone(z: ZoneSpec, x: number, zz: number) {
+  return z.rect ? inRect(z.rect, x, zz) : pointInPoly(z.poly!, x, zz);
+}
+
+/** fraction along a stair from its low end (0) to its high end (1) */
+export function stairT(s: StairSpec, x: number, z: number) {
+  const [x0, z0, x1, z1] = s.rect;
+  return s.up === "n" ? (z1 - z) / (z1 - z0) : s.up === "s" ? (z - z0) / (z1 - z0) : s.up === "e" ? (x - x0) / (x1 - x0) : (x1 - x) / (x1 - x0);
+}
+
+/** Authored floor height at a point, or null where the detail says nothing (stairs win over zones; later zones win). */
+export function detailHeight(d: MapDetail | undefined, x: number, z: number): number | null {
+  if (!d) return null;
+  for (const s of d.stairs ?? []) if (inRect(s.rect, x, z)) {
+    // stepped, not a ramp: each tread is level
+    const n = Math.max(2, Math.round(Math.abs(s.y1 - s.y0) / 0.18));
+    const k = Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.9999, stairT(s, x, z))) * n));
+    return s.y0 + ((s.y1 - s.y0) * (k + 1)) / n;
+  }
+  const zs = d.zones ?? [];
+  for (let i = zs.length - 1; i >= 0; i--) if (inZone(zs[i], x, z)) return zs[i].y;
+  return null;
+}
+
+export function hasFloorDetail(d: MapDetail | undefined) {
+  return !!d && ((d.zones?.length ?? 0) > 0 || (d.stairs?.length ?? 0) > 0);
+}
+
+/** Cells covered by a segment a->b of thickness t, as [cell index, s along the segment]. */
+function segmentCells(n: number, cell: number, a: XZ, b: XZ, t: number, f: (i: number, s: number) => void) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const L = Math.hypot(dx, dz) || 1e-6;
+  const ux = dx / L;
+  const uz = dz / L;
+  const half = t / 2 + cell * 0.5;
+  const x0 = Math.max(0, Math.floor((Math.min(a[0], b[0]) - half) / cell));
+  const x1 = Math.min(n - 1, Math.ceil((Math.max(a[0], b[0]) + half) / cell));
+  const z0 = Math.max(0, Math.floor((Math.min(a[1], b[1]) - half) / cell));
+  const z1 = Math.min(n - 1, Math.ceil((Math.max(a[1], b[1]) + half) / cell));
+  for (let gz = z0; gz <= z1; gz++)
+    for (let gx = x0; gx <= x1; gx++) {
+      const px = (gx + 0.5) * cell - a[0];
+      const pz = (gz + 0.5) * cell - a[1];
+      const s = px * ux + pz * uz;
+      const d = Math.abs(px * -uz + pz * ux);
+      if (s >= -cell * 0.25 && s <= L + cell * 0.25 && d <= Math.max(t / 2, cell * 0.5)) f(gz * n + gx, s);
+    }
+}
+
+/** Cells inside a rotated rectangle (centre c, size w x d, rotation deg clockwise on the map). */
+function boxCells(n: number, cell: number, c: XZ, w: number, d: number, rot: number, f: (i: number) => void) {
+  const r = (rot * Math.PI) / 180;
+  const co = Math.cos(r);
+  const si = Math.sin(r);
+  const R = Math.hypot(w, d) / 2 + cell;
+  const x0 = Math.max(0, Math.floor((c[0] - R) / cell));
+  const x1 = Math.min(n - 1, Math.ceil((c[0] + R) / cell));
+  const z0 = Math.max(0, Math.floor((c[1] - R) / cell));
+  const z1 = Math.min(n - 1, Math.ceil((c[1] + R) / cell));
+  for (let gz = z0; gz <= z1; gz++)
+    for (let gx = x0; gx <= x1; gx++) {
+      const px = (gx + 0.5) * cell - c[0];
+      const pz = (gz + 0.5) * cell - c[1];
+      const lx = px * co + pz * si;
+      const lz = -px * si + pz * co;
+      if (Math.abs(lx) <= w / 2 && Math.abs(lz) <= d / 2) f(gz * n + gx);
+    }
+}
+
+/** Rotating door panel footprint at `deg` from closed: segment through the pivot. */
+export function rotatingDoorSegment(pivot: XZ, w: number, axis: "x" | "z" | undefined, deg: number): [XZ, XZ] {
+  const base = axis === "z" ? Math.PI / 2 : 0;
+  const a = base + (deg * Math.PI) / 180;
+  const hx = (Math.cos(a) * w) / 2;
+  const hz = (Math.sin(a) * w) / 2;
+  return [
+    [pivot[0] - hx, pivot[1] - hz],
+    [pivot[0] + hx, pivot[1] + hz],
+  ];
+}
+
+/**
+ * Stamps the detail into the cell grid. `kind` is updated in place; the returned array holds, per
+ * cell, the height of the stamped solid above its floor (NaN = not stamped).
+ */
+export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDetail, mech: MechState): { above: Float32Array; own: Uint8Array } {
+  const above = new Float32Array(n * n).fill(NaN);
+  /** 1 = cell belongs to an authored wall or door: the renderer draws those itself (arches, lintels, door states) */
+  const own = new Uint8Array(n * n);
+  // 1. drop auto boxes, ledges and small wall pieces replaced by authored geometry (whole connected
+  // pieces: boxes and ledges whose centre is in a remove rect, walls only when entirely inside one)
+  if (d.remove?.length) {
+    const seen = new Uint8Array(n * n);
+    for (let s = 0; s < n * n; s++) {
+      if (seen[s] || (kind[s] !== COVER && kind[s] !== LEDGE && kind[s] !== WALL)) continue;
+      const k = kind[s];
+      const comp = [s];
+      seen[s] = 1;
+      let cx = 0;
+      let cz = 0;
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      let z0 = Infinity;
+      let z1 = -Infinity;
+      for (let q = 0; q < comp.length; q++) {
+        const i = comp[q];
+        cx += (i % n) + 0.5;
+        cz += Math.floor(i / n) + 0.5;
+        x0 = Math.min(x0, i % n);
+        x1 = Math.max(x1, (i % n) + 1);
+        z0 = Math.min(z0, Math.floor(i / n));
+        z1 = Math.max(z1, Math.floor(i / n) + 1);
+        const x = i % n;
+        for (const j of [i - 1, i + 1, i - n, i + n]) {
+          if (j < 0 || j >= n * n || seen[j] || kind[j] !== k) continue;
+          if ((j === i - 1 && x === 0) || (j === i + 1 && x === n - 1)) continue;
+          seen[j] = 1;
+          comp.push(j);
+        }
+      }
+      cx = (cx / comp.length) * cell;
+      cz = (cz / comp.length) * cell;
+      const hit = k === WALL ? d.remove.some((r) => inRect(r, x0 * cell, z0 * cell) && inRect(r, x1 * cell, z1 * cell)) : d.remove.some((r) => inRect(r, cx, cz));
+      if (hit) for (const i of comp) kind[i] = FLOOR;
+    }
+  }
+  // 2. authored walls; doorways stay walkable, windows are solid only up to the sill (sight passes above)
+  for (const w of d.walls ?? [])
+    segmentCells(n, cell, w.a, w.b, w.t, (i, s) => {
+      own[i] = 1;
+      const op = (w.openings ?? []).find((o) => s >= o.s0 && s <= o.s1);
+      if (op && !op.sill) {
+        if (kind[i] === WALL && Number.isNaN(above[i])) return; // never open a hole in a traced wall here
+        kind[i] = FLOOR;
+        return;
+      }
+      kind[i] = WALL;
+      above[i] = (w.y0 ?? 0) + (op ? op.sill! : w.h);
+    });
+  // 3. authored cover
+  for (const b of d.boxes ?? [])
+    boxCells(n, cell, b.c, b.w, b.d, b.rot ?? 0, (i) => {
+      if (kind[i] === WALL) return;
+      kind[i] = COVER;
+      above[i] = Math.max(Number.isNaN(above[i]) ? 0 : above[i], (b.y0 ?? 0) + b.h);
+    });
+  // 4. auto boxes with a known height
+  for (const bh of d.boxHeights ?? []) {
+    const gx = Math.floor(bh.at[0] / cell);
+    const gz = Math.floor(bh.at[1] / cell);
+    const s = gz * n + gx;
+    if (gx < 0 || gz < 0 || gx >= n || gz >= n || kind[s] !== COVER) continue;
+    const comp = [s];
+    const seen = new Set(comp);
+    for (let q = 0; q < comp.length; q++)
+      for (const j of [comp[q] - 1, comp[q] + 1, comp[q] - n, comp[q] + n])
+        if (j >= 0 && j < n * n && !seen.has(j) && kind[j] === COVER) {
+          seen.add(j);
+          comp.push(j);
+        }
+    for (const i of comp) if (Number.isNaN(above[i])) above[i] = bh.h;
+  }
+  // 5. mechanics in their current state
+  for (const dr of d.doors ?? []) {
+    if (dr.type === "shutter" || dr.type === "auto") {
+      if (!dr.a || !dr.b) continue;
+      const closed = dr.type === "auto" ? true : mech.doors === "closed";
+      segmentCells(n, cell, dr.a, dr.b, dr.t ?? 0.4, (i) => {
+        own[i] = 1;
+        if (closed) {
+          kind[i] = WALL;
+          above[i] = (dr.y0 ?? 0) + dr.h;
+        } else if (kind[i] !== WALL || !Number.isNaN(above[i])) kind[i] = FLOOR;
+      });
+    } else if (dr.type === "rotating" && dr.pivot && dr.w) {
+      const [a, b] = rotatingDoorSegment(dr.pivot, dr.w, dr.axis, mech.rotation);
+      // clear the closed footprint first so a turned door opens the gaps it should
+      const [ca, cb] = rotatingDoorSegment(dr.pivot, dr.w, dr.axis, 0);
+      segmentCells(n, cell, ca, cb, dr.t ?? 0.5, (i) => {
+        own[i] = 1;
+        if (Number.isNaN(above[i]) && kind[i] !== WALL) kind[i] = FLOOR;
+      });
+      segmentCells(n, cell, a, b, dr.t ?? 0.5, (i) => {
+        own[i] = 1;
+        kind[i] = WALL;
+        above[i] = (dr.y0 ?? 0) + dr.h;
+      });
+    }
+  }
+  // 6. panels and glass: glass lets sight through above its sill; a breakable panel blocks until destroyed
+  for (const p of d.panels ?? []) {
+    if (p.type === "glass") {
+      segmentCells(n, cell, p.a, p.b, 0.4, (i) => {
+        if (kind[i] === WALL) above[i] = p.y0 ?? 1;
+      });
+      continue;
+    }
+    segmentCells(n, cell, p.a, p.b, 0.5, (i) => {
+      own[i] = 1;
+      if (mech.doors === "destroyed") kind[i] = FLOOR;
+      else {
+        kind[i] = WALL;
+        above[i] = (p.y0 ?? 0) + p.h;
+      }
+    });
+  }
+  return { above, own };
+}

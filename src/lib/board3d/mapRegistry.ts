@@ -1,14 +1,15 @@
 /**
  * 3D settings per map. The layout (floors, walls, boxes) always comes from the map's minimap, so
- * every map the app can show in 2D also works in 3D. What this file adds is what the minimap
- * can't say: heights, and a colour scheme so each map has its own character.
+ * every map the app can show in 2D also works in 3D. What this adds is what the minimap can't say:
+ * floor heights per area, and hand-placed detail (platforms, stairs, walls with openings, crates,
+ * doors, ropes, teleporters) from reference screenshots and the wiki's map markers, in maps/*.ts.
  *
- * NOTHING here is measured in game. No reference screenshots, measurements or models were supplied
- * for any map (see docs/board-3d.md, "Missing reference material"). Every height is an estimate
- * and the 3D board labels it as one. To refine a map, edit its entry: elevations are keyed by the
- * callout names the 2D board shows.
+ * Nothing here is measured in game: every height is an estimate with a confidence tag, and the 3D
+ * board says so. To refine a map, edit its file in maps/.
  */
-import type { MapConfig3D, Palette } from "./types.ts";
+import type { MapConfig3D, MapRecon, Palette } from "./types.ts";
+import { recon as ascent } from "./maps/ascent.ts";
+import { recon as haven } from "./maps/haven.ts";
 
 const DEFAULT_PALETTE: Palette = { floor: "#393D47", wall: "#464B56", cap: "#60656E", cover: "#6E7584", site: "#56657A", sky: "#0B1120", sun: "#F4EBDD" };
 
@@ -38,39 +39,40 @@ const LEDGE = { m: 1, accuracy: "estimated" as const };
 
 const COMMON_NOTES = [
   "Layout (floors, walls, boxes) is traced from the official minimap, so positions match the 2D board exactly.",
-  "Every height is an estimate: walls 5 m, boxes 1.8 m, lines between two floors (steps, rails, ledges) 1 m.",
-  "One floor per spot: bridges, tunnels and rooms stacked over each other are not modelled.",
-  "No doors, windows or openings in walls; a wall either blocks sight or isn't there.",
+  "Heights are estimates unless a feature says otherwise: walls 5 m, boxes 1.8 m, lines between two floors (steps, rails, ledges) 1 m.",
+  "One floor per spot: bridges and rooms stacked over each other show only the upper floor.",
 ];
 
-const MISSING = ["in-game screenshots per area", "floor heights per callout", "wall and box heights", "door and window openings", "stacked floors (tunnels, bridges)"];
+const MISSING = ["in-game height measurements (every floor and wall height is estimated)", "stacked floors (tunnels under bridges)", "exact stair positions on most maps"];
 
-/** Estimated floor heights. Haven is the first map with any: still unmeasured, from gameplay knowledge only. */
-const ELEVATIONS: Record<string, { e: Record<string, number>; notes: string[] }> = {
-  haven: {
-    e: { "A Sewer": -1.5, "A Tower": 2.5, "C Garage": 1.5, "Defender Spawn": 1, "Mid Window": 1 },
-    notes: [
-      "Haven heights (estimated, not measured): A Sewer about 1.5 m below the A Lobby floor, A Tower and C Garage raised, Defender Spawn and Mid Window slightly raised. Everything else is level.",
-      "Ramps between areas are blended over about 5 m and are not where the real stairs are.",
-    ],
-  },
-};
+/** Reconstruction data per map: per-callout floor heights plus hand-placed detail (see maps/*.ts). */
+const RECON: Record<string, MapRecon> = { ascent, haven };
 
 export function mapConfig3D(key: string): MapConfig3D {
-  const el = ELEVATIONS[key];
+  const r = RECON[key];
+  const elevations: Record<string, number> = {};
+  for (const [k, v] of Object.entries(r?.elevations ?? {})) elevations[k] = v.y;
+  const known = Object.keys(elevations).length > 0 || (r?.detail.zones?.length ?? 0) > 0;
+  const confs = Object.entries(r?.elevations ?? {});
   return {
     key,
     palette: { ...DEFAULT_PALETTE, ...PALETTES[key] },
     wallHeight: WALL,
     coverHeight: COVER,
     ledgeHeight: LEDGE,
-    elevations: el?.e ?? {},
-    elevationAccuracy: el ? "estimated" : "missing",
+    elevations,
+    elevationAccuracy: known ? "estimated" : "missing",
     rampMeters: 4,
-    notes: [...COMMON_NOTES, ...(el?.notes ?? ["No floor heights yet: every area sits at the same level."])],
-    references: { have: ["official minimap (valorant-api.com), the same picture as the 2D board", "callout names and positions (valorant-api.com)"], missing: MISSING },
+    notes: [
+      ...COMMON_NOTES,
+      ...(confs.length
+        ? [`Floor heights per area (${confs.map(([k, v]) => `${k} ${v.y > 0 ? "+" : ""}${v.y} m ${v.conf}`).join(", ")}). Areas between them are blended into ramps about 4 m long; real stairs are only where the map detail places them.`]
+        : ["No per-area floor heights: areas sit at the same level except where the map detail places platforms or stairs."]),
+    ],
+    references: { have: ["official minimap (valorant-api.com), the same picture as the 2D board", "callout names and positions (valorant-api.com)", ...(r?.detail.refs ?? [])], missing: [...MISSING, ...(r?.detail.open ?? [])] },
+    detail: r?.detail,
   };
 }
 
 /** Maps with any height data beyond the flat default. */
-export const MAPS_WITH_ELEVATION = Object.keys(ELEVATIONS);
+export const MAPS_WITH_ELEVATION = Object.keys(RECON).filter((k) => Object.keys(RECON[k].elevations).length || RECON[k].detail.zones?.length);

@@ -1,0 +1,78 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { polygons, simplifyLoop, traceLoops, area } from "../src/lib/board3d/vector.ts";
+import { DEFAULT_MECH, detailHeight, rotatingDoorSegment, stampDetail } from "../src/lib/board3d/detail.ts";
+import { FLOOR, WALL, type MapDetail } from "../src/lib/board3d/types.ts";
+
+test("a filled square traces to one 4-corner polygon", () => {
+  const n = 8;
+  const m = new Uint8Array(n * n);
+  for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) m[y * n + x] = 1;
+  const loops = traceLoops(m, n);
+  assert.equal(loops.length, 1);
+  assert.equal(simplifyLoop(loops[0], 0.5).length, 4);
+  const p = polygons(m, n, 0.25, 0.1, 0);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].holes.length, 0);
+  assert.ok(Math.abs(Math.abs(area(p[0].outer)) - 1) < 1e-9);
+});
+
+test("a ring keeps its hole", () => {
+  const n = 10;
+  const m = new Uint8Array(n * n);
+  for (let y = 1; y < 9; y++) for (let x = 1; x < 9; x++) if (x < 3 || x > 6 || y < 3 || y > 6) m[y * n + x] = 1;
+  const p = polygons(m, n, 1, 0.1, 0);
+  assert.equal(p.length, 1);
+  assert.equal(p[0].holes.length, 1);
+});
+
+test("a staircase diagonal simplifies to a straight edge", () => {
+  const n = 40;
+  const m = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x <= y; x++) m[y * n + x] = 1;
+  const p = polygons(m, n, 0.25, 0.3, 0);
+  assert.ok(p[0].outer.length <= 4, `got ${p[0].outer.length} corners`);
+});
+
+const detail: MapDetail = {
+  zones: [{ name: "platform", rect: [0, 0, 2, 2], y: 1, conf: "medium" }],
+  stairs: [{ rect: [2, 0, 3, 2], up: "w", y0: 0, y1: 1, conf: "medium" }],
+  walls: [{ name: "wall", a: [0, 5], b: [4, 5], t: 0.5, h: 4, openings: [{ s0: 1, s1: 2, top: 3 }, { s0: 2.5, s1: 3.5, top: 3, sill: 1.1 }], conf: "medium" }],
+  doors: [{ type: "shutter", name: "door", a: [6, 0], b: [6, 3], h: 3, conf: "high" }],
+  refs: [],
+  open: [],
+};
+
+test("zones and stairs give stepped floor heights", () => {
+  assert.equal(detailHeight(detail, 1, 1), 1);
+  assert.equal(detailHeight(detail, 5, 5), null);
+  const low = detailHeight(detail, 2.95, 1)!;
+  const high = detailHeight(detail, 2.05, 1)!;
+  assert.ok(low < high && high <= 1 && low > 0);
+});
+
+test("wall doorways stay walkable, windows block only up to the sill, doors follow their state", () => {
+  const n = 40;
+  const cell = 0.25;
+  const fresh = () => new Uint8Array(n * n).fill(FLOOR);
+  const at = (x: number, z: number) => Math.floor(z / cell) * n + Math.floor(x / cell);
+  let kind = fresh();
+  const first = stampDetail(kind, n, cell, detail, DEFAULT_MECH);
+  const { above, own } = first;
+  assert.equal(kind[at(1.5, 5)], FLOOR, "doorway");
+  assert.equal(kind[at(0.4, 5)], WALL, "wall");
+  assert.equal(above[at(0.4, 5)], 4);
+  assert.equal(kind[at(3, 5)], WALL, "window");
+  assert.ok(Math.abs(above[at(3, 5)] - 1.1) < 1e-6);
+  assert.equal(own[at(1.5, 5)], 1);
+  assert.equal(kind[at(6, 1.5)], WALL, "closed door");
+  kind = fresh();
+  stampDetail(kind, n, cell, detail, { doors: "open", rotation: 0 });
+  assert.equal(kind[at(6, 1.5)], FLOOR, "open door");
+});
+
+test("a rotating door turns about its pivot", () => {
+  const [a, b] = rotatingDoorSegment([10, 10], 6, "x", 90);
+  assert.ok(Math.abs(a[0] - 10) < 1e-9 && Math.abs(b[0] - 10) < 1e-9);
+  assert.ok(Math.abs(Math.abs(b[1] - a[1]) - 6) < 1e-9);
+});
