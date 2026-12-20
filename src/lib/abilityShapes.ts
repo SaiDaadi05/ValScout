@@ -1,7 +1,9 @@
 /**
  * What an ability covers when placed on the tactics board. Sizes are approximate game values in game
  * units (100 = 1 m), checked against the VALORANT wiki (wiki.playvalorant.com) for patch 13.x;
- * a few the wiki leaves unmeasured are estimates.
+ * a few the wiki leaves unmeasured are estimates, and their labels say so.
+ * Flashes and Leer have no range limit in the game: they hit anyone who can see them, so they are
+ * drawn out to the same 60 m as an agent's view.
  *   circle: smokes, mollies, slows (radius)
  *   wall:   a line from the placed point along the facing (length, thickness)
  *   line:   a strip along the facing (length, width), e.g. Fault Line, Paranoia
@@ -19,6 +21,9 @@ export interface Shape {
 }
 
 const S = (kind: ShapeKind, size: number, label: string, extra: Partial<Shape> = {}): Shape => ({ kind, size, label, ...extra });
+
+/** Flashes have no range limit; draw them as far as an agent can see on the board. */
+const FLASH = 6000;
 
 const T: Record<string, Shape> = {
   // smokes
@@ -47,7 +52,7 @@ const T: Record<string, Shape> = {
   hothands: S("circle", 450, "Molly"),
   nanoswarm: S("circle", 450, "Hidden molly"),
   moshpit: S("circle", 620, "Molly (full damage inside 5.5 m)"),
-  sloworb: S("circle", 500, "Slow field"),
+  sloworb: S("circle", 500, "Slow field (size estimated)"),
   gravitywell: S("circle", 475, "Pull, then vulnerable"),
   aftershock: S("circle", 300, "Damage through wall"),
   fragment: S("circle", 450, "Molly"),
@@ -74,6 +79,7 @@ const T: Record<string, Shape> = {
   chokehold: S("circle", 658, "Tether trap"),
   interceptor: S("sight", 1800, "Destroys enemy utility"),
   waveform: S("circle", 472, "Smoke"),
+  mpulse: S("circle", 525, "Concuss or heal"),
   shockbolt: S("circle", 400, "Shock damage"),
   trademark: S("circle", 600, "Slow field trap"),
   // strips
@@ -89,21 +95,22 @@ const T: Record<string, Shape> = {
   rollingthunder: S("line", 3200, "Wave: concuss", { width: 1800 }),
   huntersfury: S("line", 6600, "Three blasts through walls", { width: 352 }),
   guidedsalvo: S("circle", 450, "Missiles"),
+  reckoning: S("line", 3400, "Water wave: concuss (size estimated)", { width: 2100 }),
   // cameras and turrets: what they can see
-  bassquake: S("cone", 4000, "Knockback, deafen, slow", { fov: 60 }),
+  bassquake: S("cone", 4000, "Knockback, deafen, slow (40 m, 60 degrees)", { fov: 60 }),
   spycam: S("cone", 3000, "Camera view", { fov: 100 }),
   turret: S("cone", 3000, "Turret view", { fov: 100 }),
   owldrone: S("cone", 2500, "Drone view", { fov: 100 }),
   // flashes and reveals: everything in line of sight
-  curveball: S("sight", 2000, "Flash"),
-  flashpoint: S("sight", 2000, "Flash"),
-  guidinglight: S("sight", 2000, "Flash"),
-  flashdrive: S("sight", 2000, "Flash"),
-  blindside: S("sight", 2000, "Flash"),
-  leer: S("sight", 2000, "Nearsight eye"),
-  arcrose: S("sight", 2000, "Flash"),
-  dizzy: S("sight", 2000, "Blind"),
-  flashbulb: S("sight", 2000, "Flash"),
+  curveball: S("sight", FLASH, "Flash: anyone who can see it"),
+  flashpoint: S("sight", FLASH, "Flash: anyone who can see it"),
+  guidinglight: S("sight", FLASH, "Flash: anyone who can see it"),
+  flashdrive: S("sight", FLASH, "Flash: anyone who can see it"),
+  blindside: S("sight", FLASH, "Flash: anyone who can see it"),
+  leer: S("sight", FLASH, "Nearsight eye: anyone who can see it"),
+  arcrose: S("sight", FLASH, "Flash: anyone who can see it"),
+  dizzy: S("sight", FLASH, "Blind: anyone who can see it"),
+  flashbulb: S("sight", FLASH, "Flash: anyone who can see it"),
   reconbolt: S("sight", 3000, "Reveal"),
   haunt: S("sight", 3000, "Reveal"),
   sonar: S("sight", 3000, "Reveal"),
