@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Page } from "@/components/Page";
 import { Card, SectionTitle, Stacked, Stat } from "@/components/ui";
-import { BUY_COLOR, BUY_LABEL, pct, title } from "@/lib/format";
+import { BUY_COLOR, BUY_LABEL, LOSS, pct, rateBg, rateColor, title, WIN } from "@/lib/format";
 import type { Buy, League, RoundRow, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 
@@ -22,10 +22,9 @@ function wr(rs: RoundRow[]) {
   return rs.length ? rs.filter((r) => r.won).length / rs.length : null;
 }
 
-function heat(v: number | null) {
-  if (v === null) return "transparent";
-  // one hue: the higher the win rate, the stronger the blue
-  return `rgba(56,189,248,${Math.max(0, v - 0.2) * 0.55})`;
+/** Win-rate cell: green above 55%, yellow around 50%, red below 45%. */
+function cell(v: number | null) {
+  return { background: rateBg(v), color: rateColor(v) };
 }
 
 /** Economy rates computed from whichever rounds are in scope. */
@@ -47,6 +46,8 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
   const e = useMemo(() => econ(R), [R]);
   const ue = useMemo(() => econ(usScope.rounds), [usScope]);
   const lg = (k: string) => league?.metrics[k]?.mean;
+  // stat cards: green = better than the league average, red = worse, yellow = about the same
+  const vsLeague = (v: number | null, k: string) => (lg(k) === undefined ? rateColor(v) : rateColor(v, lg(k)!, 0.04));
   const matrix = useMemo(
     () => BUYS.filter((b) => b !== "pistol").map((b) => ({ b, cells: BUYS.filter((o) => o !== "pistol").map((o) => R.filter((r) => r.buy === b && r.obuy === o)) })),
     [R],
@@ -96,12 +97,12 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
   return (
     <>
       <div className="flex flex-wrap gap-3">
-        <Stat label="Pistol win" value={pct(e.pistol)} sub={`League ${pct(lg("pistol_wr"))} · ${us.team.name} ${pct(ue.pistol)}`} />
-        <Stat label="Bonus round win" value={pct(e.conv)} sub={`League ${pct(lg("conv_after_pistol"))}`} />
-        <Stat label="Bonus broken" value={pct(e.brk)} sub={`League ${pct(lg("break_after_pistol_loss"))}`} />
+        <Stat label="Pistol win" value={pct(e.pistol)} color={vsLeague(e.pistol, "pistol_wr")} sub={`League ${pct(lg("pistol_wr"))} · ${us.team.name} ${pct(ue.pistol)}`} />
+        <Stat label="Bonus round win" value={pct(e.conv)} color={vsLeague(e.conv, "conv_after_pistol")} sub={`League ${pct(lg("conv_after_pistol"))}`} />
+        <Stat label="Bonus broken" value={pct(e.brk)} color={vsLeague(e.brk, "break_after_pistol_loss")} sub={`League ${pct(lg("break_after_pistol_loss"))}`} />
         <Stat label="Force after pistol loss" value={pct(e.force)} sub={`League ${pct(lg("force_after_pistol_loss"))}`} />
-        <Stat label="Eco win" value={pct(e.eco)} sub={`League ${pct(lg("eco_wr"))}`} />
-        <Stat label="Anti-eco win" value={pct(e.anti)} sub={`League ${pct(lg("anti_eco_wr"))}`} />
+        <Stat label="Eco win" value={pct(e.eco)} color={vsLeague(e.eco, "eco_wr")} sub={`League ${pct(lg("eco_wr"))}`} />
+        <Stat label="Anti-eco win" value={pct(e.anti)} color={vsLeague(e.anti, "anti_eco_wr")} sub={`League ${pct(lg("anti_eco_wr"))}`} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -130,11 +131,11 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                       <span className="whitespace-nowrap font-medium">{BUY_LABEL[b]}</span>
                     </th>
                     <td className="tabular-nums">{pct(ab.length / Math.max(1, a.length))}</td>
-                    <td className="font-semibold tabular-nums" style={{ background: heat(wr(ab)) }}>
+                    <td className="font-semibold tabular-nums" style={cell(wr(ab))}>
                       {pct(wr(ab))}
                     </td>
                     <td className="tabular-nums">{pct(db.length / Math.max(1, d.length))}</td>
-                    <td className="font-semibold tabular-nums" style={{ background: heat(wr(db)) }}>
+                    <td className="font-semibold tabular-nums" style={cell(wr(db))}>
                       {pct(wr(db))}
                     </td>
                   </tr>
@@ -160,7 +161,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                 <tr key={b}>
                   <th className="whitespace-nowrap font-semibold">{BUY_LABEL[b]}</th>
                   {cells.map((c, i) => (
-                    <td key={i} title={`${c.length} rounds`} className="text-center font-semibold tabular-nums" style={{ background: heat(c.length >= 5 ? wr(c) : null) }}>
+                    <td key={i} title={`${c.length} rounds`} className="text-center font-semibold tabular-nums" style={cell(c.length >= 5 ? wr(c) : null)}>
                       {c.length >= 5 ? pct(wr(c)) : "–"}
                     </td>
                   ))}
@@ -184,7 +185,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                   return (
                     <span key={b}>
                       <span className="mr-1 inline-block h-2 w-2 rounded-sm" style={{ background: BUY_COLOR[b] }} />
-                      {BUY_LABEL[b]} {rs.length}× <span className="text-slate-400">· {pct(wr(rs))} won</span>
+                      {BUY_LABEL[b]} {rs.length}× <span className="text-slate-400">·</span> <span className="font-semibold" style={{ color: rateColor(wr(rs)) }}>{pct(wr(rs))} won</span>
                     </span>
                   );
                 })}
@@ -223,7 +224,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                       </span>
                     </div>
                   </td>
-                  <td className="font-semibold tabular-nums">{pct(wr(x.rounds))}</td>
+                  <td className="font-semibold tabular-nums" style={{ color: rateColor(wr(x.rounds)) }}>{pct(wr(x.rounds))}</td>
                 </tr>
               ))}
             </tbody>
@@ -236,15 +237,13 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
           Recent maps, round by round
         </SectionTitle>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500">
-          {BUYS.map((b) => (
-            <span key={b} className="flex items-center gap-1.5">
-              <span className="flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold text-[#0B1120]" style={{ background: BUY_COLOR[b] }}>{LETTER[b]}</span>
-              {BUY_LABEL[b]}
-            </span>
-          ))}
           <span className="flex items-center gap-1.5">
-            <span className="h-4 w-4 rounded border-2 border-slate-400" /> outline = round lost
+            <span className="h-3.5 w-3.5 rounded" style={{ background: WIN }} /> Won
           </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded" style={{ background: LOSS }} /> Lost
+          </span>
+          <span>Letter = their buy: P pistol · E eco · H half · F full</span>
         </div>
         <div className="flex flex-col gap-3">
           {orderedGames.slice(0, showAll ? 10 : 4).map(({ game, rounds }) => {
@@ -256,7 +255,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                   <span className="font-semibold text-slate-900">{title(game.map)}</span>
                   <span className="text-slate-400">vs</span>
                   <span>{game.opp}</span>
-                  <span className={`font-display text-[15px] font-semibold tabular-nums ${game.won ? "text-sky-300" : "text-slate-500"}`}>
+                  <span className="font-display text-[15px] font-semibold tabular-nums" style={{ color: game.won ? WIN : LOSS }}>
                     {game.score}–{game.oscore}
                   </span>
                   <span className="text-[12px] text-slate-400">{game.date}</span>
@@ -273,7 +272,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                             key={r.rn}
                             title={`Round ${r.rn}: ${BUY_LABEL[r.buy]} vs ${BUY_LABEL[r.obuy].toLowerCase()}, ${r.won ? "won" : "lost"}`}
                             className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold"
-                            style={r.won ? { background: BUY_COLOR[r.buy], color: "#0B1120" } : { border: `2px solid ${BUY_COLOR[r.buy]}`, color: "#94A3B8" }}
+                            style={{ background: r.won ? WIN : LOSS, color: "#0B1120" }}
                           >
                             {LETTER[r.buy]}
                           </span>

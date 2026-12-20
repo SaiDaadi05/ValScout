@@ -5,7 +5,7 @@ import { Page } from "@/components/Page";
 import { MapCanvas } from "@/components/MapCanvas";
 import { OpStarts } from "@/components/OpStarts";
 import { Bar, Card, MiniBars, SectionTitle, Stacked, Stat } from "@/components/ui";
-import { ACCENT, BUY_LABEL, num, pct, title } from "@/lib/format";
+import { ACCENT, BUY_LABEL, num, pct, rateColor, title } from "@/lib/format";
 import type { Buy, League, OpSource, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 
@@ -206,7 +206,7 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
                     <td className="tabular-nums">{num(h.kills / h.rounds, 2)}</td>
                     <td className="tabular-nums">{h.fk}</td>
                     <td className="tabular-nums">{h.deaths}</td>
-                    <td className="tabular-nums">{pct(h.won / h.rounds)}</td>
+                    <td className="font-semibold tabular-nums" style={{ color: rateColor(h.won / h.rounds) }}>{pct(h.won / h.rounds)}</td>
                   </tr>
                 ))}
               </tbody>

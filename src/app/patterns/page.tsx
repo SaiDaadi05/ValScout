@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Page } from "@/components/Page";
 import { useMatch } from "@/components/MatchContext";
 import { Card, Chip, Empty, SectionTitle, Toggle } from "@/components/ui";
-import { ACCENT, pct, title } from "@/lib/format";
+import { ACCENT, LOSS, pct, PLANT_BASE, rateColor, recordColor, title, WIN } from "@/lib/format";
 import { usePatterns } from "@/lib/useData";
 import type { Finding, PatternKind, PatternMap, PatternSideTable, Side, TeamProfile } from "@/lib/types";
 
@@ -132,12 +132,12 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
             {[...atk].sort((a, b) => b.n - a.n).map((r) => (
               <tr key={r.opening + r.where} className="border-t border-slate-100">
                 <td className={td}>
-                  {r.opening} the opener {r.where === "Mid" ? "in Mid" : `on ${r.where}`}
+                  <span className="font-semibold" style={{ color: r.opening === "win" ? WIN : LOSS }}>{r.opening}</span> the opener {r.where === "Mid" ? "in Mid" : `on ${r.where}`}
                 </td>
                 <td className={td}>{r.n}</td>
                 <td className={td}>{splitText(r.plants)}</td>
-                <td className={td}>{pct(r.plantRate)}</td>
-                <td className={td}>{pct(r.winRate)}</td>
+                <td className={`${td} font-semibold`} style={{ color: rateColor(r.plantRate, PLANT_BASE) }}>{pct(r.plantRate)}</td>
+                <td className={`${td} font-semibold`} style={{ color: rateColor(r.winRate) }}>{pct(r.winRate)}</td>
               </tr>
             ))}
           </tbody>
@@ -235,7 +235,10 @@ function Opponents({ pm }: { pm: PatternMap }) {
       <div className="flex flex-wrap gap-2">
         {[...byOpp.entries()].map(([o, e]) => (
           <Chip key={o}>
-            {o} {e.w}–{e.l}
+            {o}{" "}
+            <span style={{ color: recordColor(e.w, e.l) }}>
+              {e.w}–{e.l}
+            </span>
           </Chip>
         ))}
       </div>

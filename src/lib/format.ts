@@ -74,3 +74,34 @@ export const wash = (hex: string, alpha = 0.16) =>
   `${hex}${Math.round(alpha * 255)
     .toString(16)
     .padStart(2, "0")}`;
+
+/*
+ * Result colors. The theme stays blue and black; green and red only say "won" and "lost"
+ * (or better and worse), and yellow sits in between.
+ */
+export const WIN = "#4ADE80";
+export const LOSS = "#F87171";
+export const MID = "#FACC15";
+
+/**
+ * Green, yellow or red for a rate. `base` is what counts as normal (50% for a win rate,
+ * the league average for a stat card); within `band` of it reads yellow.
+ */
+export function rateColor(v: number | null | undefined, base = 0.5, band = 0.05): string | undefined {
+  if (v === null || v === undefined || Number.isNaN(v)) return undefined;
+  if (v >= base + band) return WIN;
+  if (v <= base - band) return LOSS;
+  return MID;
+}
+
+/** A plant rate around 60% is normal for an attacking side. */
+export const PLANT_BASE = 0.6;
+
+/** Same scale for a win-loss record. */
+export const recordColor = (w: number, l: number) => (w + l ? rateColor(w / (w + l)) : undefined);
+
+/** Soft cell background for a rate in a table. */
+export const rateBg = (v: number | null | undefined, base = 0.5) => {
+  const c = rateColor(v, base);
+  return c ? wash(c, 0.14) : "transparent";
+};
