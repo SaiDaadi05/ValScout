@@ -152,6 +152,10 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSt(load(map, tf));
     setLoaded(map);
+    // a plan drawn by Ask AI replaces the saved board for its map
+    const reload = () => setSt(load(map, tf));
+    window.addEventListener("scout-board", reload);
+    return () => window.removeEventListener("scout-board", reload);
   }, [map, tf]);
   useEffect(() => {
     if (loaded === map) localStorage.setItem(key(map), JSON.stringify(st));
