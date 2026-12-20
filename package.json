@@ -10,7 +10,8 @@
     "pipeline": "STL_EVENTS=${STL_EVENTS:-all} bash pipeline/run_all.sh",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"tests/*.test.ts\"",
-    "report:abilities": "node scripts/ability-report.ts"
+    "report:abilities": "node scripts/ability-report.ts",
+    "report:valoplant": "node scripts/valoplant-report.ts"
   },
   "dependencies": {
     "next": "16.5.3",

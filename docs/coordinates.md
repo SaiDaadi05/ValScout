@@ -47,7 +47,9 @@ Zoom and pan are a CSS transform on the board wrapper (`translate(panX, panY) sc
 
 ## Checked values
 
-All 13 maps on valorant-api.com have |xMultiplier| = |yMultiplier| with xMultiplier > 0 and yMultiplier < 0: uniform scale, a pure rotation, no mirroring (five independent mirrors agree; valorant-api.com itself is blocked from the build container). Ascent's image spans about 142.9 m.
+All 13 maps on valorant-api.com have |xMultiplier| = |yMultiplier| with xMultiplier > 0 and yMultiplier < 0: uniform scale, a pure rotation, no mirroring (read from the live API on 2026-12-20). Ascent's image spans about 142.9 m.
+
+ValoPlant's drawings of the same maps line up with the official minimaps under one uniform scale (91-99% floor overlap on the seven free maps), which independently confirms the transforms. ValoPlant then scales abilities per map with hand-set factors that are off by up to 3.5% (Corrode); this app has no such factor, so a 4.15 m smoke is 4.15 m on every map.
 
 ## Seeing it
 

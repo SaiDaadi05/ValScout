@@ -2,7 +2,7 @@
  * Map transforms for the tests. These are synthetic numbers in the shape valorant-api returns
  * (xMultiplier, yMultiplier, xScalarToAdd, yScalarToAdd), close to real maps' magnitudes, and
  * deliberately different per map. The tests check the math, not any one map's live values; the
- * live values are checked by pipeline/validate_maps.py against the real minimaps.
+ * live values (read 2026-12-20) are in tests/valoplant_reference.json and are checked in valoplant.test.ts.
  */
 import type { MapMeta } from "../src/lib/types.ts";
 

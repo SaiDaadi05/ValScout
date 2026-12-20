@@ -52,7 +52,9 @@ test("drawn abilities have a zone, marker-only ones say why", () => {
 
 test("abilities whose wiki page could not be read say what is missing", () => {
   for (const a of ABILITIES) if (a.pageUnread) assert.ok((a.missing?.length ?? 0) > 0 || a.behaviour === "marker-only", a.name);
-  assert.equal(geometryTier(abilitySpec("Gravity Well")!), "unverified");
+  // every page was read on 2026-12-20; Gravity Well's 4.75 m is Riot's v4.04 figure
+  assert.deepEqual(ABILITIES.filter((a) => a.pageUnread).map((a) => a.name), []);
+  assert.equal(geometryTier(abilitySpec("Gravity Well")!), "verified");
 });
 
 test("the starter dataset agrees with the table where the wiki confirms it", () => {
@@ -83,8 +85,10 @@ test("casting range and effect size are separate fields", () => {
   assert.equal(sky.radiusMeters, 4.15);
   assert.equal(sky.diameterMeters, 8.3);
   const slow = flatRecord(abilitySpec("Slow Orb")!);
-  assert.equal(slow.radiusMeters, null, "the wiki publishes no Slow Orb radius");
-  assert.equal(slow.diameterMeters, null);
+  // the wiki publishes no Slow Orb radius; the 6.3 m drawn is ValoPlant's, flagged community-tested
+  assert.equal(slow.radiusMeters, 6.3);
+  assert.equal(slow.castRangeMeters, null);
+  assert.equal(slow.confidence, "community-tested");
 });
 
 test("lifetimes come from the table; unknown durations are flagged", () => {
