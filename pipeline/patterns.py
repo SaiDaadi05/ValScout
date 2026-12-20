@@ -1,4 +1,4 @@
-"""Plain-language team patterns per map, for coaches and the Coach AI.
+"""Plain-language team patterns per map, for coaches.
 
 Reads what aggregate.py wrote (teams/, games/, maps/) and writes, for every team:
   patterns/{team_id}.json = {
