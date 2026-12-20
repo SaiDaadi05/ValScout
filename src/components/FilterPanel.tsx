@@ -9,13 +9,15 @@ import { BUY_LABEL, recordColor, title } from "@/lib/format";
 import type { Buy } from "@/lib/types";
 
 const ACC = "#38BDF8";
+/** One look for every picked option: bright sky edge, filled tint and a glow, so it is obvious what is on. */
+const ON_CLS = "border-sky-300 bg-sky-400/25 text-slate-950 shadow-[0_0_14px_rgba(56,189,248,.28)]";
 
 function Group({ label, icon, children, count }: { label: string; icon: string; children: ReactNode; count?: number }) {
   return (
     <div className="flex flex-col gap-2 border-t border-slate-100 pt-3.5">
-      <span className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-        <span className="text-slate-400">
-          <Icon name={icon} size={14} />
+      <span className="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-[0.12em] text-slate-700">
+        <span className="text-sky-400">
+          <Icon name={icon} size={15} />
         </span>
         {label}
         {count ? <span className="ml-auto rounded-full bg-sky-400/15 px-1.5 text-[10.5px] text-sky-300">{count}</span> : null}
@@ -36,7 +38,7 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`flex items-center justify-center gap-1.5 rounded-md border px-1.5 py-1.5 text-[13px] font-medium transition-colors ${on ? "border-sky-400/70 bg-sky-400/15 text-slate-950" : "border-slate-100 bg-canvas text-slate-500 hover:border-slate-200 hover:text-slate-800"}`}
+            className={`flex items-center justify-center gap-1.5 rounded-md border px-1.5 py-1.5 text-[13px] font-medium transition-colors ${on ? ON_CLS : "border-slate-100 bg-canvas text-slate-500 hover:border-slate-200 hover:text-slate-800"}`}
           >
             {o.icon && (
               <span style={{ color: on ? ACC : undefined }}>
@@ -52,6 +54,8 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
 }
 
 const BUY_TAG: Record<Buy, string> = { pistol: "R1", eco: "$", half: "$$", full: "$$$" };
+/** Money scale for the buy tags: little money reads red, a full buy green; pistols stay neutral. */
+const BUY_TONE: Record<Buy, string> = { pistol: "#CBD5E1", eco: "#F87171", half: "#FACC15", full: "#4ADE80" };
 
 function BuyChips({ value, onChange, label }: { value: Buy[]; onChange: (v: Buy[]) => void; label: string }) {
   return (
@@ -63,9 +67,14 @@ function BuyChips({ value, onChange, label }: { value: Buy[]; onChange: (v: Buy[
             key={b}
             aria-pressed={on}
             onClick={() => onChange(on ? value.filter((x) => x !== b) : [...value, b])}
-            className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[13px] font-medium transition-colors ${on ? "border-sky-400/70 bg-sky-400/15 text-slate-950" : "border-slate-100 bg-canvas text-slate-500 hover:border-slate-200 hover:text-slate-800"}`}
+            className={`flex items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[13px] font-medium transition-colors ${on ? ON_CLS : "border-slate-100 bg-canvas text-slate-500 hover:border-slate-200 hover:text-slate-800"}`}
           >
-            <span className={`w-7 flex-none rounded px-1 text-center font-display text-[11px] font-bold ${on ? "bg-sky-400 text-[#0B1120]" : "bg-slate-100 text-slate-500"}`}>{BUY_TAG[b]}</span>
+            <span
+              className="w-8 flex-none rounded px-1 text-center font-display text-[11px] font-extrabold"
+              style={on ? { background: BUY_TONE[b], color: "#0B1120" } : { background: `${BUY_TONE[b]}24`, color: BUY_TONE[b] }}
+            >
+              {BUY_TAG[b]}
+            </span>
             {BUY_LABEL[b]}
           </button>
         );
@@ -138,7 +147,7 @@ export function FilterPanel({ page }: { page: NavPage }) {
         <Group label="Map" icon="map">
           <div className="grid grid-cols-2 gap-1">
             {!page.singleMap && (
-              <button onClick={() => set({ map: "all" })} className={`col-span-2 flex items-center justify-between rounded-md border px-2.5 py-1.5 text-[13px] font-medium ${map === "all" ? "border-sky-400/70 bg-sky-400/15 text-slate-950" : "border-slate-100 bg-canvas text-slate-500 hover:text-slate-800"}`}>
+              <button onClick={() => set({ map: "all" })} className={`col-span-2 flex items-center justify-between rounded-md border px-2.5 py-1.5 text-[13px] font-medium ${map === "all" ? ON_CLS : "border-slate-100 bg-canvas text-slate-500 hover:text-slate-800"}`}>
                 All maps <span className="text-[11.5px] text-slate-400">{them.games.length}</span>
               </button>
             )}
@@ -150,7 +159,7 @@ export function FilterPanel({ page }: { page: NavPage }) {
                   key={m}
                   onClick={() => set({ map: m })}
                   title={p ? `${p.w}–${p.l} in ${n} maps` : `${n} maps`}
-                  className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${on ? "border-sky-400/70 bg-sky-400/15" : "border-slate-100 bg-canvas hover:border-slate-200"}`}
+                  className={`flex flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${on ? ON_CLS : "border-slate-100 bg-canvas hover:border-slate-200"}`}
                 >
                   <span className={`text-[13px] font-medium ${on ? "text-slate-950" : "text-slate-700"}`}>{title(m)}</span>
                   <span className="text-[11.5px] font-semibold tabular-nums" style={{ color: p ? recordColor(p.w, p.l) : undefined }}>{p ? `${p.w}–${p.l}` : n}</span>

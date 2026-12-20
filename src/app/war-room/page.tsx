@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Page } from "@/components/Page";
 import { MapCanvas, type Layer, type Pt } from "@/components/MapCanvas";
 import { RoundExplorer } from "@/components/RoundExplorer";
@@ -239,8 +239,8 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(340px,1fr)]">
         <Card className="self-start xl:sticky xl:top-4">
           <div className="flex flex-col gap-2">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Show on the map</span>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Map view">
+            <StepLabel n={1}>Show on the map</StepLabel>
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5" role="radiogroup" aria-label="Map view">
               {VIEWS.map((v) => {
                 const on = v.key === view;
                 return (
@@ -249,10 +249,10 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
                     role="radio"
                     aria-checked={on}
                     onClick={() => setView(v.key)}
-                    className={`flex items-center gap-2 rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-colors ${on ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-500 hover:text-slate-800"}`}
+                    className={`flex flex-col items-center gap-1 rounded-xl border px-2 py-2.5 text-[13px] font-semibold transition-colors ${on ? "border-sky-300 bg-sky-400 text-[#0B1120] shadow-[0_0_18px_rgba(56,189,248,.35)]" : "border-edge bg-canvas text-slate-600 hover:border-sky-400/50 hover:text-slate-900"}`}
                   >
-                    <Icon name={v.icon} size={15} />
-                    {v.label}
+                    <Icon name={v.icon} size={20} />
+                    <span className="text-center leading-tight">{v.label}</span>
                   </button>
                 );
               })}
@@ -260,13 +260,13 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
             <p className="text-[13.5px] text-slate-600">{VIEWS.find((v) => v.key === view)!.what}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-slate-400">When in the round</span>
+            <StepLabel n={2}>When in the round</StepLabel>
             <Segmented value={phase} onChange={setPhase} options={PHASES.map((p) => ({ value: p.key, label: p.label }))} />
           </div>
           {view === "fk" && duelEls && (
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[12px] text-slate-400">Where</span>
+                <StepLabel n={3}>Where</StepLabel>
                 <button onClick={() => setZone("*")} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${!zone ? "bg-slate-200 text-slate-950" : "bg-canvas text-slate-500 hover:text-slate-800"}`}>
                   Everywhere
                 </button>
@@ -418,6 +418,16 @@ function WarRoom({ them, us, scope }: { them: TeamProfile; us: TeamProfile; scop
 }
 
 const clock = (s: number) => (s < 0 ? "Buy" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
+
+/** Numbered label so the map controls read as steps: what, when, where. */
+function StepLabel({ n, children }: { n: number; children: ReactNode }) {
+  return (
+    <span className="mr-1 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-400/20 text-[11px] font-extrabold text-sky-300">{n}</span>
+      {children}
+    </span>
+  );
+}
 
 function Switch({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
