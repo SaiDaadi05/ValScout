@@ -12,7 +12,7 @@ VALORANT match prep for coaches. Pick your team and the opponent in the left pan
   - **Operator**: who holds it, where each Operator came from (bought, kept, or picked up: pickups are inferred because the feed has no pickup events), how often by map, side and buy, kills per round, opening kills, deaths holding it, win % with and without it, when and where it kills, and how to play against it.
 - **Economy**: buy types and win % by side, buy-vs-buy matrix, what they do after pistols, and a round-by-round economy flow.
 - **Players**: a short scout card per player (K/D, kills, damage, first kills, KAST and one note), plus the full table.
-- **Board**: a tactic board to draw on.
+- **Board**: a tactic board to draw on, in 2D or 3D (same plan in both; see [docs/board-3d.md](docs/board-3d.md)).
 - **Ask AI**: a side panel (bottom of the rail, closed by default) that sees the page and filters; the live assistant comes next.
 
 The look is one accent color (sky blue) on dark gray. Rose marks the opponent only where their numbers sit next to ours. Explanations sit behind the small (i) icons instead of on the page.
