@@ -44,8 +44,8 @@ const T: Record<string, Fx> = {
   fragment: { kind: "area", dur: 3, size: 450 },
   paintshells: { kind: "area", dur: 2, size: 500 },
   nightfall: { kind: "area", dur: 3, size: 1500 },
-  viperspit: { kind: "smoke", dur: 30, size: 1500 },
-  steelgarden: { kind: "area", dur: 6, size: 1500 },
+  viperspit: { kind: "smoke", dur: 30, size: 900 },
+  steelgarden: { kind: "area", dur: 6, size: 2800 },
   lockdown: { kind: "area", dur: 13, size: 3250 },
   orbitalstrike: { kind: "area", dur: 3, size: 900 },
   // devices that stay until destroyed or the round ends
