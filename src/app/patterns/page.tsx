@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Page } from "@/components/Page";
 import { useMatch } from "@/components/MatchContext";
-import { Card, Chip, Empty, SectionTitle, Toggle } from "@/components/ui";
+import { Bar, Card, Chip, Empty, SectionTitle, Toggle } from "@/components/ui";
 import { ACCENT, LOSS, pct, PLANT_BASE, rateColor, recordColor, title, WIN } from "@/lib/format";
 import { usePatterns } from "@/lib/useData";
+import { highlight } from "@/lib/highlight";
 import type { Finding, PatternKind, PatternMap, PatternSideTable, Side, TeamProfile } from "@/lib/types";
 
 const GROUPS: { key: string; label: string; hint: string; kinds: PatternKind[] }[] = [
@@ -85,13 +86,23 @@ function FindingList({ rows }: { rows: Finding[] }) {
             title={`${f.strength} signal`}
           />
           <span className="w-9 shrink-0 pt-px text-[11px] font-semibold tracking-wide text-slate-400">{f.side ? SIDE_TAG[f.side] : ""}</span>
-          <span className="flex-1 text-[14px] leading-snug text-slate-800">{f.text}</span>
+          <span className="flex-1 text-[14px] leading-snug text-slate-800">{highlight(f.text)}</span>
           <span className="shrink-0 pt-px text-[11.5px] tabular-nums text-slate-400" title="Rounds behind this pattern">
             {f.n} rds
           </span>
         </li>
       ))}
     </ul>
+  );
+}
+
+/** A site letter as a small pill, with an optional count (A 3 = three players on A). */
+function SitePill({ site, label }: { site: string; label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[12px] font-bold text-sky-300">
+      {site}
+      {label && <span className="font-semibold text-slate-900">{label}</span>}
+    </span>
   );
 }
 
@@ -154,8 +165,13 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
           <span className={th}>Defense setups at 15 s</span>
           <ul className="mt-1 flex flex-col gap-1">
             {def.setups.map((s) => (
-              <li key={s.setup} className="flex items-center justify-between text-[13px] text-slate-700">
-                <span>{s.setup}</span>
+              <li key={s.setup} className="grid grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 text-[13px] text-slate-700">
+                <span className="flex gap-1">
+                  {s.setup.split(" · ").map((x) => (
+                    <SitePill key={x} site={x.replace(/\d+$/, "")} label={x.match(/\d+$/)?.[0] ?? ""} />
+                  ))}
+                </span>
+                <Bar value={s.n} max={def.setups![0].n} color={ACCENT} width="100%" height={4} />
                 <span className="tabular-nums text-slate-400">{s.n} rds</span>
               </li>
             ))}
@@ -165,11 +181,11 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
           <span className={th}>Where each player starts on defense</span>
           <ul className="mt-1 flex flex-col gap-1">
             {(def.anchors ?? []).filter((a) => a.n >= 5).slice(0, 6).map((a) => (
-              <li key={a.player} className="flex items-center justify-between text-[13px] text-slate-700">
-                <span>{a.player}</span>
-                <span className="tabular-nums text-slate-400">
-                  {a.region} {pct(a.share)}
-                </span>
+              <li key={a.player} className="grid grid-cols-[88px_auto_1fr_auto] items-center gap-3 text-[13px] text-slate-700">
+                <span className="truncate font-medium">{a.player}</span>
+                <SitePill site={a.region} />
+                <Bar value={a.share} max={1} color={ACCENT} width="100%" height={4} />
+                <span className="tabular-nums font-semibold text-slate-900">{pct(a.share)}</span>
               </li>
             ))}
           </ul>
@@ -210,8 +226,7 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
       <div className="flex flex-wrap gap-2">
         {rows.map(([s, t]) => (
           <Chip key={s}>
-            {s === "attacker" ? "Attack" : "Defense"}: first kill {pct(t.fkShare)} · round win {pct(t.winRate)}
-            {t.firstContact !== undefined ? ` · contact ~${Math.round(t.firstContact)} s` : ""}
+            {highlight(`${s === "attacker" ? "Attack" : "Defense"}: first kill ${pct(t.fkShare)} · round win ${pct(t.winRate)}${t.firstContact !== undefined ? ` · contact ~${Math.round(t.firstContact)} s` : ""}`)}
           </Chip>
         ))}
       </div>
