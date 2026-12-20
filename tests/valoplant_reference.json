@@ -1,0 +1,860 @@
+{
+ "$comment": "Ability sizes measured on ValoPlant (valoplant.gg) on 2026-12-20, converted to meters. Method: docs/valoplant-comparison.md. Facts only: no ValoPlant code or assets. oursBefore = this app's value before the comparison (main @ d9f3730).",
+ "measuredOn": "2026-12-20",
+ "map": "Bind",
+ "pxPerMeter": 5.103,
+ "boardHeightPx": 853,
+ "entries": [
+  {
+   "agent": "astra",
+   "ability": "Gravity Well",
+   "measure": "radius",
+   "valoplant": 4.7,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.75
+  },
+  {
+   "agent": "astra",
+   "ability": "Nova Pulse",
+   "measure": "radius",
+   "valoplant": 5.05,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.75
+  },
+  {
+   "agent": "astra",
+   "ability": "Nebula",
+   "measure": "radius",
+   "valoplant": 4.7,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.75
+  },
+  {
+   "agent": "brimstone",
+   "ability": "Stim Beacon",
+   "measure": "radius",
+   "valoplant": 6.32,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6
+  },
+  {
+   "agent": "brimstone",
+   "ability": "Incendiary",
+   "measure": "radius",
+   "valoplant": 4.85,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "brimstone",
+   "ability": "Sky Smoke",
+   "measure": "radius",
+   "valoplant": 4.16,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.15
+  },
+  {
+   "agent": "brimstone",
+   "ability": "Orbital Strike",
+   "measure": "radius",
+   "valoplant": 8.18,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 9
+  },
+  {
+   "agent": "clove",
+   "ability": "Meddle",
+   "measure": "radius",
+   "valoplant": 3.92,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4
+  },
+  {
+   "agent": "clove",
+   "ability": "Ruse",
+   "measure": "radius",
+   "valoplant": 4.16,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4
+  },
+  {
+   "agent": "harbor",
+   "ability": "Storm Surge",
+   "measure": "radius",
+   "valoplant": 5.83,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6
+  },
+  {
+   "agent": "harbor",
+   "ability": "Cove",
+   "measure": "radius",
+   "valoplant": 4.7,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.6
+  },
+  {
+   "agent": "harbor",
+   "ability": "Reckoning",
+   "measure": "length",
+   "valoplant": 42.13,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 34,
+   "note": "Ours is the wiki's 34 m travel estimate; ValoPlant's strip is 24% longer and no source backs 42 m."
+  },
+  {
+   "agent": "harbor",
+   "ability": "Reckoning",
+   "measure": "width",
+   "valoplant": 21.16,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 21
+  },
+  {
+   "agent": "miks",
+   "ability": "M-pulse",
+   "measure": "radius",
+   "valoplant": 5.05,
+   "method": "screen",
+   "field": "radius",
+   "note": "ValoPlant has separate stun (5.05 m) and heal (5.58 m) versions; this row is the stun",
+   "oursBefore": 5.5
+  },
+  {
+   "agent": "miks",
+   "ability": "Waveform",
+   "measure": "radius",
+   "valoplant": 4.16,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.72,
+   "note": "Ours is the wiki's manually tested 4.72 m; ValoPlant reuses its standard 4.2 m smoke circle."
+  },
+  {
+   "agent": "miks",
+   "ability": "Bassquake",
+   "measure": "radius",
+   "valoplant": 39.98,
+   "method": "screen",
+   "field": "radius",
+   "note": "cone reach",
+   "oursBefore": 40
+  },
+  {
+   "agent": "omen",
+   "ability": "Paranoia",
+   "measure": "length",
+   "valoplant": 27.63,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 25
+  },
+  {
+   "agent": "omen",
+   "ability": "Paranoia",
+   "measure": "width",
+   "valoplant": 9.41,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 8.6,
+   "note": "Ours is derived from the 7.5 m nearsight radius (game files); ValoPlant's is a drawing choice."
+  },
+  {
+   "agent": "omen",
+   "ability": "Dark Cover",
+   "measure": "radius",
+   "valoplant": 4.02,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.1
+  },
+  {
+   "agent": "viper",
+   "ability": "Snake Bite",
+   "measure": "radius",
+   "valoplant": 3.92,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "viper",
+   "ability": "Poison Cloud",
+   "measure": "radius",
+   "valoplant": 4.56,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "viper",
+   "ability": "Toxic Screen",
+   "measure": "length",
+   "valoplant": 62.71,
+   "method": "screen",
+   "field": "length",
+   "note": "ran off the board pointing up; re-measured after turning it to point down (320 px)",
+   "oursBefore": 60
+  },
+  {
+   "agent": "viper",
+   "ability": "Viper's Pit",
+   "measure": "radius",
+   "valoplant": 7.94,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 9,
+   "note": "Ours is the wiki's tested 9 m maximum; ValoPlant draws about 8 m, likely before the cloud fully expands."
+  },
+  {
+   "agent": "breach",
+   "ability": "Aftershock",
+   "measure": "length",
+   "valoplant": 8.03,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 10
+  },
+  {
+   "agent": "breach",
+   "ability": "Aftershock",
+   "measure": "width",
+   "valoplant": 5.49,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 6,
+   "note": "Ours is derived from the 10 m game-files cylinder; ValoPlant draws a teardrop picture."
+  },
+  {
+   "agent": "breach",
+   "ability": "Fault Line",
+   "measure": "length",
+   "valoplant": 33.12,
+   "method": "screen",
+   "field": "length",
+   "note": "ValoPlant default length; its handle resizes it. ValoPlant's default length is its starting size, which a handle stretches; ours is the 56 m maximum charge (wiki tested, 8-56 m).",
+   "oursBefore": 56
+  },
+  {
+   "agent": "breach",
+   "ability": "Fault Line",
+   "measure": "width",
+   "valoplant": 8.23,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 8
+  },
+  {
+   "agent": "breach",
+   "ability": "Rolling Thunder",
+   "measure": "length",
+   "valoplant": 40.56,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 32,
+   "note": "Ours is the wiki's tested 32 m; ValoPlant's strip is 27% longer with no source."
+  },
+  {
+   "agent": "breach",
+   "ability": "Rolling Thunder",
+   "measure": "width",
+   "valoplant": 18.42,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 18
+  },
+  {
+   "agent": "fade",
+   "ability": "Seize",
+   "measure": "radius",
+   "valoplant": 6.91,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6.58
+  },
+  {
+   "agent": "fade",
+   "ability": "Haunt",
+   "measure": "radius",
+   "valoplant": 28.56,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 30
+  },
+  {
+   "agent": "fade",
+   "ability": "Nightfall",
+   "measure": "length",
+   "valoplant": 39.19,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 40
+  },
+  {
+   "agent": "fade",
+   "ability": "Nightfall",
+   "measure": "width",
+   "valoplant": 21.16,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 20
+  },
+  {
+   "agent": "gekko",
+   "ability": "Mosh Pit",
+   "measure": "radius",
+   "valoplant": 5.83,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6.2
+  },
+  {
+   "agent": "kay/o",
+   "ability": "FRAG/ment",
+   "measure": "radius",
+   "valoplant": 4.12,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4
+  },
+  {
+   "agent": "kay/o",
+   "ability": "ZERO/point",
+   "measure": "radius",
+   "valoplant": 16.22,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 15
+  },
+  {
+   "agent": "kay/o",
+   "ability": "NULL/cmd",
+   "measure": "radius",
+   "valoplant": 42.33,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 42.5
+  },
+  {
+   "agent": "skye",
+   "ability": "Regrowth",
+   "measure": "radius",
+   "valoplant": 18.13,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 18
+  },
+  {
+   "agent": "sova",
+   "ability": "Shock Bolt",
+   "measure": "radius",
+   "valoplant": 3.77,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4
+  },
+  {
+   "agent": "sova",
+   "ability": "Recon Bolt",
+   "measure": "radius",
+   "valoplant": 28.66,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 30
+  },
+  {
+   "agent": "sova",
+   "ability": "Hunter's Fury",
+   "measure": "length",
+   "valoplant": 66.86,
+   "method": "table-formula",
+   "field": "length",
+   "note": "ran off the board; from ValoPlant length = size x board height / 2, which matched every unclipped wall and strip within 2%",
+   "oursBefore": 66
+  },
+  {
+   "agent": "sova",
+   "ability": "Hunter's Fury",
+   "measure": "width",
+   "valoplant": 3.92,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 3.52,
+   "note": "Ours is twice the 1.76 m game-files radius; ValoPlant draws a 20 px line."
+  },
+  {
+   "agent": "tejo",
+   "ability": "Stealth Drone",
+   "measure": "radius",
+   "valoplant": 16.22,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 16
+  },
+  {
+   "agent": "tejo",
+   "ability": "Special Delivery",
+   "measure": "radius",
+   "valoplant": 4.56,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 5.25
+  },
+  {
+   "agent": "tejo",
+   "ability": "Guided Salvo",
+   "measure": "radius",
+   "valoplant": 4.56,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "tejo",
+   "ability": "Armageddon",
+   "measure": "length",
+   "valoplant": 31.94,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 32
+  },
+  {
+   "agent": "tejo",
+   "ability": "Armageddon",
+   "measure": "width",
+   "valoplant": 12.93,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 12
+  },
+  {
+   "agent": "chamber",
+   "ability": "Trademark",
+   "measure": "detection",
+   "valoplant": 9.6,
+   "method": "screen",
+   "field": "detection",
+   "note": "ValoPlant draws the search ring",
+   "oursBefore": 10
+  },
+  {
+   "agent": "chamber",
+   "ability": "Rendezvous",
+   "measure": "radius",
+   "valoplant": 18.62,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 18
+  },
+  {
+   "agent": "cypher",
+   "ability": "Trapwire",
+   "measure": "length",
+   "valoplant": 7.64,
+   "method": "screen",
+   "field": "length",
+   "note": "ValoPlant default length; its handle resizes it",
+   "oursBefore": 15
+  },
+  {
+   "agent": "cypher",
+   "ability": "Cyber Cage",
+   "measure": "radius",
+   "valoplant": 3.58,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 3.72
+  },
+  {
+   "agent": "deadlock",
+   "ability": "Barrier Mesh",
+   "measure": "span",
+   "valoplant": 11.36,
+   "method": "screen",
+   "field": "span",
+   "note": "centre to orb, from the X drawing 82 px across",
+   "oursBefore": 10
+  },
+  {
+   "agent": "deadlock",
+   "ability": "Sonic Sensor",
+   "measure": "length",
+   "valoplant": 9.6,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 9
+  },
+  {
+   "agent": "deadlock",
+   "ability": "Sonic Sensor",
+   "measure": "width",
+   "valoplant": 8.23,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 8
+  },
+  {
+   "agent": "deadlock",
+   "ability": "GravNet",
+   "measure": "radius",
+   "valoplant": 6.07,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6.5
+  },
+  {
+   "agent": "killjoy",
+   "ability": "Nanoswarm",
+   "measure": "radius",
+   "valoplant": 4.16,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "killjoy",
+   "ability": "Alarmbot",
+   "measure": "leash",
+   "valoplant": 39.78,
+   "method": "screen",
+   "field": "leash",
+   "note": "ValoPlant draws the 40 m leash ring",
+   "oursBefore": 40
+  },
+  {
+   "agent": "killjoy",
+   "ability": "Turret",
+   "measure": "leash",
+   "valoplant": 39.78,
+   "method": "screen",
+   "field": "leash",
+   "note": "ValoPlant draws the 40 m leash ring",
+   "oursBefore": 40
+  },
+  {
+   "agent": "killjoy",
+   "ability": "Lockdown",
+   "measure": "radius",
+   "valoplant": 31.94,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 32.5
+  },
+  {
+   "agent": "sage",
+   "ability": "Barrier Orb",
+   "measure": "length",
+   "valoplant": 10.19,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 10.4
+  },
+  {
+   "agent": "sage",
+   "ability": "Slow Orb",
+   "measure": "radius",
+   "valoplant": 6.32,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": null
+  },
+  {
+   "agent": "veto",
+   "ability": "Crosscut",
+   "measure": "radius",
+   "valoplant": 29.2,
+   "method": "screen",
+   "field": "radius",
+   "note": "ValoPlant draws the vortex ring",
+   "oursBefore": null
+  },
+  {
+   "agent": "veto",
+   "ability": "Chokehold",
+   "measure": "radius",
+   "valoplant": 6.42,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6.58
+  },
+  {
+   "agent": "veto",
+   "ability": "Interceptor",
+   "measure": "radius",
+   "valoplant": 18.13,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 18
+  },
+  {
+   "agent": "vyse",
+   "ability": "Razorvine",
+   "measure": "radius",
+   "valoplant": 5.14,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6.25
+  },
+  {
+   "agent": "vyse",
+   "ability": "Shear",
+   "measure": "length",
+   "valoplant": 12.54,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 12
+  },
+  {
+   "agent": "vyse",
+   "ability": "Steel Garden",
+   "measure": "radius",
+   "valoplant": 27.58,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 28
+  },
+  {
+   "agent": "hush",
+   "ability": "Displacement",
+   "measure": "radius",
+   "valoplant": 5.05,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": null
+  },
+  {
+   "agent": "hush",
+   "ability": "Suspension",
+   "measure": "radius",
+   "valoplant": 5.93,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 7,
+   "note": "Ours is the wiki's tested 7 m; ValoPlant draws 5.9 m with no source."
+  },
+  {
+   "agent": "iso",
+   "ability": "Contingency",
+   "measure": "length",
+   "valoplant": 31.35,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 27.5,
+   "note": "Ours is the 27.5 m game-files travel; ValoPlant's wall reaches 31 m."
+  },
+  {
+   "agent": "iso",
+   "ability": "Undercut",
+   "measure": "length",
+   "valoplant": 35.47,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 34.875
+  },
+  {
+   "agent": "iso",
+   "ability": "Undercut",
+   "measure": "width",
+   "valoplant": 5.88,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 6
+  },
+  {
+   "agent": "iso",
+   "ability": "Kill Contract",
+   "measure": "length",
+   "valoplant": 35.27,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 36
+  },
+  {
+   "agent": "iso",
+   "ability": "Kill Contract",
+   "measure": "width",
+   "valoplant": 12.54,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 15
+  },
+  {
+   "agent": "jett",
+   "ability": "Cloudburst",
+   "measure": "radius",
+   "valoplant": 3.09,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 3.35
+  },
+  {
+   "agent": "neon",
+   "ability": "Fast Lane",
+   "measure": "length",
+   "valoplant": 22.98,
+   "method": "table-formula",
+   "field": "front",
+   "note": "ValoPlant draws Fast Lane about half its 45 m game-files length.",
+   "oursBefore": 45
+  },
+  {
+   "agent": "neon",
+   "ability": "Fast Lane",
+   "measure": "gap",
+   "valoplant": 5.1,
+   "method": "screen",
+   "field": "gap",
+   "oursBefore": 3.5,
+   "note": "The wiki gives 3.5 m between the walls (game files); ValoPlant draws them 5.1 m apart."
+  },
+  {
+   "agent": "neon",
+   "ability": "Relay Bolt",
+   "measure": "radius",
+   "valoplant": 5.24,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 5
+  },
+  {
+   "agent": "phoenix",
+   "ability": "Blaze",
+   "measure": "length",
+   "valoplant": 20.77,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 21
+  },
+  {
+   "agent": "phoenix",
+   "ability": "Hot Hands",
+   "measure": "radius",
+   "valoplant": 4.46,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 4.5
+  },
+  {
+   "agent": "waylay",
+   "ability": "Saturate",
+   "measure": "radius",
+   "valoplant": 5.83,
+   "method": "screen",
+   "field": "radius",
+   "oursBefore": 6
+  },
+  {
+   "agent": "waylay",
+   "ability": "Convergent Paths",
+   "measure": "length",
+   "valoplant": 38.41,
+   "method": "screen",
+   "field": "length",
+   "oursBefore": 36
+  },
+  {
+   "agent": "waylay",
+   "ability": "Convergent Paths",
+   "measure": "width",
+   "valoplant": 14.11,
+   "method": "screen",
+   "field": "width",
+   "oursBefore": 13.5
+  }
+ ],
+ "maps": [
+  {
+   "map": "abyss",
+   "valoplantFactor": 1.35,
+   "officialXMultiplier": 8.1e-05,
+   "alignedScale": 0.82963,
+   "valoplantPxPerMeter": 6.881
+  },
+  {
+   "map": "ascent",
+   "valoplantFactor": 1.19,
+   "officialXMultiplier": 7e-05
+  },
+  {
+   "map": "bind",
+   "valoplantFactor": 1,
+   "officialXMultiplier": 5.9e-05,
+   "alignedScale": 0.84457,
+   "valoplantPxPerMeter": 5.103
+  },
+  {
+   "map": "breeze",
+   "valoplantFactor": 1.16,
+   "officialXMultiplier": 7e-05
+  },
+  {
+   "map": "corrode",
+   "valoplantFactor": 1.13,
+   "officialXMultiplier": 7e-05,
+   "alignedScale": 0.83363,
+   "valoplantPxPerMeter": 5.975
+  },
+  {
+   "map": "fracture",
+   "valoplantFactor": 1.345,
+   "officialXMultiplier": 7.8e-05
+  },
+  {
+   "map": "haven",
+   "valoplantFactor": 1.28,
+   "officialXMultiplier": 7.5e-05,
+   "alignedScale": 0.84474,
+   "valoplantPxPerMeter": 6.488
+  },
+  {
+   "map": "icebox",
+   "valoplantFactor": 1.23,
+   "officialXMultiplier": 7.2e-05
+  },
+  {
+   "map": "lotus",
+   "valoplantFactor": 1.3,
+   "officialXMultiplier": 7.2e-05,
+   "alignedScale": 0.88473,
+   "valoplantPxPerMeter": 6.523
+  },
+  {
+   "map": "pearl",
+   "valoplantFactor": 1.24,
+   "officialXMultiplier": 7.8e-05
+  },
+  {
+   "map": "split",
+   "valoplantFactor": 1.33,
+   "officialXMultiplier": 7.8e-05
+  },
+  {
+   "map": "summit",
+   "valoplantFactor": 1.23,
+   "officialXMultiplier": 7.5e-05,
+   "alignedScale": 0.82595,
+   "valoplantPxPerMeter": 6.343
+  },
+  {
+   "map": "sunset",
+   "valoplantFactor": 1.25,
+   "officialXMultiplier": 7.8e-05,
+   "alignedScale": 0.81232,
+   "valoplantPxPerMeter": 6.488
+  }
+ ],
+ "mapsComment": "valoplantFactor: ValoPlant's per-map ability scale (Bind = 1). alignedScale: ValoPlant board px per official 1024 px minimap px, found by overlaying the official minimap on a screenshot of each free map (floor overlap 91-99%). Seven maps need a ValoPlant login and were not screenshotted."
+}

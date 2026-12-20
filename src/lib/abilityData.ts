@@ -15,7 +15,8 @@
  *   patch-notes  a Riot patch note, `ref` names it (wiki tags rows with it)    (verified)
  *   in-game      shown in the game's own UI or counted in-game                 (verified)
  *   estimated    wiki row tagged "estimated / manually tested", not confirmed  (community-tested)
- *   community    another community source (ValoReview's abilityfacts.py, fandom) (community-tested)
+ *   community    another community source (ValoReview's abilityfacts.py, fandom,
+ *                or a size measured on ValoPlant's board where nobody publishes one) (community-tested)
  *   derived      computed from other figures here, the note says how          (derived)
  *   unverified   carried over from this app's previous tables; no source re-read this pass
  *
@@ -46,9 +47,10 @@ const ig = (v: number, note?: string): Figure => ({ v, s: "in-game", note });
 const est = (v: number, note?: string): Figure => ({ v, s: "estimated", note });
 const der = (v: number, note: string): Figure => ({ v, s: "derived", note });
 const com = (v: number, ref: string, note?: string): Figure => ({ v, s: "community", ref, note });
-const unv = (v: number, note: string): Figure => ({ v, s: "unverified", note });
 
 const VALOREVIEW = "ValoReview abilityfacts.py (github.com/dhinakar-v/ValoReview), citing valorant.fandom.com";
+/** Measured on valoplant.gg's board (Bind, 2026-12-20); see docs/valoplant-comparison.md for the method. */
+const VALOPLANT = "ValoPlant board, measured on screen 2026-12-20 (docs/valoplant-comparison.md)";
 
 /** Top-down shape of one zone, in meters, around the ability's anchor and facing. */
 export type Geometry =
@@ -202,11 +204,10 @@ function agent(agentId: string, agentName: string, defs: Def[]): AbilitySpec[] {
 export const ABILITIES: AbilitySpec[] = [
   ...agent("astra", "Astra", [
     {
-      name: "Gravity Well", slot: "C", category: "debuff", page: "Gravity_Well", pageUnread: true, behaviour: "drawn",
+      name: "Gravity Well", slot: "C", category: "debuff", page: "Gravity_Well", behaviour: "drawn",
       cast: { mode: "map-target", range: null, rangeNote: "Placed as a Star anywhere from Astral Form" },
-      timing: { windup: com(1.25, VALOREVIEW), duration: com(2, VALOREVIEW, "pull duration") },
-      zones: [circle("pull", "Pull, then vulnerable", unv(4.75, "previous table; Astra's Star abilities share 4.75 m per the v4.04 Nova Pulse and Nebula figures, but this page was not read"))],
-      missing: ["Radius not confirmed for Gravity Well itself"],
+      timing: { windup: pn(1.25, "v7.04"), duration: pn(2, "v7.04", "pull; then 2.5 s vulnerable (v11.08)") },
+      zones: [circle("pull", "Pull, then vulnerable", pn(4.75, "v4.04"))],
     },
     {
       name: "Nova Pulse", slot: "Q", category: "debuff", page: "Nova_Pulse", behaviour: "drawn",
@@ -530,11 +531,11 @@ export const ABILITIES: AbilitySpec[] = [
       los: true, limits: [FLASH_LIMIT],
     },
     {
-      name: "Displacement", slot: "E", category: "debuff", page: "Displacement", behaviour: "marker-only",
+      name: "Displacement", slot: "E", category: "debuff", page: "Displacement", behaviour: "approximate",
       cast: { mode: "thrown" },
       timing: { windup: est(0.8), duration: est(1.4, "concuss") },
-      zones: [circle("pull", "Pull to centre, concuss on collision", null)],
-      los: true, missing: ["Pull radius is not published"],
+      zones: [circle("pull", "Pull to centre, concuss on collision", com(5, VALOPLANT, "ValoPlant draws 5.05 m; the wiki publishes no radius"))],
+      los: true, missing: ["Pull radius is not published by Riot or the wiki; the drawn 5 m is ValoPlant's"],
     },
     {
       name: "Suspension", slot: "X", category: "debuff", page: "Suspension", behaviour: "approximate",
@@ -610,10 +611,12 @@ export const ABILITIES: AbilitySpec[] = [
       los: true, limits: [FLASH_LIMIT],
     },
     {
-      name: "ZERO/point", slot: "E", category: "recon", aliases: ["Zeropoint"], page: "ZERO-point", pageUnread: true, behaviour: "approximate",
+      name: "ZERO/point", slot: "E", category: "recon", aliases: ["Zeropoint"], page: "ZERO-point", behaviour: "drawn",
       cast: { mode: "thrown" },
-      zones: [{ id: "suppress", label: "Suppress and reveal", role: "area", geo: { type: "sight", r: unv(15, "previous table") }, los: true }],
-      missing: ["Radius not verified; page not read"],
+      timing: { windup: gf(1), duration: ig(8, "suppression") },
+      zones: [circle("suppress", "Suppress and reveal (pierces terrain)", gf(15), "area", { throughWalls: true })],
+      walls: true,
+      conflicts: ["The previous table drew it as line of sight only; the wiki says the pulse pierces terrain, so it is now a full circle."],
     },
     {
       name: "NULL/cmd", slot: "X", category: "debuff", aliases: ["Nullcmd"], page: "NULL-cmd", behaviour: "drawn",
@@ -801,11 +804,11 @@ export const ABILITIES: AbilitySpec[] = [
       conflicts: ["The replay's old table used 10 m; the wiki gives 4 x 2.6 = 10.4 m x 1.5 m (game files)."],
     },
     {
-      name: "Slow Orb", slot: "Q", category: "debuff", page: "Slow_Orb", behaviour: "marker-only",
+      name: "Slow Orb", slot: "Q", category: "debuff", page: "Slow_Orb", behaviour: "approximate",
       cast: { mode: "thrown", surface: "horizontal" },
       timing: { duration: pn(7, "v0.50") },
-      zones: [circle("slow", "Slow field", null)],
-      missing: ["Radius: the wiki publishes none. The old board drew an estimated 5 m."],
+      zones: [circle("slow", "Slow field", com(6.3, VALOPLANT, "ValoPlant draws 6.32 m; the wiki publishes no radius (only 'size reduced 30%' in v1.07)"))],
+      missing: ["Radius is not published by Riot or the wiki; the drawn 6.3 m is ValoPlant's. The old board drew a guessed 5 m."],
     },
     { name: "Healing Orb", slot: "E", category: "heal", page: "Healing_Orb", behaviour: "marker-only", cast: { mode: "ally" }, timing: { duration: pn(5, "v9.10") }, limits: [NO_GEO_LIMIT] },
     { name: "Resurrection", slot: "X", category: "revive", page: "Resurrection", behaviour: "drawn", cast: { mode: "corpse", range: pn(12, "v11.04") }, timing: { windup: gf(2) }, zones: [] },
@@ -897,7 +900,13 @@ export const ABILITIES: AbilitySpec[] = [
     },
   ]),
   ...agent("veto", "Veto", [
-    { name: "Crosscut", slot: "C", category: "teleport", page: "Crosscut", pageUnread: true, behaviour: "marker-only", cast: { mode: "placed" }, timing: { persists: true }, missing: ["Teleport range"] },
+    {
+      name: "Crosscut", slot: "C", category: "teleport", page: "Crosscut", behaviour: "drawn",
+      cast: { mode: "placed", range: est(20), surface: "horizontal" },
+      timing: { windup: pn(0.75, "v13.00", "deploy"), persists: true },
+      zones: [circle("vortex", "Teleport back to the vortex from within", pn(30, "v13.00"), "leash")],
+      limits: ["Teleport takes 1 s windup plus 0.8 s arrival (game files)."],
+    },
     {
       name: "Chokehold", slot: "Q", category: "trap", page: "Chokehold", behaviour: "approximate",
       cast: { mode: "thrown", surface: "horizontal", underhand: true },
@@ -1013,14 +1022,19 @@ export const ABILITIES: AbilitySpec[] = [
       missing: ["Echo speed; size of the flash cone"],
     },
     {
-      name: "Blindside", slot: "Q", category: "flash", page: "Blindside", pageUnread: true, behaviour: "approximate",
+      name: "Blindside", slot: "Q", category: "flash", page: "Blindside", behaviour: "approximate",
       cast: { mode: "thrown" },
+      timing: { windup: pn(0.6, "v2.06"), duration: pn(1.5, "v11.08", "max blind") },
       zones: [{ id: "flash", label: "Flash: anyone who can see it", role: "area", geo: { type: "sight", r: null }, los: true }],
       los: true, limits: [FLASH_LIMIT, "Bounces once off a wall before popping; place it where it pops."],
-      missing: ["Windup and blind duration: wiki page not read this pass"],
     },
-    { name: "Gatecrash", slot: "E", category: "teleport", page: "Gatecrash", pageUnread: true, behaviour: "marker-only", cast: { mode: "fired" }, missing: ["Tether speed and range"] },
-    { name: "Dimensional Drift", slot: "X", category: "movement", page: "Dimensional_Drift", pageUnread: true, behaviour: "marker-only", limits: [NO_GEO_LIMIT] },
+    {
+      name: "Gatecrash", slot: "E", category: "teleport", page: "Gatecrash", behaviour: "marker-only",
+      cast: { mode: "fired", rangeNote: "Alt fire places a stationary tether up to 3 m away (game files)" },
+      timing: { duration: pn(20, "v13.01", "tether"), windup: gf(0.5, "teleport windup; 0.7 s arrival") },
+      missing: ["Tether travel speed and distance"],
+    },
+    { name: "Dimensional Drift", slot: "X", category: "movement", page: "Dimensional_Drift", behaviour: "marker-only", timing: { windup: gf(0.4), duration: pn(10, "v10.08") }, limits: [NO_GEO_LIMIT] },
   ]),
 ];
 

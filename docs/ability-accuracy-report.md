@@ -7,19 +7,19 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 ## Summary
 
 - Abilities: 120 across 30 agents
-- Main shape verified: 58
-- Main shape community-tested: 11
+- Main shape verified: 61
+- Main shape community-tested: 13
 - Main shape derived: 7
-- Main shape unverified: 2
-- Main shape unknown: 42
-- Drawn to scale: 61, approximate: 35, marker only: 24
-- Wiki page not read this pass: 6
+- Main shape unverified: 0
+- Main shape unknown: 39
+- Drawn to scale: 63, approximate: 36, marker only: 21
+- Wiki page not read this pass: 0
 
 ## Per ability
 
 | Agent | Ability | Shape | Shape tier | Cast range | Behaviour | Missing / notes | Source |
 |---|---|---|---|---|---|---|---|
-| Astra | C Gravity Well | circle | unverified | unknown | drawn | Radius not confirmed for Gravity Well itself; page not read | [wiki](https://wiki.playvalorant.com/en-us/Gravity_Well) |
+| Astra | C Gravity Well | circle | verified | unknown | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Gravity_Well) |
 | Astra | Q Nova Pulse | circle | verified | unknown | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Nova_Pulse) |
 | Astra | E Nebula | circle | verified | unknown | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Nebula_/_Dissipate) |
 | Astra | X Cosmic Divide | mapLine | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Cosmic_Divide) |
@@ -61,7 +61,7 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Harbor | X Reckoning | rect | community-tested | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Reckoning) |
 | Hush | C Flow | path | community-tested | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Flow) |
 | Hush | Q Flashbulb | sight | unknown | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Flashbulb) |
-| Hush | E Displacement | circle | unknown | n/a | marker-only | Pull radius is not published | [wiki](https://wiki.playvalorant.com/en-us/Displacement) |
+| Hush | E Displacement | circle | community-tested | n/a | approximate | Pull radius is not published by Riot or the wiki; the drawn 5 m is ValoPlant's | [wiki](https://wiki.playvalorant.com/en-us/Displacement) |
 | Hush | X Suspension | sight | community-tested | n/a | approximate | Projectile speed | [wiki](https://wiki.playvalorant.com/en-us/Suspension) |
 | Iso | C Contingency | path | verified | n/a | approximate | Wall width | [wiki](https://wiki.playvalorant.com/en-us/Contingency) |
 | Iso | Q Undercut | rect | derived | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Undercut) |
@@ -73,7 +73,7 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Jett | X Blade Storm | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Blade_Storm) |
 | KAY/O | C FRAG/ment | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/FRAG-ment) |
 | KAY/O | Q FLASH/drive | sight | unknown | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/FLASH-drive) |
-| KAY/O | E ZERO/point | sight | unverified | n/a | approximate | Radius not verified; page not read; page not read | [wiki](https://wiki.playvalorant.com/en-us/ZERO-point) |
+| KAY/O | E ZERO/point | circle | verified | n/a | drawn | conflict: The previous table drew it as line of sight only; the wiki says the pulse pierces terrain, so it is now a full circle. | [wiki](https://wiki.playvalorant.com/en-us/ZERO-point) |
 | KAY/O | X NULL/cmd | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/NULL-cmd) |
 | Killjoy | C Nanoswarm | circle | verified | n/a | drawn | conflict: The replay's old table drew Nanoswarm at 3.5 m; the wiki gives 4.5 m.; conflict: ValoReview (fandom) gives a 4 s duration; the wiki gives 5 s since v13.00. | [wiki](https://wiki.playvalorant.com/en-us/Nanoswarm) |
 | Killjoy | Q Alarmbot | circle | verified | 10 (game-files) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Alarmbot) |
@@ -104,7 +104,7 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Reyna | E Dismiss | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Dismiss) |
 | Reyna | X Empress | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Empress) |
 | Sage | C Barrier Orb | wall | verified | 15 (patch-notes v11.04) | drawn | conflict: The replay's old table used 10 m; the wiki gives 4 x 2.6 = 10.4 m x 1.5 m (game files). | [wiki](https://wiki.playvalorant.com/en-us/Barrier_Orb) |
-| Sage | Q Slow Orb | circle | unknown | n/a | marker-only | Radius: the wiki publishes none. The old board drew an estimated 5 m. | [wiki](https://wiki.playvalorant.com/en-us/Slow_Orb) |
+| Sage | Q Slow Orb | circle | community-tested | n/a | approximate | Radius is not published by Riot or the wiki; the drawn 6.3 m is ValoPlant's. The old board drew a guessed 5 m. | [wiki](https://wiki.playvalorant.com/en-us/Slow_Orb) |
 | Sage | E Healing Orb | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Healing_Orb) |
 | Sage | X Resurrection | none | unknown | 12 (patch-notes v11.04) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Resurrection) |
 | Skye | C Regrowth | sight | verified | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Regrowth) |
@@ -119,7 +119,7 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Tejo | Q Special Delivery | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Special_Delivery) |
 | Tejo | E Guided Salvo | circle | verified | 45 (patch-notes v10.09) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Guided_Salvo) |
 | Tejo | X Armageddon | rect | verified | 52.5 (game-files) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Armageddon) |
-| Veto | C Crosscut | none | unknown | n/a | marker-only | Teleport range; page not read | [wiki](https://wiki.playvalorant.com/en-us/Crosscut) |
+| Veto | C Crosscut | circle | verified | 20 (estimated) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Crosscut) |
 | Veto | Q Chokehold | sight | verified | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Chokehold) |
 | Veto | E Interceptor | sight | verified | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Interceptor) |
 | Veto | X Evolution | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Evolution) |
@@ -136,18 +136,18 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Waylay | E Refract | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Refract) |
 | Waylay | X Convergent Paths | rect | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Convergent_Paths) |
 | Yoru | C Fakeout | none | unknown | n/a | marker-only | Echo speed; size of the flash cone | [wiki](https://wiki.playvalorant.com/en-us/Fakeout) |
-| Yoru | Q Blindside | sight | unknown | n/a | approximate | Windup and blind duration: wiki page not read this pass; page not read | [wiki](https://wiki.playvalorant.com/en-us/Blindside) |
-| Yoru | E Gatecrash | none | unknown | n/a | marker-only | Tether speed and range; page not read | [wiki](https://wiki.playvalorant.com/en-us/Gatecrash) |
-| Yoru | X Dimensional Drift | none | unknown | n/a | marker-only | page not read | [wiki](https://wiki.playvalorant.com/en-us/Dimensional_Drift) |
+| Yoru | Q Blindside | sight | unknown | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Blindside) |
+| Yoru | E Gatecrash | none | unknown | n/a | marker-only | Tether travel speed and distance | [wiki](https://wiki.playvalorant.com/en-us/Gatecrash) |
+| Yoru | X Dimensional Drift | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Dimensional_Drift) |
 
 ## Every figure
 
 ### Astra: Gravity Well (C)
 
 - cast range: unknown
-- windup: 1.25 (community ValoReview abilityfacts.py (github.com/dhinakar-v/ValoReview), citing valorant.fandom.com)
-- duration: 2 (community ValoReview abilityfacts.py (github.com/dhinakar-v/ValoReview), citing valorant.fandom.com), pull duration
-- pull radius: 4.75 (unverified), previous table; Astra's Star abilities share 4.75 m per the v4.04 Nova Pulse and Nebula figures, but this page was not read
+- windup: 1.25 (patch-notes v7.04)
+- duration: 2 (patch-notes v7.04), pull; then 2.5 s vulnerable (v11.08)
+- pull radius: 4.75 (patch-notes v4.04)
 - line of sight needed: unknown, goes through walls: unknown
 - drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: yes
@@ -554,8 +554,9 @@ No figures.
 
 - windup: 0.8 (estimated)
 - duration: 1.4 (estimated), concuss
-- pull radius: unknown
+- pull radius: 5 (community ValoPlant board, measured on screen 2026-12-20 (docs/valoplant-comparison.md)), ValoPlant draws 5.05 m; the wiki publishes no radius
 - line of sight needed: true, goes through walls: unknown
+- drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
 ### Hush: Suspension (X)
@@ -654,10 +655,12 @@ No figures.
 
 ### KAY/O: ZERO/point (E)
 
-- suppress radius: 15 (unverified), previous table
-- line of sight needed: unknown, goes through walls: unknown
+- windup: 1 (game-files)
+- duration: 8 (in-game), suppression
+- suppress radius: 15 (game-files)
+- line of sight needed: unknown, goes through walls: true
 - drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
-- drawn: no
+- drawn: yes
 
 ### KAY/O: NULL/cmd (X)
 
@@ -934,8 +937,9 @@ No figures.
 ### Sage: Slow Orb (Q)
 
 - duration: 7 (patch-notes v0.50)
-- slow radius: unknown
+- slow radius: 6.3 (community ValoPlant board, measured on screen 2026-12-20 (docs/valoplant-comparison.md)), ValoPlant draws 6.32 m; the wiki publishes no radius (only 'size reduced 30%' in v1.07)
 - line of sight needed: unknown, goes through walls: unknown
+- drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
 ### Sage: Healing Orb (E)
@@ -1066,9 +1070,12 @@ No figures.
 
 ### Veto: Crosscut (C)
 
-No figures.
+- cast range: 20 (estimated)
+- windup: 0.75 (patch-notes v13.00), deploy
+- vortex radius: 30 (patch-notes v13.00)
 - line of sight needed: unknown, goes through walls: unknown
-- drawn: no
+- drawing limits: Teleport takes 1 s windup plus 0.8 s arrival (game files).; The minimap is flat: height, ledges and elevation changes are not modelled.
+- drawn: yes
 
 ### Veto: Chokehold (Q)
 
@@ -1223,6 +1230,8 @@ No figures.
 
 ### Yoru: Blindside (Q)
 
+- windup: 0.6 (patch-notes v2.06)
+- duration: 1.5 (patch-notes v11.08), max blind
 - flash radius: unknown
 - line of sight needed: true, goes through walls: unknown
 - drawing limits: Blinds anyone with line of sight to the detonation, with no range limit; the drawn area is line of sight on the minimap's floor plan, which has no doors, boxes, heights or smokes.; Bounces once off a wall before popping; place it where it pops.; The minimap is flat: height, ledges and elevation changes are not modelled.
@@ -1230,13 +1239,15 @@ No figures.
 
 ### Yoru: Gatecrash (E)
 
-No figures.
+- windup: 0.5 (game-files), teleport windup; 0.7 s arrival
+- duration: 20 (patch-notes v13.01), tether
 - line of sight needed: unknown, goes through walls: unknown
 - drawn: no
 
 ### Yoru: Dimensional Drift (X)
 
-No figures.
+- windup: 0.4 (game-files)
+- duration: 10 (patch-notes v10.08)
 - line of sight needed: unknown, goes through walls: unknown
 - drawing limits: Self or ally effect with no area on the map; shown as a marker only.
 - drawn: no

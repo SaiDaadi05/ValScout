@@ -35,6 +35,10 @@ So a molly has an area zone and, where the game has one, a separate inner zone; 
 - The starter dataset from the brief (`tests/starter_abilities.json`); a test checks we agree with it or document why not.
 - ValoReview's `abilityfacts.py` and other community sheets were used only to cross-check. They have no license, so nothing is copied from them.
 
+## Checking against ValoPlant
+
+`tests/valoplant_reference.json` holds every ability size measured on ValoPlant's board (83 measurements, method in `docs/valoplant-comparison.md`). `npm test` checks that each one maps to a figure here, that a verified figure is never replaced by ValoPlant's, and that every unverified figure that disagrees with ValoPlant by more than 5% carries a reason. `npm run report:valoplant` regenerates the comparison table; CI fails if it is out of date. After a patch, re-measure only the abilities that changed and update their entries.
+
 ## Updating after a patch
 
 1. Read the patch notes for ability changes. For each one, open the spec in `abilityData.ts` (search the ability name).
@@ -49,8 +53,8 @@ So a molly has an area zone and, where the game has one, a separate inner zone; 
 - The minimap is flat. Height (Sky Smoke reaching high ground, Viper's wall height, jumps, ledges) is not modelled; line of sight uses the walkable floor of the minimap, not real wall heights.
 - Bounces, curved throws (Killjoy and Raze grenades, Sova bolt bounces, Skye's Trailblazer path) are not simulated; landing points are where you place them.
 - Line-of-sight cones end at walls found on the floor mask, which can be wrong where the minimap draws doorways or boxes differently from the game.
-- 42 abilities have no published radius for their main effect, mostly flashes, debuffs and movement. They are shown as markers with "size unknown".
-- Six ability pages could not be read this pass (Gravity Well, ZERO/point, Blindside, Gatecrash, Crosscut, Dimensional Drift); their entries are flagged and use unverified numbers or none.
+- 39 abilities have no area to draw (flashes that reach anything in sight, heals, movement, global ultimates). They are shown as markers. No ability with an area is left without a size: the two the wiki gives no radius for, Slow Orb (6.3 m) and Displacement (5 m), use the size ValoPlant draws and are marked community-tested.
+- Every ability page was read on 2026-12-20, including the six the first pass missed (Gravity Well, ZERO/point, Blindside, Gatecrash, Crosscut, Dimensional Drift).
 - Replay timings are lifetimes from the table, not from the feed; the feed has no expiry events.
 - `OpStarts` and `DuelOverlay` still use the default run speed rather than the per-map meters-per-second speed.
-- valorant-api.com was blocked from the build machine, so the per-map transforms were checked against five public mirrors rather than the live API.
+- The per-map transforms were checked against the live valorant-api.com on 2026-12-20, and independently by overlaying each official minimap on ValoPlant's drawing of the same map (docs/valoplant-comparison.md).

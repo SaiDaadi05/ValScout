@@ -28,8 +28,8 @@
     ],
     "source": "https://wiki.playvalorant.com/en-us/Gravity_Well",
     "patchVersion": "13.11",
-    "confidence": "unverified",
-    "verificationStatus": "source page not read this pass"
+    "confidence": "verified",
+    "verificationStatus": "read on 2026-12-20"
   },
   {
     "agentId": "astra",
@@ -1364,8 +1364,8 @@
     "abilitySlot": "E",
     "category": "debuff",
     "geometry": "circle",
-    "radiusMeters": null,
-    "diameterMeters": null,
+    "radiusMeters": 5,
+    "diameterMeters": 10,
     "widthMeters": null,
     "lengthMeters": null,
     "heightMeters": null,
@@ -1386,7 +1386,7 @@
     ],
     "source": "https://wiki.playvalorant.com/en-us/Displacement",
     "patchVersion": "13.11",
-    "confidence": "unknown",
+    "confidence": "community-tested",
     "verificationStatus": "read on 2026-12-20"
   },
   {
@@ -1742,7 +1742,7 @@
     "abilityName": "ZERO/point",
     "abilitySlot": "E",
     "category": "recon",
-    "geometry": "sight",
+    "geometry": "circle",
     "radiusMeters": 15,
     "diameterMeters": 30,
     "widthMeters": null,
@@ -1753,11 +1753,11 @@
     "detectionRadiusMeters": null,
     "activationRadiusMeters": null,
     "angleDegrees": null,
-    "durationSeconds": null,
-    "activationDelaySeconds": null,
+    "durationSeconds": 8,
+    "activationDelaySeconds": 1,
     "projectileSpeedMetersPerSecond": null,
     "requiresLineOfSight": null,
-    "penetratesWalls": null,
+    "penetratesWalls": true,
     "terrainCollision": null,
     "placementRestrictions": [],
     "abilityPhases": [
@@ -1765,8 +1765,8 @@
     ],
     "source": "https://wiki.playvalorant.com/en-us/ZERO-point",
     "patchVersion": "13.11",
-    "confidence": "unverified",
-    "verificationStatus": "source page not read this pass"
+    "confidence": "verified",
+    "verificationStatus": "read on 2026-12-20"
   },
   {
     "agentId": "kay/o",
@@ -2727,8 +2727,8 @@
     "abilitySlot": "Q",
     "category": "debuff",
     "geometry": "circle",
-    "radiusMeters": null,
-    "diameterMeters": null,
+    "radiusMeters": 6.3,
+    "diameterMeters": 12.6,
     "widthMeters": null,
     "lengthMeters": null,
     "heightMeters": null,
@@ -2749,7 +2749,7 @@
     ],
     "source": "https://wiki.playvalorant.com/en-us/Slow_Orb",
     "patchVersion": "13.11",
-    "confidence": "unknown",
+    "confidence": "community-tested",
     "verificationStatus": "read on 2026-12-20"
   },
   {
@@ -3205,29 +3205,31 @@
     "abilityName": "Crosscut",
     "abilitySlot": "C",
     "category": "teleport",
-    "geometry": null,
-    "radiusMeters": null,
-    "diameterMeters": null,
+    "geometry": "circle",
+    "radiusMeters": 30,
+    "diameterMeters": 60,
     "widthMeters": null,
     "lengthMeters": null,
     "heightMeters": null,
-    "castRangeMeters": null,
-    "placementRangeMeters": null,
+    "castRangeMeters": 20,
+    "placementRangeMeters": 20,
     "detectionRadiusMeters": null,
     "activationRadiusMeters": null,
     "angleDegrees": null,
     "durationSeconds": null,
-    "activationDelaySeconds": null,
+    "activationDelaySeconds": 0.75,
     "projectileSpeedMetersPerSecond": null,
     "requiresLineOfSight": null,
     "penetratesWalls": null,
     "terrainCollision": null,
     "placementRestrictions": [],
-    "abilityPhases": [],
+    "abilityPhases": [
+      "vortex"
+    ],
     "source": "https://wiki.playvalorant.com/en-us/Crosscut",
     "patchVersion": "13.11",
-    "confidence": "unknown",
-    "verificationStatus": "source page not read this pass"
+    "confidence": "verified",
+    "verificationStatus": "read on 2026-12-20"
   },
   {
     "agentId": "veto",
@@ -3757,8 +3759,8 @@
     "detectionRadiusMeters": null,
     "activationRadiusMeters": null,
     "angleDegrees": null,
-    "durationSeconds": null,
-    "activationDelaySeconds": null,
+    "durationSeconds": 1.5,
+    "activationDelaySeconds": 0.6,
     "projectileSpeedMetersPerSecond": null,
     "requiresLineOfSight": true,
     "penetratesWalls": null,
@@ -3770,7 +3772,7 @@
     "source": "https://wiki.playvalorant.com/en-us/Blindside",
     "patchVersion": "13.11",
     "confidence": "unknown",
-    "verificationStatus": "source page not read this pass"
+    "verificationStatus": "read on 2026-12-20"
   },
   {
     "agentId": "yoru",
@@ -3789,8 +3791,8 @@
     "detectionRadiusMeters": null,
     "activationRadiusMeters": null,
     "angleDegrees": null,
-    "durationSeconds": null,
-    "activationDelaySeconds": null,
+    "durationSeconds": 20,
+    "activationDelaySeconds": 0.5,
     "projectileSpeedMetersPerSecond": null,
     "requiresLineOfSight": null,
     "penetratesWalls": null,
@@ -3800,7 +3802,7 @@
     "source": "https://wiki.playvalorant.com/en-us/Gatecrash",
     "patchVersion": "13.11",
     "confidence": "unknown",
-    "verificationStatus": "source page not read this pass"
+    "verificationStatus": "read on 2026-12-20"
   },
   {
     "agentId": "yoru",
@@ -3819,8 +3821,8 @@
     "detectionRadiusMeters": null,
     "activationRadiusMeters": null,
     "angleDegrees": null,
-    "durationSeconds": null,
-    "activationDelaySeconds": null,
+    "durationSeconds": 10,
+    "activationDelaySeconds": 0.4,
     "projectileSpeedMetersPerSecond": null,
     "requiresLineOfSight": null,
     "penetratesWalls": null,
@@ -3830,6 +3832,6 @@
     "source": "https://wiki.playvalorant.com/en-us/Dimensional_Drift",
     "patchVersion": "13.11",
     "confidence": "unknown",
-    "verificationStatus": "source page not read this pass"
+    "verificationStatus": "read on 2026-12-20"
   }
 ]

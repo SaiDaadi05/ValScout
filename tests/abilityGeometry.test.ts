@@ -117,7 +117,10 @@ test("abilities with several zones keep them apart (inner and outer damage, dete
 });
 
 test("unknown sizes are drawn as unknown, not as a guess", () => {
-  const [z] = abilityPrims(spec("Slow Orb"), at);
+  // every area in the table has a size now, so check the rule on a copy with the radius removed
+  const slow = spec("Slow Orb");
+  const noSize = { ...slow, zones: slow.zones.map((z) => ({ ...z, geo: { type: "circle" as const, r: null } })) };
+  const [z] = abilityPrims(noSize, at);
   assert.equal(z.unknown, true);
   assert.equal(z.prims.length, 0);
 });
