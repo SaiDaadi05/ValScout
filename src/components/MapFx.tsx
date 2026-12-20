@@ -1,17 +1,17 @@
 "use client";
 
-import { useMapMeta } from "@/lib/useData";
-import { fxOf } from "@/lib/abilityFx";
-
-/** Map units (0..1) per game unit, from the official minimap transform. */
-export function useUnitScale(map: string | undefined) {
-  const { data } = useMapMeta(map ?? null);
-  return data?.api ? Math.abs(data.api.xm) : 1 / 11000;
-}
+import { abilitySpec, lifetime } from "@/lib/abilityData";
+import { zoneProgress } from "@/lib/abilityGeometry";
+import type { MapTransform } from "@/lib/mapTransform";
+import type { WalkGrid } from "@/lib/walk";
+import { AbilityFootprint } from "./AbilityFootprint";
 
 /**
- * One ability on the map while it is active: smokes as soft discs, walls as a thick line along
- * the aim, damage areas as dashed rings, traps as a small icon. Fades out over its last second.
+ * One ability on the map while it is active, at its true size from the ability table: smokes,
+ * mollies, walls, strips and line-of-sight areas. Before its windup ends it shows as an outline,
+ * growing zones (Viper's Pit, a molly's spread) grow, and it fades over its last second. The match
+ * feed gives where, when and which way an ability was cast, not how long it lasted, so lifetimes
+ * come from the table too.
  */
 export function FxMark({
   u,
@@ -21,26 +21,29 @@ export function FxMark({
   age,
   color,
   icon,
-  scale,
+  tf,
+  grid,
   title,
 }: {
   u: number;
   v: number;
+  /** aim direction in map space */
   dir: [number, number] | null;
   name: string;
   /** seconds since it was cast */
   age: number;
   color: string;
   icon?: string;
-  scale: number;
+  tf: MapTransform | null;
+  grid?: WalkGrid | null;
   title?: string;
 }) {
-  const fx = fxOf(name);
-  if (age < 0 || age > fx.dur) return null;
-  const fade = Math.min(1, (fx.dur - age) / 1, age < 0.4 ? age / 0.4 + 0.2 : 1);
+  const spec = abilitySpec(name);
+  const life = lifetime(spec);
+  if (age < 0 || age > life.seconds) return null;
+  const fade = Math.min(1, (life.seconds - age) / 1, age < 0.4 ? age / 0.4 + 0.2 : 1);
   const x = u * 1000;
   const y = v * 1000;
-  const r = Math.max(14, fx.size * scale * 1000);
   const ic = 22;
   const iconEl = icon ? (
     <g>
@@ -51,13 +54,14 @@ export function FxMark({
     <circle cx={x} cy={y} r={6} fill={color} />
   );
   let shape = null;
-  if (fx.kind === "smoke") shape = <circle cx={x} cy={y} r={r} fill="#CBD5E1" fillOpacity={0.32} stroke={color} strokeOpacity={0.7} strokeWidth={2} />;
-  else if (fx.kind === "area") shape = <circle cx={x} cy={y} r={r} fill={color} fillOpacity={0.12} stroke={color} strokeWidth={2.5} strokeDasharray="7 5" />;
-  else if (fx.kind === "wall" && dir) {
-    const len = Math.min(fx.size * scale * 1000, 900);
-    const dl = Math.hypot(dir[0], dir[1]) || 1;
-    shape = <line x1={x} y1={y} x2={x + (dir[0] / dl) * len} y2={y + (dir[1] / dl) * len} stroke={color} strokeWidth={9} strokeOpacity={0.55} strokeLinecap="round" />;
-  } else if (fx.kind === "pulse") shape = <circle cx={x} cy={y} r={14 + age * 10} fill="none" stroke={color} strokeWidth={2} strokeOpacity={0.8 - age * 0.3} />;
+  if (spec && tf && spec.zones.length && spec.behaviour !== "marker-only") {
+    const [wx, wy] = tf.mapToWorld([u, v]);
+    const yaw = dir && (dir[0] || dir[1]) ? tf.mapHeadingToYaw((Math.atan2(dir[0], -dir[1]) * 180) / Math.PI) : 0;
+    shape = <AbilityFootprint spec={spec} place={{ x: wx, y: wy, yaw }} tf={tf} grid={grid ?? null} color={color} progressFor={(z) => zoneProgress(spec, z, age)} />;
+  } else if (!spec || spec.behaviour === "marker-only" || !spec.zones.length) {
+    // a flash, dash or anything without an area: a short pulse marker (screen-size, not a footprint)
+    shape = age < 2 ? <circle cx={x} cy={y} r={14 + age * 10} fill="none" stroke={color} strokeWidth={2} strokeOpacity={0.8 - age * 0.3} /> : null;
+  }
   return (
     <g opacity={fade}>
       {title && <title>{title}</title>}

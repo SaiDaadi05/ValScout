@@ -2,15 +2,16 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { MapCanvas } from "./MapCanvas";
-import { FxMark, MarkerLegend, PlayerMarker, useUnitScale } from "./MapFx";
+import { FxMark, MarkerLegend, PlayerMarker } from "./MapFx";
 import { Card, Icon, SectionTitle, Segmented, Toggle } from "./ui";
 import { useReplay } from "@/lib/useData";
 import { AbilityName, AgentName, useIcons } from "@/lib/icons";
 import { ACCENT, BUY_LABEL, LOSS, title, WIN } from "@/lib/format";
 
 const BUY_LETTER: Record<string, string> = { pistol: "P", eco: "E", half: "H", full: "F" };
-import { FX_LABEL, fxOf } from "@/lib/abilityFx";
-import { posAt, trail, useWalkGrid } from "@/lib/walk";
+import { abilitySpec, lifetime } from "@/lib/abilityData";
+import { posAt, runSpeedUV, trail, useWalkGrid } from "@/lib/walk";
+import { useMapTransform } from "@/lib/useMapTransform";
 import type { OpSource, Replay, ReplayRound, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
 
@@ -43,7 +44,8 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
   const tid = them.team.id;
   const icons = useIcons();
   const grid = useWalkGrid(map);
-  const scale = useUnitScale(map);
+  const tf = useMapTransform(map);
+  const run = runSpeedUV(tf?.mapUnitsPerMeterOrNull());
   const hasMoves = !!round?.trk && Object.keys(round.trk).length > 0;
 
   useEffect(() => {
@@ -96,9 +98,10 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
       for (const [i, c] of round.casts.entries()) {
         if (!c[4] || c[0] > t) continue;
         // a trap stops when its owner dies
-        if (fxOf(c[2]).kind === "device" && (deadAt.get(c[1]) ?? 1e9) < t) continue;
+        // Chamber's and Cypher's utility goes when they die; the table says which
+        if (abilitySpec(c[2])?.timing.destroyedOnDeath && (deadAt.get(c[1]) ?? 1e9) < t) continue;
         const ic = icons.ability(c[2]);
-        out.push(<FxMark key={`c${i}`} u={c[4][0]} v={c[4][1]} dir={c[5]} name={c[2]} age={t - Math.max(c[0], -2)} color={col(c[1])} icon={ic?.src} scale={scale} title={`${clock(Math.max(0, c[0]))} ${nm(c[1])}: ${ic?.name ?? title(c[2])}`} />);
+        out.push(<FxMark key={`c${i}`} u={c[4][0]} v={c[4][1]} dir={c[5]} name={c[2]} age={t - Math.max(c[0], -2)} color={col(c[1])} icon={ic?.src} tf={tf} grid={grid} title={`${clock(Math.max(0, c[0]))} ${nm(c[1])}: ${ic?.name ?? title(c[2])}`} />);
       }
     }
     if (round.plant?.uv && round.plant.t <= t) {
@@ -130,10 +133,10 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
       }
       if (!f || !show.moves) continue;
       if (show.trails) {
-        const tr = trail(f, Math.max(0, t - 5), t, grid, 0.4);
+        const tr = trail(f, Math.max(0, t - 5), t, grid, 0.4, grid, run);
         if (tr) out.push(<path key={`t${pid}`} d={tr} fill="none" stroke={col(pid)} strokeWidth={3} strokeOpacity={0.45} strokeLinejoin="round" />);
       }
-      const p = posAt(f, t, grid);
+      const p = posAt(f, t, grid, true, run);
       if (!p) continue;
       const agent = rep.players[pid]?.agent;
       const ghost = !!p.held && p.gap > 3;
@@ -143,7 +146,7 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
       else out.push(mk);
     }
     return out;
-  }, [rep, round, base, t, show, icons, grid, scale, tid]);
+  }, [rep, round, base, t, show, icons, grid, tf, run, tid]);
 
   if (!games.length) return null;
   const opp = active ? Object.entries(rep?.teams ?? {}).find(([id]) => id !== tid) : undefined;
@@ -334,15 +337,16 @@ function UtilityLanes({ rep, round, tid, t, deadAt, onSeek }: { rep: Replay; rou
               </span>
               <div className="relative h-5 rounded bg-slate-100/60">
                 {casts.map((c, i) => {
-                  const fx = fxOf(c[2]);
+                  const spec = abilitySpec(c[2]);
+                  const life = lifetime(spec);
                   const s = Math.max(0, c[0]);
-                  const e = Math.min(fx.kind === "device" ? (deadAt.get(pid) ?? dur) : s + fx.dur, dur);
+                  const e = Math.min(life.persists ? (spec?.timing.destroyedOnDeath ? deadAt.get(pid) ?? dur : dur) : s + life.seconds, dur);
                   const ic = icons.ability(c[2]);
                   return (
                     <button
                       key={i}
                       onClick={() => onSeek(s)}
-                      title={`${ic?.name ?? title(c[2])} at ${clock(s)}${c[0] < 0 ? " (placed in buy phase)" : ""}, ${FX_LABEL[fx.kind].toLowerCase()}`}
+                      title={`${ic?.name ?? title(c[2])} at ${clock(s)}${c[0] < 0 ? " (placed in buy phase)" : ""}, ${spec ? spec.category : "unknown ability"}${life.known ? "" : ", duration not published"}`}
                       className="absolute top-0 flex h-5 items-center rounded"
                       style={{ left: pctOf(s), width: `max(20px, calc(${pctOf(e)} - ${pctOf(s)}))`, background: (p.team === tid ? THEM_C : OPP_C) + "40" }}
                     >

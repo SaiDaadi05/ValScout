@@ -227,8 +227,12 @@ export interface TrackPos {
   seen?: number;
 }
 
-/** Running speed in minimap units per second (about 6.75 m/s on a 130 m map). */
+/** Running speed with a knife, m/s (wiki: 6.75 m/s). Convert per map with runSpeedUV(). */
+export const RUN_MPS = 6.75;
+/** Fallback running speed in map units per second when a map's scale is unknown (6.75 m/s on a 135 m map). */
 const RUN = 0.05;
+/** Running speed in this map's units per second. Maps differ in size, so one constant can't fit them all. */
+export const runSpeedUV = (mapUnitsPerMeter: number | null | undefined) => (mapUnitsPerMeter ? RUN_MPS * mapUnitsPerMeter : RUN);
 
 /**
  * Samples the feed gets wrong: positions outside the map (some abilities report a far-away spot)
@@ -262,7 +266,7 @@ export function cleanTrack(raw: number[]): number[] {
  * run (a teleport or dash) they jump at the next sample instead of sliding. Returns null before the
  * first or after the last sample when `hold` is false.
  */
-export function posAt(raw: number[], t: number, g: WalkGrid | null, hold = true): TrackPos | null {
+export function posAt(raw: number[], t: number, g: WalkGrid | null, hold = true, run = RUN): TrackPos | null {
   const f = cleanTrack(raw);
   const k = f.length / 3;
   if (!k) return null;
@@ -292,8 +296,8 @@ export function posAt(raw: number[], t: number, g: WalkGrid | null, hold = true)
   // The feed says nothing about when inside the gap they moved. Keep them where they were last seen
   // and start moving only when they must, at running speed, to reach the next sighting in time.
   // too far to run in the time: a teleport, dash or bad sample, so no slide across walls
-  if (tot > 0.04 && tot / Math.max(0.01, tb - ta) > RUN * 3) return t < tb - 0.05 ? { u: ua, v: va, gap, seen: ta } : { u: ub, v: vb, gap, seen: ta };
-  const go = Math.max(ta, tb - tot / RUN);
+  if (tot > 0.04 && tot / Math.max(0.01, tb - ta) > run * 3) return t < tb - 0.05 ? { u: ua, v: va, gap, seen: ta } : { u: ub, v: vb, gap, seen: ta };
+  const go = Math.max(ta, tb - tot / run);
   if (t < go) return { u: ua, v: va, gap, held: true, seen: ta };
   const frac = (t - go) / Math.max(0.01, tb - go);
   let want = tot * frac;
@@ -312,17 +316,17 @@ export function posAt(raw: number[], t: number, g: WalkGrid | null, hold = true)
  * when a grid is given. Jumps (teleports) and straight lines through walls (no path found) are left
  * as breaks instead of lines across the map.
  */
-export function trail(f: number[], t0: number, t1: number, g: WalkGrid | null, step = 0.5, full: WalkGrid | null = g): string {
+export function trail(f: number[], t0: number, t1: number, g: WalkGrid | null, step = 0.5, full: WalkGrid | null = g, speed = RUN): string {
   let d = "";
   let prev: TrackPos | null = null;
   let run = 0;
   for (let t = t0; t <= t1 + 1e-6; t += step) {
-    const p = posAt(f, t, g, false);
+    const p = posAt(f, t, g, false, speed);
     if (!p) {
       prev = null;
       continue;
     }
-    const jump = prev && (Math.hypot(p.u - prev.u, p.v - prev.v) > RUN * 3 * step + 0.01 || (full && !clearUV(full, prev, p)));
+    const jump = prev && (Math.hypot(p.u - prev.u, p.v - prev.v) > speed * 3 * step + 0.01 || (full && !clearUV(full, prev, p)));
     if (!prev || jump) {
       d += `M${(p.u * 1000).toFixed(1)} ${(p.v * 1000).toFixed(1)}`;
       run = 0;
@@ -348,7 +352,7 @@ function clearUV(g: WalkGrid, a: { u: number; v: number }, b: { u: number; v: nu
  * `facing` is in degrees, 0 = up the screen, clockwise. Returns the outline in map units, starting
  * at the origin for anything narrower than a full circle.
  */
-export function sight(g: WalkGrid, u: number, v: number, facing: number, fov: number, radius: number): [number, number][] {
+export function sight(g: WalkGrid, u: number, v: number, facing: number, fov: number, radius: number | null | ((dx: number, dy: number) => number)): [number, number][] {
   const n = g.n;
   const rays = Math.max(24, Math.round(fov * 1.5));
   const full = fov >= 360;
@@ -363,10 +367,12 @@ export function sight(g: WalkGrid, u: number, v: number, facing: number, fov: nu
     const a = ((facing - fov / 2 + (fov * i) / rays) * Math.PI) / 180;
     const dx = Math.sin(a);
     const dy = -Math.cos(a);
+    // radius in map units along this ray: a function when the map's scale differs by direction, null = until a wall or the edge
+    const lim = radius === null ? Infinity : typeof radius === "function" ? radius(dx, dy) : radius;
     let d = 0;
     let x = su;
     let y = sv;
-    while (d < radius) {
+    while (d < lim) {
       const nx = su + dx * (d + step);
       const ny = sv + dy * (d + step);
       const cx = Math.floor(nx * n);
@@ -376,7 +382,34 @@ export function sight(g: WalkGrid, u: number, v: number, facing: number, fov: nu
       y = ny;
       d += step;
     }
+    // land exactly on the radius when no wall stopped the ray
+    if (d >= lim && lim < Infinity) {
+      x = su + dx * lim;
+      y = sv + dy * lim;
+    }
     out.push([x, y]);
   }
   return out;
+}
+
+/**
+ * How far (map units) from (u, v) along the map direction (dx, dy) before the minimap shows a wall
+ * or the map ends, capped at `max`. Used for abilities that stop at terrain (Trapwire, Fast Lane, Shear).
+ */
+export function rayToWall(g: WalkGrid, u: number, v: number, dx: number, dy: number, max: number): number {
+  const n = g.n;
+  const l = Math.hypot(dx, dy) || 1;
+  const ux = dx / l;
+  const uy = dy / l;
+  const step = 0.4 / n;
+  // ignore the wall the ability is mounted on: start from the first open cell along the ray
+  let d = 0;
+  const open = (t: number) => {
+    const cx = Math.floor((u + ux * t) * n);
+    const cy = Math.floor((v + uy * t) * n);
+    return cx >= 0 && cy >= 0 && cx < n && cy < n && !!g.ok[cy * n + cx];
+  };
+  while (d < Math.min(max, 3 / n) && !open(d)) d += step;
+  while (d < max && open(d + step)) d += step;
+  return Math.min(max, d + step);
 }
