@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { MapTransform, UU_PER_METER, type Vec2 } from "../src/lib/mapTransform.ts";
 import { sceneFrame, dirToHeading } from "../src/lib/board3d/coordinates.ts";
 import { buildModel, rasterToCells, type RasterImage } from "../src/lib/board3d/geometry.ts";
-import { floorAt, lineOfSight, snapToFloor, standable, rayToSolid } from "../src/lib/board3d/collision.ts";
+import { deckAt, floorAt, inDeck, lineOfSight, snapToFloor, standable, rayToSolid } from "../src/lib/board3d/collision.ts";
 import { viewshed, visibleShare } from "../src/lib/board3d/visibility.ts";
-import { mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
+import { anchoredCallouts, mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
+import { slopeCells } from "../src/lib/board3d/vector.ts";
 import { COVER, FLOOR, LEDGE, VOID, WALL } from "../src/lib/board3d/types.ts";
 import { MAPS, cropped } from "./fixtures.ts";
 
@@ -193,7 +194,13 @@ test("every map gets a 3D config, with heights labelled as estimates", () => {
   // Ascent has hand-placed platforms and stairs (estimated); maps without any stay flat
   assert.equal(mapConfig3D("ascent").elevationAccuracy, "estimated");
   assert.ok(mapConfig3D("ascent").detail?.walls?.some((w) => w.name === "Boathouse divider"));
-  assert.equal(mapConfig3D("bind").elevationAccuracy, "missing");
+  assert.equal(mapConfig3D("unknown-map").elevationAccuracy, "missing");
+  // every supported map now carries reconstruction data, every figure tagged with a confidence
+  for (const k of ["abyss", "ascent", "bind", "breeze", "corrode", "fracture", "haven", "icebox", "lotus", "pearl", "split", "summit", "sunset"]) {
+    const d = mapConfig3D(k).detail;
+    assert.ok(d, k);
+    for (const z of d.zones ?? []) assert.ok(["high", "medium", "low"].includes(z.conf), `${k} ${z.name}`);
+  }
 });
 
 test("ability footprints keep their table size in the 3D scene (all maps, all rotations)", async () => {
@@ -221,4 +228,58 @@ test("a spot on a box top is above the floor, and line of sight from there clear
   assert.equal(standable(m, 41, 11), false, "a box is not floor");
   // standing on the box, eyes 1.6 m above its top, sees over another box-height obstacle
   assert.equal(lineOfSight(m, [41, top + 1.6, 11], [30, 1.0, 11]).clear, true);
+});
+
+// ---------- phase 3: hard edges, stacked floors, cliff rims, anchors ----------
+
+const twoAreas = [
+  { name: "High", u: 0.2, v: 0.2 },
+  { name: "Low", u: 0.8, v: 0.8 },
+];
+
+test("an area a storey up keeps a hard edge (no fake ramp); a small rise still blends", () => {
+  const hard = buildModel(synthetic(), 50, { ...cfg, elevations: { High: 3 } }, twoAreas);
+  let mid = 0;
+  for (let i = 0; i < hard.n * hard.n; i++) if (hard.kind[i] === FLOOR && hard.floor[i] > 0.3 && hard.floor[i] < 2.7) mid++;
+  assert.equal(mid, 0, "no cells halfway up a 3 m step");
+  assert.equal(slopeCells(hard).reduce((a, b) => a + b, 0), 0);
+  const soft = buildModel(synthetic(), 50, { ...cfg, elevations: { High: 1 } }, twoAreas);
+  let ramp = 0;
+  for (let i = 0; i < soft.n * soft.n; i++) if (soft.kind[i] === FLOOR && soft.floor[i] > 0.2 && soft.floor[i] < 0.8) ramp++;
+  assert.ok(ramp > 20, `ramp cells ${ramp}`);
+  assert.ok(slopeCells(soft).reduce((a, b) => a + b, 0) > 20, "gentle ramps are drawn as a smooth surface");
+});
+
+test("a deck is a floor over a floor: it carries agents and blocks sight between the levels", () => {
+  const m = buildModel(synthetic(), 50, { ...cfg, detail: { refs: [], open: [], decks: [{ name: "bridge", rect: [8, 8, 18, 12], y: 3, t: 0.4, conf: "low" }] } });
+  assert.equal(deckAt(m, 12, 10), 3, "standing on the deck");
+  assert.equal(deckAt(m, 12, 10, 1.5), null, "nothing to stand on below 1.5 m there but the floor");
+  assert.equal(deckAt(m, 30, 10), null);
+  assert.ok(inDeck(m, 12, 2.8, 10), "the slab sits just under the walk surface");
+  assert.ok(!inDeck(m, 12, 1.7, 10), "head height under the deck is free");
+  close(floorAt(m, 12, 10), 0, 1e-6, "the ground floor under the deck is still there");
+  assert.ok(!lineOfSight(m, [12, 1.6, 10], [12.5, 4.6, 10.5]).clear, "under -> on top: the slab blocks");
+  assert.ok(lineOfSight(m, [9, 1.6, 10], [17, 1.6, 10]).clear, "under the deck you can see along it");
+  assert.ok(lineOfSight(m, [9, 4.6, 10], [17, 4.6, 10]).clear, "on the deck too");
+});
+
+test("a cliff-edged map draws its outline as a parapet, inner blocks stay full walls", () => {
+  const m = buildModel(synthetic(), 50, { ...cfg, detail: { refs: [], open: [], rim: { h: 1, conf: "low" } } });
+  const at = (x: number, z: number) => Math.floor(z / m.cell) * m.n + Math.floor(x / m.cell);
+  const edge = at(25, 5.2);
+  assert.equal(m.kind[edge], WALL);
+  close(m.top[edge] - m.floor[edge], 1, 1e-6, "outline wall is 1 m");
+  const block = at(20.2, 25);
+  assert.equal(m.kind[block], WALL);
+  assert.ok(m.top[block] - m.floor[block] > 3, "the block in the middle is a full wall");
+});
+
+test("corrected callout anchors replace the published point (Sunset), others pass through", () => {
+  const side = 130;
+  const pub = [{ name: "A Elbow", u: 106 / side, v: 65 / side }, { name: "Nowhere", u: 0.5, v: 0.5 }];
+  const out = anchoredCallouts("sunset", side, pub);
+  close(out[0].u * side, 118.2, 1e-9);
+  close(out[0].v * side, 51.5, 1e-9);
+  assert.equal(out[1], pub[1]);
+  assert.equal(anchoredCallouts("unknown-map", side, pub), pub);
 });

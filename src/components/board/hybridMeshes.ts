@@ -49,7 +49,7 @@ export class TriBuilder {
   /** triangle ranges per material group: 0 = sides, 1 = caps */
   caps: number[] = [];
   sides: number[] = [];
-  private tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, n: THREE.Vector3, color: THREE.Color, level: number, cap: boolean) {
+  private tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, n: THREE.Vector3, color: THREE.Color, level: number, cap: boolean, grad?: [number, number]) {
     // wind counter-clockwise as seen from the normal side
     const e1 = new THREE.Vector3().subVectors(b, a);
     const e2 = new THREE.Vector3().subVectors(c, a);
@@ -58,11 +58,19 @@ export class TriBuilder {
     for (const p of [a, b, c]) {
       this.pos.push(p.x, p.y, p.z);
       this.nor.push(n.x, n.y, n.z);
-      this.col.push(color.r, color.g, color.b);
+      // tall faces darken toward their foot (about 3 m of gradient): walls read as walls at eye level
+      const k = grad ? 0.68 + 0.32 * Math.min(1, Math.max(0, (p.y - grad[0]) / grad[1])) : 1;
+      this.col.push(color.r * k, color.g * k, color.b * k);
       this.uv.push(p.x, cap ? p.z : p.y);
       this.lvl.push(level);
     }
     (cap ? this.caps : this.sides).push(at);
+  }
+  /** one sloped floor triangle (normal from its winding, kept facing up) */
+  slopeTri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, color: THREE.Color, level: number) {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize();
+    if (n.y < 0) n.negate();
+    this.tri(a, b, c, n, color, level, true);
   }
   /** horizontal polygon (with holes) at height y, facing up (or down) */
   cap(p: Poly, y: number, color: THREE.Color, level: number, down = false) {
@@ -84,6 +92,7 @@ export class TriBuilder {
   /** vertical faces around every loop of p, from y0 to y1, facing out of the solid */
   sidesOf(p: Poly, y0: number, y1: number, color: THREE.Color, level: number) {
     if (y1 - y0 < 1e-3) return;
+    const grad: [number, number] | undefined = y1 - y0 > 1 ? [y0, Math.min(3, y1 - y0)] : undefined;
     const loops: [XZ[], boolean][] = [[p.outer, false], ...p.holes.map((h) => [h, true] as [XZ[], boolean])];
     for (const [l, hole] of loops) {
       // outward normal of edge (dx, dz) for a loop with positive signed area is (dz, -dx)
@@ -100,8 +109,8 @@ export class TriBuilder {
         const p10 = new THREE.Vector3(b[0], y0, b[1]);
         const p01 = new THREE.Vector3(a[0], y1, a[1]);
         const p11 = new THREE.Vector3(b[0], y1, b[1]);
-        this.tri(p00, p10, p11, n, color, level, false);
-        this.tri(p00, p11, p01, n, color, level, false);
+        this.tri(p00, p10, p11, n, color, level, false, grad);
+        this.tri(p00, p11, p01, n, color, level, false, grad);
       }
     }
   }

@@ -76,3 +76,21 @@ test("a rotating door turns about its pivot", () => {
   assert.ok(Math.abs(a[0] - 10) < 1e-9 && Math.abs(b[0] - 10) < 1e-9);
   assert.ok(Math.abs(Math.abs(b[1] - a[1]) - 6) < 1e-9);
 });
+
+test("route lines marked as voids are cleared, with the walls that only bordered them", () => {
+  const n = 40;
+  const cell = 0.5;
+  const kind = new Uint8Array(n * n);
+  // a map (x 0-10 m) and a separate 1 m strip at x 15-16 m with walls either side
+  for (let z = 0; z < n; z++)
+    for (let x = 0; x < n; x++) {
+      const mx = x * cell;
+      if (mx < 10) kind[z * n + x] = FLOOR;
+      else if (mx >= 15 && mx < 16) kind[z * n + x] = FLOOR;
+      else if ((mx >= 14 && mx < 15) || (mx >= 16 && mx < 17)) kind[z * n + x] = WALL;
+    }
+  stampDetail(kind, n, cell, { voids: [[15, 0, 16, 20]], refs: [], open: [] }, DEFAULT_MECH);
+  assert.equal(kind[5 * n + 30], 0, "strip cleared");
+  assert.equal(kind[5 * n + 28], 0, "its wall cleared");
+  assert.equal(kind[5 * n + 4], FLOOR, "map untouched");
+});

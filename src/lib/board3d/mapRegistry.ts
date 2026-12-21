@@ -8,8 +8,19 @@
  * board says so. To refine a map, edit its file in maps/.
  */
 import type { MapConfig3D, MapRecon, Palette } from "./types.ts";
+import { recon as abyss } from "./maps/abyss.ts";
 import { recon as ascent } from "./maps/ascent.ts";
+import { recon as bind } from "./maps/bind.ts";
+import { recon as breeze } from "./maps/breeze.ts";
+import { recon as corrode } from "./maps/corrode.ts";
+import { recon as fracture } from "./maps/fracture.ts";
 import { recon as haven } from "./maps/haven.ts";
+import { recon as icebox } from "./maps/icebox.ts";
+import { recon as lotus } from "./maps/lotus.ts";
+import { recon as pearl } from "./maps/pearl.ts";
+import { recon as split } from "./maps/split.ts";
+import { recon as summit } from "./maps/summit.ts";
+import { recon as sunset } from "./maps/sunset.ts";
 
 const DEFAULT_PALETTE: Palette = { floor: "#393D47", wall: "#464B56", cap: "#60656E", cover: "#6E7584", site: "#56657A", sky: "#0B1120", sun: "#F4EBDD" };
 
@@ -46,7 +57,7 @@ const COMMON_NOTES = [
 const MISSING = ["in-game height measurements (every floor and wall height is estimated)", "stacked floors (tunnels under bridges)", "exact stair positions on most maps"];
 
 /** Reconstruction data per map: per-callout floor heights plus hand-placed detail (see maps/*.ts). */
-const RECON: Record<string, MapRecon> = { ascent, haven };
+const RECON: Record<string, MapRecon> = { abyss, ascent, bind, breeze, corrode, fracture, haven, icebox, lotus, pearl, split, summit, sunset };
 
 export function mapConfig3D(key: string): MapConfig3D {
   const r = RECON[key];
@@ -66,7 +77,7 @@ export function mapConfig3D(key: string): MapConfig3D {
     notes: [
       ...COMMON_NOTES,
       ...(confs.length
-        ? [`Floor heights per area (${confs.map(([k, v]) => `${k} ${v.y > 0 ? "+" : ""}${v.y} m ${v.conf}`).join(", ")}). Areas between them are blended into ramps about 4 m long; real stairs are only where the map detail places them.`]
+        ? [`Floor heights per area (${confs.map(([k, v]) => `${k} ${v.y > 0 ? "+" : ""}${v.y} m ${v.conf}`).join(", ")}). Neighbouring areas are blended into ramps about 4 m long, except areas 2 m or more above or below the base (heavens, towers, pits), which keep a hard edge; real stairs are only where the map detail places them.`]
         : ["No per-area floor heights: areas sit at the same level except where the map detail places platforms or stairs."]),
     ],
     references: { have: ["official minimap (valorant-api.com), the same picture as the 2D board", "callout names and positions (valorant-api.com)", ...(r?.detail.refs ?? [])], missing: [...MISSING, ...(r?.detail.open ?? [])] },
@@ -76,3 +87,13 @@ export function mapConfig3D(key: string): MapConfig3D {
 
 /** Maps with any height data beyond the flat default. */
 export const MAPS_WITH_ELEVATION = Object.keys(RECON).filter((k) => Object.keys(RECON[k].elevations).length || RECON[k].detail.zones?.length);
+
+/**
+ * Callout anchors for the 3D board: the published point, or the corrected one where a map's data names it
+ * (a few published points sit off their area, which would put that area's floor height on the wrong ground).
+ */
+export function anchoredCallouts<C extends { name: string; u: number; v: number }>(key: string, side: number, callouts: C[]): C[] {
+  const fix = RECON[key]?.detail.anchors;
+  if (!fix || !side) return callouts;
+  return callouts.map((c) => (fix[c.name] ? { ...c, u: fix[c.name][0] / side, v: fix[c.name][1] / side } : c));
+}

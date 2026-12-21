@@ -8,7 +8,7 @@ import type { Placement } from "@/lib/abilityGeometry";
 import { AGENT_FOV, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
 import { cellOf, floorAt, lineOfSight, snapToFloor, standable, type SightResult } from "@/lib/board3d/collision";
 import { dirToHeading, sceneFrame, type SceneFrame } from "@/lib/board3d/coordinates";
-import { MAPS_WITH_ELEVATION } from "@/lib/board3d/mapRegistry";
+import { MAPS_WITH_ELEVATION, anchoredCallouts } from "@/lib/board3d/mapRegistry";
 import { COVER, FLOOR, type MapModel } from "@/lib/board3d/types";
 import { EYE_HEIGHT_M } from "@/lib/board3d/visibility";
 import { title } from "@/lib/format";
@@ -97,7 +97,7 @@ class GLBoundary extends Component<{ onError: (m: string) => void; children: Rea
 export default function Board3D(props: Board3DProps) {
   const { map, tf, meta, onUnavailable } = props;
   const frame = useMemo(() => sceneFrame(tf), [tf]);
-  const callouts = meta.callouts;
+  const callouts = useMemo(() => (meta.callouts ? anchoredCallouts(map, frame.side, meta.callouts) : meta.callouts), [map, frame.side, meta.callouts]);
   const [settings, setSettings] = useState<Board3DSettings>(loadSettings);
   const mech = useMemo(() => ({ doors: settings.doors, rotation: settings.rotation }), [settings.doors, settings.rotation]);
   const { model, error } = useMapModel(map, frame.side, callouts, mech);
@@ -292,14 +292,15 @@ function Scene({
     (e: PointerEvent): Hit | null => {
       ray.setFromCamera(ndc(e), camera);
       const g = env.current;
-      const targets = g ? (["floor", "cover", "wall", "ledge"].map((n) => g.getObjectByName(n)).filter(Boolean) as THREE.Object3D[]) : [];
+      const targets = g ? (["floor", "cover", "deck", "wall", "ledge"].map((n) => g.getObjectByName(n)).filter(Boolean) as THREE.Object3D[]) : [];
       const hit = ray.intersectObjects(targets, false)[0];
       let x: number;
       let z: number;
       if (hit) {
         x = hit.point.x;
         z = hit.point.z;
-        if (hit.object.name === "cover" && hit.face && hit.face.normal.y > 0.7) {
+        // box tops and stacked floors (bridges, heaven) are places to stand: keep the height as a lift
+        if ((hit.object.name === "cover" || hit.object.name === "deck") && hit.face && hit.face.normal.y > 0.7) {
           const lift = hit.point.y - floorAt(model, x, z);
           return { x, z, lift: lift > 0.3 ? Math.round(lift * 100) / 100 : undefined };
         }
@@ -477,7 +478,7 @@ function Scene({
   const selCaster = selItem && selSpec ? p.casterFor(selItem) : null;
   const shownSight = p.tool === "sight" ? sight : null;
   const hybrid = settings.look === "hybrid";
-  const calloutsAt = useMemo(() => (settings.callouts ? (p.meta.callouts ?? []) : []).map((c) => ({ name: c.name, x: c.u * frame.side, z: c.v * frame.side })), [settings.callouts, p.meta.callouts, frame.side]);
+  const calloutsAt = useMemo(() => (settings.callouts ? anchoredCallouts(p.map, frame.side, p.meta.callouts ?? []) : []).map((c) => ({ name: c.name, x: c.u * frame.side, z: c.v * frame.side })), [settings.callouts, p.map, p.meta.callouts, frame.side]);
   const sightRes: SightResult | null = useMemo(() => (shownSight?.b ? lineOfSight(model, shownSight.a, shownSight.b) : null), [model, shownSight]);
   useEffect(() => onSight(sightRes ? { clear: sightRes.clear, distance: sightRes.distance, blockedAt: sightRes.clear ? null : sightRes.t * sightRes.distance } : null), [sightRes, onSight]);
 

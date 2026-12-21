@@ -212,6 +212,32 @@ function grouped(n: number, cell: number, cells: Iterable<[number, number, numbe
  * The model as clean prisms per layer. Cells with the same kind, floor and top become one outline,
  * so authored heights (window sills, stacked crates, raised floors, stairs) all come through.
  */
+/**
+ * Floor cells on a gentle slope (the blended ramps between areas of different height): every walkable
+ * neighbour is within 15 cm and at least one differs. They are drawn as a smooth surface instead of
+ * 10 cm terraces, which read as jagged contour lines. Stairs (18 cm treads) and hard steps stay terraces.
+ */
+export function slopeCells(m: MapModel): Uint8Array {
+  const n = m.n;
+  const out = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) {
+    if (m.kind[i] !== FLOOR) continue;
+    const x = i % n;
+    const y = (i / n) | 0;
+    let hi = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const xx = x + dx;
+      const yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+      const j = yy * n + xx;
+      if (m.kind[j] !== FLOOR) continue;
+      hi = Math.max(hi, Math.abs(m.floor[j] - m.floor[i]));
+    }
+    if (hi > 0.004 && hi < 0.15) out[i] = 1;
+  }
+  return out;
+}
+
 export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): VectorMap {
   const n = m.n;
   const N = n * n;
@@ -237,14 +263,17 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   const rim = dilate(notSolid, n, Math.max(1, Math.round(0.75 / m.cell)));
   const cover: [number, number, number][] = [];
   const ledge: [number, number, number][] = [];
+  const slope = slopeCells(m);
+  // cliff-edged maps: the band outside the outline is a parapet, not a wall
+  const rimH = m.config.detail?.rim?.h;
   for (let i = 0; i < N; i++) {
     const k = m.kind[i];
     const f = m.floor[i];
-    if (walk[i] && Math.round(f / FLOOR_STEP) * FLOOR_STEP > base + FLOOR_STEP / 2) floorCells.push([i, base, f]);
+    if (walk[i] && !slope[i] && Math.round(f / FLOOR_STEP) * FLOOR_STEP > base + FLOOR_STEP / 2) floorCells.push([i, base, f]);
     if (k === WALL && m.authored?.[i]) continue;
     const into = rim[i] ? wall : core;
     if (k === WALL) into.push([i, f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight]);
-    else if (k === VOID && band[i]) into.push([i, base, base + wallHeight]);
+    else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallHeight)]);
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);
   }

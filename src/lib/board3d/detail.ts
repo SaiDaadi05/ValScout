@@ -3,7 +3,7 @@
  * real crate footprints and map mechanics. Pure functions shared by the collision grid
  * (geometry.ts) and the renderer, so what you see is what sight lines and snapping use.
  */
-import { COVER, FLOOR, LEDGE, WALL, type MapDetail, type MechState, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
+import { COVER, FLOOR, LEDGE, VOID, WALL, type MapDetail, type MechState, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
 
 export const DEFAULT_MECH: MechState = { doors: "closed", rotation: 0 };
 
@@ -117,6 +117,59 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
   const above = new Float32Array(n * n).fill(NaN);
   /** 1 = cell belongs to an authored wall or door: the renderer draws those itself (arches, lintels, door states) */
   const own = new Uint8Array(n * n);
+  // 0. minimap drawings that aren't floor (route lines and their arrows): cleared, then the walls and
+  // rails that only existed because of them go too
+  if (d.voids?.length || d.voidAt?.length) {
+    const cleared = new Uint8Array(n * n);
+    for (const r of d.voids ?? [])
+      for (let gz = Math.max(0, Math.floor(r[1] / cell)); gz < Math.min(n, Math.ceil(r[3] / cell)); gz++)
+        for (let gx = Math.max(0, Math.floor(r[0] / cell)); gx < Math.min(n, Math.ceil(r[2] / cell)); gx++) cleared[gz * n + gx] = 1;
+    const walkable = (i: number) => kind[i] === FLOOR || kind[i] === COVER || kind[i] === LEDGE;
+    for (const [x, z] of d.voidAt ?? []) {
+      const s = Math.floor(z / cell) * n + Math.floor(x / cell);
+      if (s < 0 || s >= n * n || !walkable(s) || cleared[s]) continue;
+      const q = [s];
+      cleared[s] = 1;
+      while (q.length) {
+        const i = q.pop()!;
+        const gx = i % n;
+        for (const j of [gx > 0 ? i - 1 : -1, gx < n - 1 ? i + 1 : -1, i - n, i + n])
+          if (j >= 0 && j < n * n && !cleared[j] && walkable(j)) {
+            cleared[j] = 1;
+            q.push(j);
+          }
+      }
+    }
+    for (let i = 0; i < n * n; i++) if (cleared[i]) kind[i] = VOID;
+    // near the cleared area: walls with no floor within 1.5 m go, rails facing the void become walls
+    // (box counts from 2D prefix sums, so this stays fast on big maps)
+    const sum = (f: (i: number) => boolean) => {
+      const S = new Int32Array((n + 1) * (n + 1));
+      for (let z = 0; z < n; z++)
+        for (let x = 0; x < n; x++) S[(z + 1) * (n + 1) + x + 1] = (f(z * n + x) ? 1 : 0) + S[z * (n + 1) + x + 1] + S[(z + 1) * (n + 1) + x] - S[z * (n + 1) + x];
+      return (gx: number, gz: number, r: number) => {
+        const x0 = Math.max(0, gx - r);
+        const z0 = Math.max(0, gz - r);
+        const x1 = Math.min(n, gx + r + 1);
+        const z1 = Math.min(n, gz + r + 1);
+        return S[z1 * (n + 1) + x1] - S[z0 * (n + 1) + x1] - S[z1 * (n + 1) + x0] + S[z0 * (n + 1) + x0];
+      };
+    };
+    const clearedNear = sum((i) => cleared[i] === 1);
+    const floorNear = sum((i) => kind[i] === FLOOR || kind[i] === COVER);
+    const R = Math.round(1.5 / cell);
+    const span = Math.round(14 / cell);
+    const changes: [number, number][] = [];
+    for (let i = 0; i < n * n; i++) {
+      if (kind[i] !== WALL && kind[i] !== LEDGE) continue;
+      const gx = i % n;
+      const gz = (i / n) | 0;
+      if (!clearedNear(gx, gz, span)) continue;
+      if (kind[i] === WALL && !floorNear(gx, gz, R)) changes.push([i, VOID]);
+      else if (kind[i] === LEDGE && clearedNear(gx, gz, 1)) changes.push([i, WALL]);
+    }
+    for (const [i, k] of changes) kind[i] = k;
+  }
   // 1. drop auto boxes, ledges and small wall pieces replaced by authored geometry (whole connected
   // pieces: boxes and ledges whose centre is in a remove rect, walls only when entirely inside one)
   if (d.remove?.length) {

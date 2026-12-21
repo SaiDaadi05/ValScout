@@ -110,3 +110,20 @@ The default 3D look ("Reconstructed" under Layers > Look; "Classic blocks" keeps
 - Only Ascent has hand-placed detail so far (B site benchmark: Boathouse divider with two open arched
   doorways and three windows, the open-fronted switch shed on its raised floor, the B crates, the B
   door platform, A site platform, Rafters, Catwalk). Haven keeps its per-callout estimates.
+
+## Map data review (Dec 21)
+
+- Every map's data was re-checked against the reference screenshots by independent reviewers; their findings
+  (with the evidence for each item) are merged into `src/lib/board3d/maps/<map>.ts`. Each item carries a
+  confidence and, where it came from a review, a `note` that starts with "Review:".
+- **Height blending**: neighbouring areas still blend into ~4 m ramps, but an area 2 m or more above or below
+  the base (a heaven, tower or pit) keeps a hard edge (`HARD_RISE` in geometry.ts). Raised areas blend only with
+  raised areas, sunken only with sunken. Gentle ramps are drawn as a smooth surface (`slopeCells` in vector.ts),
+  not as 10 cm terraces.
+- **Decks** (`detail.decks`): walkable slabs over another floor. Agents can stand on them, sight lines are
+  blocked by them (also straight up from under them), and the viewshed treats a deck below the eye as a floor.
+- **Anchors** (`detail.anchors`): corrected callout points where the published point sits off its area
+  (Sunset: all 15 points, 5-22 m off; spot fixes on Corrode, Summit and Breeze). Used only by the 3D board.
+- **Rim** (`detail.rim`): cliff-edged maps (Abyss) draw their outline as a low parapet.
+- Ziplines take `y0`/`y1` heights and a negative `h` = sag (Fracture's cables run under defender spawn).
+  Drops with a `b` point are drawn as an edge line.

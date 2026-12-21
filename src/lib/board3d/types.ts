@@ -61,16 +61,33 @@ export interface StairSpec { rect: Rect; up: "n" | "s" | "e" | "w"; y0: number; 
 export interface Opening { s0: number; s1: number; top: number; sill?: number; arch?: boolean }
 export interface WallSpec { name: string; a: XZ; b: XZ; t: number; h: number; y0?: number; openings?: Opening[]; conf: Confidence; note?: string }
 /** Cover drawn and collided as its real (rotated) footprint. y0 = height above the floor it stands on (stacked crates). */
-export interface BoxSpec { name?: string; c: XZ; w: number; d: number; rot?: number; h: number; y0?: number; kind?: "crate" | "box" | "machine" | "barrel" | "pillar"; conf: Confidence }
-export interface RoofSpec { name: string; rect: Rect; y: number; kind: "beams" | "planks" | "slab"; axis?: "x" | "z"; ridge?: number; conf: Confidence }
+export interface BoxSpec { name?: string; c: XZ; w: number; d: number; rot?: number; h: number; y0?: number; kind?: "crate" | "box" | "machine" | "barrel" | "pillar"; conf: Confidence; note?: string }
+export interface RoofSpec { name: string; rect: Rect; y: number; kind: "beams" | "planks" | "slab"; axis?: "x" | "z"; ridge?: number; conf: Confidence; note?: string }
 /** Map mechanics. shutter = vertical rolling bomb door; rotating = panel turning about its middle; auto = door that only opens from inside. */
 export interface DoorSpec { type: "shutter" | "rotating" | "auto"; name: string; a?: XZ; b?: XZ; pivot?: XZ; w?: number; t?: number; axis?: "x" | "z"; h: number; y0?: number; hp?: number; conf: Confidence; note?: string }
-export interface PanelSpec { type: "panel" | "glass" | "breakable"; name: string; a: XZ; b: XZ; h: number; y0?: number; hp?: number; conf: Confidence }
+export interface PanelSpec { type: "panel" | "glass" | "breakable"; name: string; a: XZ; b: XZ; h: number; y0?: number; hp?: number; conf: Confidence; note?: string }
 /** Traversal links: teleporter (one-way), rope (ascender, bottom to top), drop (one-way fall), zipline. */
-export interface LinkSpec { type: "teleporter" | "rope" | "drop" | "zipline"; name: string; a: XZ; b?: XZ; h?: number; conf: Confidence }
+export interface LinkSpec { type: "teleporter" | "rope" | "drop" | "zipline"; name: string; a: XZ; b?: XZ; h?: number; y0?: number; y1?: number; conf: Confidence; note?: string }
 export interface PropSpec { type: "boat" | "table" | "bench" | "planter"; c: XZ; w?: number; d?: number; len?: number; rot?: number; h?: number; conf: Confidence; note?: string }
 
+/**
+ * A walkable surface stacked over another floor (bridge, heaven over hell, walkway): drawn as a slab
+ * from y - t to y with real space underneath. Players on it carry a lift above the ground floor;
+ * the slab blocks sight lines between the levels.
+ */
+export interface DeckSpec { name: string; rect?: Rect; poly?: XZ[]; y: number; t?: number; conf: Confidence; note?: string }
+
 export interface MapDetail {
+  /** stacked walkable surfaces (the ground below keeps its own floor) */
+  decks?: DeckSpec[];
+  /** minimap drawings that are not floor (e.g. Bind's teleporter route lines): cleared to off-map */
+  voids?: Rect[];
+  /** Corrected callout anchors (scene meters) where the published callout point sits off its area. */
+  anchors?: Record<string, XZ>;
+  /** outer edge drawn as a low parapet of this height instead of full walls (cliff-edged maps) */
+  rim?: { h: number; conf: Confidence; note?: string };
+  /** walkable pieces (connected) under these points are not floor either */
+  voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */
   remove?: Rect[];
   zones?: ZoneSpec[];

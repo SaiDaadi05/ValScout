@@ -9,7 +9,7 @@
  * Simplified on purpose (shown in the UI): one floor per spot (no bridges or tunnels), no doors,
  * windows or gaps above head height, no smokes or ability walls blocking sight.
  */
-import { cellOf, floorAt, solidTopAt } from "./collision.ts";
+import { cellOf, deckAt, floorAt, solidTopAt } from "./collision.ts";
 import { VOID, type MapModel } from "./types.ts";
 
 /** Eye height of a standing agent above the floor. Not published by Riot; an estimate. */
@@ -49,6 +49,7 @@ export function viewshed(m: MapModel, x: number, z: number, o: ViewOptions): Vie
   const maxD = o.range ?? m.side * 1.5;
   const rays: Viewshed["rays"] = [];
   const startCell = cellOf(m, x, z);
+  const hasDecks = (m.config.detail?.decks?.length ?? 0) > 0;
   for (let r = 0; r <= nRays; r++) {
     if (full && r === nRays) break;
     const a = ((o.heading - fov / 2 + (fov * r) / nRays) * Math.PI) / 180;
@@ -66,10 +67,17 @@ export function viewshed(m: MapModel, x: number, z: number, o: ViewOptions): Vie
       const i = cellOf(m, px, pz);
       if (i === null || m.kind[i] === VOID) break;
       samples[k] = d;
-      const top = i === startCell ? -Infinity : solidTopAt(m, px, pz);
+      let top = i === startCell ? -Infinity : solidTopAt(m, px, pz);
       const ground = floorAt(m, px, pz);
       // a target stands on the floor, or on top of a box if this cell is one
-      const standY = Number.isFinite(top) && top > ground + 0.05 ? top : ground;
+      let standY = Number.isFinite(top) && top > ground + 0.05 ? top : ground;
+      // a deck below the eye works like a raised floor: targets stand on it and it hides what is under it
+      // (a deck above the eye is a ceiling: it does not hide the floor under it from a viewer below)
+      const deck = hasDecks ? deckAt(m, px, pz, eyeY) : null;
+      if (deck !== null && deck > standY) {
+        standY = deck;
+        top = Math.max(top, deck);
+      }
       const slope = (standY + tH - eyeY) / d;
       visible[k] = slope >= horizon ? 1 : 0;
       const block = (top - eyeY) / d;
