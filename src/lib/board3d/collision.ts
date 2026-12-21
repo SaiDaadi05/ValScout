@@ -2,7 +2,8 @@
  * Queries against a MapModel: floor height, standable spots, snapping and line of sight.
  * Everything works on the model's grid (0.25 m cells), so a query costs a few hundred array reads.
  */
-import { COVER, FLOOR, type MapModel, type Vec3Like } from "./types.ts";
+import { COVER, FLOOR, type MapModel, type Vec3Like, type XZ } from "./types.ts";
+import { pointInPoly, zonePoly } from "./detail.ts";
 import { nearestCell } from "./geometry.ts";
 
 export function cellOf(m: MapModel, x: number, z: number): number | null {
@@ -68,13 +69,44 @@ export interface SightResult {
  * Steps a quarter cell at a time; the end points' own cells are skipped so a point standing next to
  * a box can still see over it if the line rises above the box.
  */
+/** Deck slabs (stacked floors) with a bounding box, cached per model. */
+const deckCache = new WeakMap<MapModel, { poly: XZ[]; y0: number; y1: number; bb: [number, number, number, number] }[]>();
+function decksOf(m: MapModel) {
+  let d = deckCache.get(m);
+  if (!d) {
+    d = (m.config.detail?.decks ?? []).map((k) => {
+      const poly = zonePoly(k);
+      const xs = poly.map((p) => p[0]);
+      const zs = poly.map((p) => p[1]);
+      return { poly, y0: k.y - (k.t ?? 0.4), y1: k.y, bb: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] as [number, number, number, number] };
+    });
+    deckCache.set(m, d);
+  }
+  return d;
+}
+
+/** True when the point is inside a deck slab. */
+export function inDeck(m: MapModel, x: number, y: number, z: number): boolean {
+  for (const d of decksOf(m)) if (y >= d.y0 && y <= d.y1 && x >= d.bb[0] && x <= d.bb[2] && z >= d.bb[1] && z <= d.bb[3] && pointInPoly(d.poly, x, z)) return true;
+  return false;
+}
+
+/** Highest deck surface at (x, z) at or below `y` (null when there is none). */
+export function deckAt(m: MapModel, x: number, z: number, y = Infinity): number | null {
+  let best: number | null = null;
+  for (const d of decksOf(m)) if (d.y1 <= y && x >= d.bb[0] && x <= d.bb[2] && z >= d.bb[1] && z <= d.bb[3] && pointInPoly(d.poly, x, z) && (best === null || d.y1 > best)) best = d.y1;
+  return best;
+}
+
 export function lineOfSight(m: MapModel, a: Vec3Like, b: Vec3Like): SightResult {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const dz = b[2] - a[2];
   const flat = Math.hypot(dx, dz);
   const distance = Math.hypot(flat, dy);
-  const steps = Math.max(1, Math.ceil(flat / (m.cell / 4)));
+  const hasDecks = (m.config.detail?.decks?.length ?? 0) > 0;
+  // with decks, also step through height so a steep line cannot skip over a 40 cm slab
+  const steps = Math.max(1, Math.ceil(flat / (m.cell / 4)), hasDecks ? Math.ceil(Math.abs(dy) / 0.1) : 1);
   const ia = cellOf(m, a[0], a[2]);
   const ib = cellOf(m, b[0], b[2]);
   for (let s = 1; s < steps; s++) {
@@ -83,8 +115,10 @@ export function lineOfSight(m: MapModel, a: Vec3Like, b: Vec3Like): SightResult 
     const z = a[2] + dz * t;
     const i = cellOf(m, x, z);
     if (i === null) return { clear: false, t, distance };
-    if (i === ia || i === ib) continue;
     const y = a[1] + dy * t;
+    // a deck slab blocks even in the end points' own cells (standing right under it)
+    if (hasDecks && inDeck(m, x, y, z)) return { clear: false, t, distance };
+    if (i === ia || i === ib) continue;
     if (y < solidTopAt(m, x, z) - 0.02) return { clear: false, t, distance };
   }
   return { clear: true, t: 1, distance };

@@ -62,7 +62,7 @@ export function MapEnvironment({ model, sites, callouts, settings }: { model: Ma
   );
 }
 
-function CalloutLabel({ name, x, y, z }: { name: string; x: number; y: number; z: number }) {
+export function CalloutLabel({ name, x, y, z }: { name: string; x: number; y: number; z: number }) {
   const { tex, aspect } = useMemo(() => labelTexture(name, { color: "#CBD5E1", size: 30 }), [name]);
   const h = 0.028;
   return (

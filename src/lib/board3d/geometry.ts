@@ -13,7 +13,8 @@
  *   - overlapping floors (a 2.5D height field has one floor per spot);
  *   - doors, windows and openings in walls above head height.
  */
-import { COVER, FLOOR, LEDGE, VOID, WALL, type Block, type MapConfig3D, type MapModel } from "./types.ts";
+import { COVER, FLOOR, LEDGE, VOID, WALL, type Block, type MapConfig3D, type MapModel, type MechState } from "./types.ts";
+import { DEFAULT_MECH, detailHeight, hasFloorDetail, stampDetail } from "./detail.ts";
 
 export interface RasterImage {
   /** RGBA, row-major */
@@ -94,7 +95,10 @@ export interface Callout {
   v: number;
 }
 
-export function buildModel(img: RasterImage, side: number, config: MapConfig3D, callouts: Callout[] = []): MapModel {
+/** areas at least this far above or below the base floor are not blended into ramps (metres) */
+export const HARD_RISE = 2;
+
+export function buildModel(img: RasterImage, side: number, config: MapConfig3D, callouts: Callout[] = [], mech: MechState = DEFAULT_MECH): MapModel {
   const n = Math.min(MAX_N, Math.max(32, Math.round(side / CELL_M)));
   const cell = side / n;
   const N = n * n;
@@ -229,6 +233,9 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
     else kind[i] = FLOOR;
   }
 
+  // 3b. hand-reconstructed detail: authored walls, crates and mechanics replace what the minimap can't say
+  const stamped = config.detail ? stampDetail(kind, n, cell, config.detail, mech) : null;
+
   // 4. regions: nearest callout through walkable cells (boxes included: they stand on that floor)
   const walk = (i: number) => kind[i] === FLOOR || kind[i] === COVER;
   const seeds: [number, number][] = [];
@@ -250,8 +257,26 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   if (Object.keys(config.elevations).length) {
     const R = Math.max(1, Math.round((config.rampMeters ?? 4) / 2 / cell));
     // two masked box blurs = a smooth ramp about rampMeters long where two areas meet
-    for (let pass = 0; pass < 2; pass++) maskedBlur(floor, n, R, walk);
+    // an area a storey or more above (or below) the base is a heaven, a tower or a pit: real ones are
+    // reached by stairs, ropes or drops, never by a 4 m ramp, so they keep a hard edge and stay out of the blend
+    const hard = (i: number) => region[i] >= 0 && Math.abs((config.elevations[callouts[region[i]].name] ?? base) - base) >= HARD_RISE;
+    const soft = (i: number) => walk(i) && !hard(i);
+    const lift = (i: number) => (config.elevations[callouts[region[i]].name] ?? base) - base;
+    const high = (i: number) => walk(i) && hard(i) && lift(i) > 0;
+    const pit = (i: number) => walk(i) && hard(i) && lift(i) < 0;
+    // ramps within each group (ground areas among themselves, raised areas among themselves), a hard edge between them
+    for (let pass = 0; pass < 2; pass++) {
+      maskedBlur(floor, n, R, soft);
+      maskedBlur(floor, n, R, high);
+      maskedBlur(floor, n, R, pit);
+    }
   }
+  // hand-reconstructed floors (raised platforms, stairs) override the per-callout estimate where they say something
+  if (hasFloorDetail(config.detail))
+    for (let i = 0; i < N; i++) {
+      const h = detailHeight(config.detail, ((i % n) + 0.5) * cell, (Math.floor(i / n) + 0.5) * cell);
+      if (h !== null) floor[i] = h;
+    }
   // solids stand on the nearest floor
   const fl = nearestFill(n, Array.from({ length: N }, (_, i) => i).filter(walk).map((i) => [i, i] as [number, number]), (i) => !walk(i));
   for (let i = 0; i < N; i++) if (!walk(i) && fl[i] >= 0) floor[i] = floor[fl[i]];
@@ -307,6 +332,32 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
     }
   }
 
+  // maps whose outer edge is a cliff, not a wall (Abyss): outline walls that face the outside drop to a parapet
+  const rim = config.detail?.rim;
+  if (rim) {
+    const out = outside;
+    const R = Math.max(2, Math.round(1.5 / cell));
+    for (let i = 0; i < N; i++) {
+      if (kind[i] !== WALL || raw[i] !== 2) continue;
+      const x = i % n;
+      const y = (i / n) | 0;
+      let edge = false;
+      for (let dy = -R; dy <= R && !edge; dy++)
+        for (let dx = -R; dx <= R; dx++) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx >= 0 && yy >= 0 && xx < n && yy < n && out[yy * n + xx]) {
+            edge = true;
+            break;
+          }
+        }
+      if (edge) top[i] = floor[i] + rim.h;
+    }
+  }
+
+  // authored solids keep their own height above the floor they stand on
+  if (stamped) for (let i = 0; i < N; i++) if (!Number.isNaN(stamped.above[i])) top[i] = floor[i] + stamped.above[i];
+
   // 7. smooth walkable surface at grid corners
   const corner = new Float32Array((n + 1) * (n + 1));
   for (let cy = 0; cy <= n; cy++)
@@ -347,7 +398,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   }
 
   const blocks = mergeBlocks(kind, floor, top, n, cell);
-  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config };
+  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own };
 }
 
 /** Separable box blur of `h` over cells passing `ok`, ignoring the rest (in place). */

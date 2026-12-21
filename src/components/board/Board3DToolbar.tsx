@@ -15,10 +15,22 @@ export interface Board3DSettings {
   walls: "full" | "cutaway";
   wallOpacity: number;
   quality: "high" | "low";
+  /** hybrid = clean reconstructed map (default); classic = the first 3D board, kept for comparison */
+  look: "hybrid" | "classic";
+  roofs: "ghost" | "hidden" | "solid";
+  /** fade walls between the camera and the middle of the view */
+  xray: boolean;
+  /** show one level solid and the rest faded (multi-level maps) */
+  level: "all" | "upper" | "ground";
+  /** bomb doors, breakable walls and panels */
+  doors: "open" | "closed" | "destroyed";
+  /** rotating doors (Lotus), degrees from closed */
+  rotation: number;
 }
 
-const KEY = "scout.board3d";
-const DEFAULTS: Board3DSettings = { callouts: true, agentLabels: false, vision: true, abilities: true, grid: false, walls: "full", wallOpacity: 1, quality: "high" };
+// v2: the Hybrid look became the default; older saved settings would keep the classic full walls
+const KEY = "scout.board3d.v2";
+const DEFAULTS: Board3DSettings = { callouts: true, agentLabels: false, vision: true, abilities: true, grid: false, walls: "cutaway", wallOpacity: 1, quality: "high", look: "hybrid", roofs: "ghost", xray: true, level: "all", doors: "closed", rotation: 0 };
 
 export function loadSettings(): Board3DSettings {
   try {
@@ -64,6 +76,10 @@ export function Board3DToolbar({
   const [open, setOpen] = useState<"view" | "info" | null>(null);
   const set = <K extends keyof Board3DSettings>(k: K, v: Board3DSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
   const cfg = model.config;
+  const d = cfg.detail;
+  const hasDoors = !!d && ((d.doors ?? []).some((x) => x.type === "shutter") || (d.panels ?? []).some((x) => x.type !== "glass"));
+  const hasRotating = !!d && (d.doors ?? []).some((x) => x.type === "rotating");
+  const multiLevel = !!d && (d.zones ?? []).some((z) => Math.abs(z.y) >= 0.6);
   return (
     <>
       <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap items-center gap-1">
@@ -109,7 +125,54 @@ export function Board3DToolbar({
             <Check on={settings.vision} set={(v) => set("vision", v)}>Vision</Check>
             <Check on={settings.abilities} set={(v) => set("abilities", v)}>Ability coverage</Check>
             <Check on={settings.grid} set={(v) => set("grid", v)}>5 m grid</Check>
-            <Check on={settings.walls === "cutaway"} set={(v) => set("walls", v ? "cutaway" : "full")}>Cutaway walls (1.2 m)</Check>
+            <Check on={settings.walls === "cutaway"} set={(v) => set("walls", v ? "cutaway" : "full")}>{settings.look === "hybrid" ? "Cut walls at 2.6 m" : "Cutaway walls (1.2 m)"}</Check>
+            {settings.look === "hybrid" && (
+              <>
+                <Check on={settings.xray} set={(v) => set("xray", v)}>X-ray walls in the way</Check>
+                <Row label="Roofs">
+                  <select value={settings.roofs} onChange={(e) => set("roofs", e.target.value as Board3DSettings["roofs"])} className={sel} aria-label="Roofs">
+                    <option value="ghost">Ghost</option>
+                    <option value="hidden">Hidden</option>
+                    <option value="solid">Solid</option>
+                  </select>
+                </Row>
+                {multiLevel && (
+                  <Row label="Levels">
+                    <select value={settings.level} onChange={(e) => set("level", e.target.value as Board3DSettings["level"])} className={sel} aria-label="Levels">
+                      <option value="all">All</option>
+                      <option value="upper">Upper only</option>
+                      <option value="ground">Ground only</option>
+                    </select>
+                  </Row>
+                )}
+              </>
+            )}
+            {hasDoors && (
+              <Row label="Doors and walls">
+                <select value={settings.doors} onChange={(e) => set("doors", e.target.value as Board3DSettings["doors"])} className={sel} aria-label="Doors and breakable walls">
+                  <option value="closed">Closed</option>
+                  <option value="open">Open</option>
+                  <option value="destroyed">Destroyed</option>
+                </select>
+              </Row>
+            )}
+            {hasRotating && (
+              <Row label="Rotating doors">
+                <select value={settings.rotation} onChange={(e) => set("rotation", +e.target.value)} className={sel} aria-label="Rotating door angle">
+                  {[0, 30, 60, 90, 120, 150].map((a) => (
+                    <option key={a} value={a}>
+                      {a === 0 ? "Closed" : `${a}°`}
+                    </option>
+                  ))}
+                </select>
+              </Row>
+            )}
+            <Row label="Look">
+              <select value={settings.look} onChange={(e) => set("look", e.target.value as Board3DSettings["look"])} className={sel} aria-label="Map look">
+                <option value="hybrid">Reconstructed</option>
+                <option value="classic">Classic blocks</option>
+              </select>
+            </Row>
             <label className="mt-1.5 flex items-center justify-between gap-2">
               Wall opacity
               <input type="range" min={0.15} max={1} step={0.05} value={settings.wallOpacity} onChange={(e) => set("wallOpacity", +e.target.value)} className="w-24" aria-label="Wall opacity" />
@@ -133,6 +196,26 @@ export function Board3DToolbar({
               <li>Ability footprints on the ground are the exact sizes from the ability table. Heights of ability walls ({"4 m unless the table has one"}) and smoke domes are illustrative.</li>
               <li>Line of sight uses a 1.6 m eye height and a 1.5 m target height (estimates).</li>
             </ul>
+            {d && (
+              <>
+                <p className="mb-1 mt-2 font-semibold text-[#F1F5F9]">Reconstructed from screenshots</p>
+                <ul className="ml-4 list-disc space-y-1">
+                  {d.refs.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+                {d.open.length > 0 && (
+                  <>
+                    <p className="mb-1 mt-2 font-semibold text-[#F1F5F9]">Still uncertain</p>
+                    <ul className="ml-4 list-disc space-y-1">
+                      {d.open.map((n) => (
+                        <li key={n}>{n}</li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
             <p className="mb-1 mt-2 font-semibold text-[#F1F5F9]">Missing reference material</p>
             <ul className="ml-4 list-disc">
               {cfg.references.missing.map((n) => (
@@ -159,6 +242,12 @@ export function Board3DToolbar({
       </div>
     </>
   );
+}
+
+const sel = "rounded bg-[#1E293B] px-1.5 py-0.5 text-[12px]";
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="mt-1.5 flex items-center justify-between gap-2">{label}{children}</label>;
 }
 
 function Check({ on, set, children }: { on: boolean; set: (v: boolean) => void; children: ReactNode }) {

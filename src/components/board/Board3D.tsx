@@ -8,7 +8,7 @@ import type { Placement } from "@/lib/abilityGeometry";
 import { AGENT_FOV, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
 import { cellOf, floorAt, lineOfSight, snapToFloor, standable, type SightResult } from "@/lib/board3d/collision";
 import { dirToHeading, sceneFrame, type SceneFrame } from "@/lib/board3d/coordinates";
-import { MAPS_WITH_ELEVATION } from "@/lib/board3d/mapRegistry";
+import { MAPS_WITH_ELEVATION, anchoredCallouts } from "@/lib/board3d/mapRegistry";
 import { COVER, FLOOR, type MapModel } from "@/lib/board3d/types";
 import { EYE_HEIGHT_M } from "@/lib/board3d/visibility";
 import { title } from "@/lib/format";
@@ -20,6 +20,8 @@ import { Board3DToolbar, loadSettings, saveSettings, type Board3DSettings, type 
 import { CameraRig, orbitShot, type CameraShot, type RigApi } from "./CameraRig";
 import { Drawing3D, Vision3D } from "./Drawing3D";
 import { MapEnvironment } from "./MapEnvironment";
+import { HybridEnvironment } from "./HybridEnvironment";
+import { HYBRID } from "./hybridMeshes";
 import { disposeSpriteCache } from "./sprites";
 import { useMapModel } from "./useMapModel";
 
@@ -95,9 +97,10 @@ class GLBoundary extends Component<{ onError: (m: string) => void; children: Rea
 export default function Board3D(props: Board3DProps) {
   const { map, tf, meta, onUnavailable } = props;
   const frame = useMemo(() => sceneFrame(tf), [tf]);
-  const callouts = meta.callouts;
-  const { model, error } = useMapModel(map, frame.side, callouts);
+  const callouts = useMemo(() => (meta.callouts ? anchoredCallouts(map, frame.side, meta.callouts) : meta.callouts), [map, frame.side, meta.callouts]);
   const [settings, setSettings] = useState<Board3DSettings>(loadSettings);
+  const mech = useMemo(() => ({ doors: settings.doors, rotation: settings.rotation }), [settings.doors, settings.rotation]);
+  const { model, error } = useMapModel(map, frame.side, callouts, mech);
   const [sightReport, setSightReport] = useState<SightReport | null>(null);
   /** item whose eyes the camera is looking through: its own marker is hidden so it doesn't fill the view */
   const [eyeOf, setEyeOf] = useState<number | null>(null);
@@ -205,6 +208,8 @@ export default function Board3D(props: Board3DProps) {
         <GLBoundary onError={(m) => onUnavailable(`The 3D view stopped: ${m}`)}>
           <Canvas
             frameloop="demand"
+            // the Hybrid palette is tuned without tone mapping (ACES crushes its dark slate floors)
+            flat={settings.look === "hybrid"}
             shadows={settings.quality === "high"}
             dpr={settings.quality === "high" ? [1, 2] : 1}
             gl={{ antialias: settings.quality === "high", powerPreference: "high-performance", preserveDrawingBuffer: true }}
@@ -287,14 +292,15 @@ function Scene({
     (e: PointerEvent): Hit | null => {
       ray.setFromCamera(ndc(e), camera);
       const g = env.current;
-      const targets = g ? (["floor", "cover", "wall", "ledge"].map((n) => g.getObjectByName(n)).filter(Boolean) as THREE.Object3D[]) : [];
+      const targets = g ? (["floor", "cover", "deck", "wall", "ledge"].map((n) => g.getObjectByName(n)).filter(Boolean) as THREE.Object3D[]) : [];
       const hit = ray.intersectObjects(targets, false)[0];
       let x: number;
       let z: number;
       if (hit) {
         x = hit.point.x;
         z = hit.point.z;
-        if (hit.object.name === "cover" && hit.face && hit.face.normal.y > 0.7) {
+        // box tops and stacked floors (bridges, heaven) are places to stand: keep the height as a lift
+        if ((hit.object.name === "cover" || hit.object.name === "deck") && hit.face && hit.face.normal.y > 0.7) {
           const lift = hit.point.y - floorAt(model, x, z);
           return { x, z, lift: lift > 0.3 ? Math.round(lift * 100) / 100 : undefined };
         }
@@ -471,21 +477,23 @@ function Scene({
   const selSpec = selItem?.kind === "ability" ? abilitySpec(selItem.ability) : null;
   const selCaster = selItem && selSpec ? p.casterFor(selItem) : null;
   const shownSight = p.tool === "sight" ? sight : null;
+  const hybrid = settings.look === "hybrid";
+  const calloutsAt = useMemo(() => (settings.callouts ? anchoredCallouts(p.map, frame.side, p.meta.callouts ?? []) : []).map((c) => ({ name: c.name, x: c.u * frame.side, z: c.v * frame.side })), [settings.callouts, p.map, p.meta.callouts, frame.side]);
   const sightRes: SightResult | null = useMemo(() => (shownSight?.b ? lineOfSight(model, shownSight.a, shownSight.b) : null), [model, shownSight]);
   useEffect(() => onSight(sightRes ? { clear: sightRes.clear, distance: sightRes.distance, blockedAt: sightRes.clear ? null : sightRes.t * sightRes.distance } : null), [sightRes, onSight]);
 
   return (
     <>
-      <color attach="background" args={[model.config.palette.sky]} />
-      <fog attach="fog" args={[model.config.palette.sky, model.side * 1.4, model.side * 3.2]} />
+      <color attach="background" args={[hybrid ? HYBRID.bg : model.config.palette.sky]} />
+      <fog attach="fog" args={[hybrid ? HYBRID.bg : model.config.palette.sky, model.side * 1.4, model.side * 3.2]} />
       <CameraRig onReady={setRig} initial={initial} side={model.side} />
-      <hemisphereLight args={["#DCE6F5", "#3A342C", 1.35]} />
+      <hemisphereLight args={hybrid ? [HYBRID.hemi[0], HYBRID.hemi[1], HYBRID.hemi[2]] : ["#DCE6F5", "#3A342C", 1.35]} />
       <ambientLight intensity={0.18} />
       <directionalLight
         position={[model.side * -0.1, model.side * 0.75, model.side * 0.05]}
         target-position={[model.side / 2, 0, model.side / 2]}
-        intensity={1.05}
-        color={model.config.palette.sun}
+        intensity={hybrid ? HYBRID.sun : 1.05}
+        color={hybrid ? "#F1F5FF" : model.config.palette.sun}
         castShadow={settings.quality === "high"}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-model.side * 0.75}
@@ -497,12 +505,21 @@ function Scene({
         shadow-normalBias={0.04}
       />
       <group ref={env}>
-      <MapEnvironment
-        model={model}
-        sites={sites}
-        callouts={(settings.callouts ? (p.meta.callouts ?? []) : []).map((c) => ({ name: c.name, x: c.u * frame.side, z: c.v * frame.side }))}
-        settings={{ walls: settings.walls, wallOpacity: settings.wallOpacity, grid: settings.grid, callouts: settings.callouts, shadows: settings.quality === "high" }}
-      />
+        {hybrid ? (
+          <HybridEnvironment
+            model={model}
+            sites={sites}
+            callouts={calloutsAt}
+            settings={{ cut: settings.walls === "cutaway" ? 2.6 : null, roofs: settings.roofs, xray: settings.xray, level: settings.level, grid: settings.grid, callouts: settings.callouts, shadows: settings.quality === "high", wallOpacity: settings.wallOpacity }}
+          />
+        ) : (
+          <MapEnvironment
+            model={model}
+            sites={sites}
+            callouts={calloutsAt}
+            settings={{ walls: settings.walls, wallOpacity: settings.wallOpacity, grid: settings.grid, callouts: settings.callouts, shadows: settings.quality === "high" }}
+          />
+        )}
       </group>
       <Drawing3D strokes={p.state.strokes} model={model} frame={frame} />
       {settings.vision &&

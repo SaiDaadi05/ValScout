@@ -43,6 +43,81 @@ export interface MapConfig3D {
   notes: string[];
   /** reference material used, and what is still missing */
   references: { have: string[]; missing: string[] };
+  /** hand-reconstructed detail from reference screenshots (floors, stairs, rooms, doors); optional */
+  detail?: MapDetail;
+}
+
+/** How sure a reconstructed figure is. high = measured on the minimap or several agreeing references; medium = read off screenshots; low = inferred. */
+export type Confidence = "high" | "medium" | "low";
+/** [x0, z0, x1, z1] in scene meters */
+export type Rect = [number, number, number, number];
+export type XZ = [number, number];
+
+/** A flat floor raised or sunk relative to the reference floor (0). */
+export interface ZoneSpec { name: string; rect?: Rect; poly?: XZ[]; y: number; conf: Confidence; note?: string }
+/** A flight of stairs inside rect, rising toward `up` from y0 to y1. Steps are drawn about 0.18 m high. */
+export interface StairSpec { rect: Rect; up: "n" | "s" | "e" | "w"; y0: number; y1: number; conf: Confidence; note?: string }
+/** An opening along a wall: s0..s1 meters from `a`. Doorways reach the floor; windows have a sill. */
+export interface Opening { s0: number; s1: number; top: number; sill?: number; arch?: boolean }
+export interface WallSpec { name: string; a: XZ; b: XZ; t: number; h: number; y0?: number; openings?: Opening[]; conf: Confidence; note?: string }
+/** Cover drawn and collided as its real (rotated) footprint. y0 = height above the floor it stands on (stacked crates). */
+export interface BoxSpec { name?: string; c: XZ; w: number; d: number; rot?: number; h: number; y0?: number; kind?: "crate" | "box" | "machine" | "barrel" | "pillar"; conf: Confidence; note?: string }
+export interface RoofSpec { name: string; rect: Rect; y: number; kind: "beams" | "planks" | "slab"; axis?: "x" | "z"; ridge?: number; conf: Confidence; note?: string }
+/** Map mechanics. shutter = vertical rolling bomb door; rotating = panel turning about its middle; auto = door that only opens from inside. */
+export interface DoorSpec { type: "shutter" | "rotating" | "auto"; name: string; a?: XZ; b?: XZ; pivot?: XZ; w?: number; t?: number; axis?: "x" | "z"; h: number; y0?: number; hp?: number; conf: Confidence; note?: string }
+export interface PanelSpec { type: "panel" | "glass" | "breakable"; name: string; a: XZ; b: XZ; h: number; y0?: number; hp?: number; conf: Confidence; note?: string }
+/** Traversal links: teleporter (one-way), rope (ascender, bottom to top), drop (one-way fall), zipline. */
+export interface LinkSpec { type: "teleporter" | "rope" | "drop" | "zipline"; name: string; a: XZ; b?: XZ; h?: number; y0?: number; y1?: number; conf: Confidence; note?: string }
+export interface PropSpec { type: "boat" | "table" | "bench" | "planter"; c: XZ; w?: number; d?: number; len?: number; rot?: number; h?: number; conf: Confidence; note?: string }
+
+/**
+ * A walkable surface stacked over another floor (bridge, heaven over hell, walkway): drawn as a slab
+ * from y - t to y with real space underneath. Players on it carry a lift above the ground floor;
+ * the slab blocks sight lines between the levels.
+ */
+export interface DeckSpec { name: string; rect?: Rect; poly?: XZ[]; y: number; t?: number; conf: Confidence; note?: string }
+
+export interface MapDetail {
+  /** stacked walkable surfaces (the ground below keeps its own floor) */
+  decks?: DeckSpec[];
+  /** minimap drawings that are not floor (e.g. Bind's teleporter route lines): cleared to off-map */
+  voids?: Rect[];
+  /** Corrected callout anchors (scene meters) where the published callout point sits off its area. */
+  anchors?: Record<string, XZ>;
+  /** outer edge drawn as a low parapet of this height instead of full walls (cliff-edged maps) */
+  rim?: { h: number; conf: Confidence; note?: string };
+  /** walkable pieces (connected) under these points are not floor either */
+  voidAt?: XZ[];
+  /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */
+  remove?: Rect[];
+  zones?: ZoneSpec[];
+  stairs?: StairSpec[];
+  walls?: WallSpec[];
+  boxes?: BoxSpec[];
+  /** height for an auto-detected box: the box under `at` */
+  boxHeights?: { at: XZ; h: number; conf: Confidence }[];
+  roofs?: RoofSpec[];
+  doors?: DoorSpec[];
+  panels?: PanelSpec[];
+  links?: LinkSpec[];
+  props?: PropSpec[];
+  /** which reference images were used for this map, and what would settle the open questions */
+  refs: string[];
+  open: string[];
+}
+
+/** Everything reconstructed for one map (src/lib/board3d/maps/<map>.ts). */
+export interface MapRecon {
+  /** floor height per callout (m), blended into ramps where areas meet; detail zones and stairs override */
+  elevations: Record<string, { y: number; conf: Confidence; note?: string }>;
+  detail: MapDetail;
+}
+
+/** Map mechanics state shown on the board (affects collision and sight). */
+export interface MechState {
+  doors: "open" | "closed" | "destroyed";
+  /** rotating doors, degrees from closed */
+  rotation: number;
 }
 
 /** Cell kinds in MapModel.kind. */
@@ -89,6 +164,10 @@ export interface MapModel {
   /** 0..1 how enclosed each floor cell is (baked ambient occlusion) */
   ao: Float32Array;
   config: MapConfig3D;
+  /** mechanics state the collision grid was built for */
+  mech?: MechState;
+  /** 1 per cell drawn from the map detail (authored walls and doors) rather than traced */
+  authored?: Uint8Array;
 }
 
 /** [x, y, z] in scene meters. */
