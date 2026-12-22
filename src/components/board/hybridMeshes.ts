@@ -2,7 +2,7 @@
 
 /**
  * Geometry and materials for the Hybrid map look: clean vector prisms (board3d/vector.ts) instead of
- * 0.25 m cell blocks, walls cut at a section height with hatched cores, outlines, elevation edges,
+ * 0.25 m cell blocks, walls cut at a section height with solid cores, outlines, elevation edges,
  * ghost roofs and map mechanics. One merged geometry per layer keeps a map to a few draw calls.
  */
 import * as THREE from "three";
@@ -24,7 +24,6 @@ export const HYBRID = {
   ledge: "#56647A",
   edges: "#B4C2D4",
   elevEdges: "#7DD3FC",
-  hatch: "#0B0F17",
   /** map mechanics: doors, panels, ropes, teleporters */
   mech: "#FBBF24",
   hemi: ["#D7E2F2", "#1B2230", 1.25] as const,
@@ -260,31 +259,6 @@ export function roofGeometry(r: RoofSpec): THREE.BufferGeometry[] {
     }
   } else box(x1 - x0, 0.25, z1 - z0, (x0 + x1) / 2, r.y, (z0 + z1) / 2);
   return out;
-}
-
-let hatchTex: THREE.Texture | null = null;
-/** Diagonal hatch for cut wall cores (poché), in world meters. */
-export function hatchTexture(): THREE.Texture {
-  if (hatchTex) return hatchTex;
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const x = c.getContext("2d")!;
-  x.fillStyle = HYBRID.hatch;
-  x.fillRect(0, 0, 64, 64);
-  x.strokeStyle = "#" + new THREE.Color(HYBRID.hatch).lerp(new THREE.Color(HYBRID.massTop), 0.22).getHexString();
-  x.lineWidth = 4;
-  for (let i = -64; i < 128; i += 16) {
-    x.beginPath();
-    x.moveTo(i, 64);
-    x.lineTo(i + 64, 0);
-    x.stroke();
-  }
-  hatchTex = new THREE.CanvasTexture(c);
-  hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping;
-  // uv is in meters: one tile per 2.5 m
-  hatchTex.repeat.set(0.4, 0.4);
-  hatchTex.colorSpace = THREE.SRGBColorSpace;
-  return hatchTex;
 }
 
 /**

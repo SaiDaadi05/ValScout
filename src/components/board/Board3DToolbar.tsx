@@ -29,8 +29,8 @@ export interface Board3DSettings {
 }
 
 // v2: the Hybrid look became the default; older saved settings would keep the classic full walls
-const KEY = "scout.board3d.v2";
-const DEFAULTS: Board3DSettings = { callouts: true, agentLabels: false, vision: true, abilities: true, grid: false, walls: "cutaway", wallOpacity: 1, quality: "high", look: "hybrid", roofs: "ghost", xray: true, level: "all", doors: "closed", rotation: 0 };
+const KEY = "scout.board3d.v3";
+const DEFAULTS: Board3DSettings = { callouts: true, agentLabels: false, vision: true, abilities: true, grid: false, walls: "cutaway", wallOpacity: 1, quality: "high", look: "hybrid", roofs: "hidden", xray: false, level: "all", doors: "closed", rotation: 0 };
 
 export function loadSettings(): Board3DSettings {
   try {

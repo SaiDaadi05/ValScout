@@ -41,7 +41,8 @@ export function stairT(s: StairSpec, x: number, z: number) {
 export function detailHeight(d: MapDetail | undefined, x: number, z: number): number | null {
   if (!d) return null;
   for (const s of d.stairs ?? []) if (inRect(s.rect, x, z)) {
-    // stepped, not a ramp: each tread is level
+    if (s.ramp) return s.y0 + (s.y1 - s.y0) * Math.max(0, Math.min(1, stairT(s, x, z)));
+    // stepped: each tread is level
     const n = Math.max(2, Math.round(Math.abs(s.y1 - s.y0) / 0.18));
     const k = Math.min(n - 1, Math.floor(Math.max(0, Math.min(0.9999, stairT(s, x, z))) * n));
     return s.y0 + ((s.y1 - s.y0) * (k + 1)) / n;
@@ -342,15 +343,14 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
 }
 
 /**
- * Wall height above the floor for every cell (used where the cell is wall): the map default, or near measured
- * points (detail.wallTops) their inverse-distance-weighted height.
+ * Wall height above the floor for every cell (used where the cell is wall): the map default, or within `r` of
+ * measured points (detail.wallTops) the height of the nearest one, so each stretch of wall gets one flat top.
  */
 export function wallHeights(config: MapConfig3D, n: number, cell: number): Float32Array {
   const out = new Float32Array(n * n).fill(config.wallHeight.m);
   const pts = config.detail?.wallTops;
   if (!pts?.length) return out;
-  const acc = new Float64Array(n * n);
-  const wsum = new Float64Array(n * n);
+  const best = new Float32Array(n * n).fill(Infinity);
   for (const p of pts) {
     const r = p.r ?? 8;
     const R = Math.ceil(r / cell);
@@ -360,12 +360,10 @@ export function wallHeights(config: MapConfig3D, n: number, cell: number): Float
       for (let x = Math.max(0, cx - R); x <= Math.min(n - 1, cx + R); x++) {
         const i = y * n + x;
         const d = Math.hypot((x + 0.5) * cell - p.at[0], (y + 0.5) * cell - p.at[1]);
-        if (d > r) continue;
-        const w = 1 / Math.max(0.5, d) ** 2;
-        acc[i] += w * p.h;
-        wsum[i] += w;
+        if (d > r || d >= best[i]) continue;
+        best[i] = d;
+        out[i] = p.h;
       }
   }
-  for (let i = 0; i < n * n; i++) if (wsum[i] > 0) out[i] = acc[i] / wsum[i];
   return out;
 }
