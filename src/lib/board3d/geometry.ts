@@ -14,7 +14,7 @@
  *   - doors, windows and openings in walls above head height.
  */
 import { COVER, FLOOR, LEDGE, VOID, WALL, type Block, type MapConfig3D, type MapModel, type MechState } from "./types.ts";
-import { DEFAULT_MECH, detailHeight, hasFloorDetail, stampDetail } from "./detail.ts";
+import { DEFAULT_MECH, detailHeight, hasFloorDetail, stampDetail, wallHeights } from "./detail.ts";
 
 export interface RasterImage {
   /** RGBA, row-major */
@@ -295,11 +295,11 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
 
   // 6. tops
   const top = new Float32Array(N);
-  const wallH = config.wallHeight.m;
+  const wallH = wallHeights(config, n, cell);
   for (let i = 0; i < N; i++) {
     const k = kind[i];
     if (k === VOID) top[i] = Infinity;
-    else if (k === WALL) top[i] = Math.round((floor[i] + wallH) * 2) / 2;
+    else if (k === WALL) top[i] = Math.round((floor[i] + wallH[i]) * 2) / 2;
     else if (k === COVER) top[i] = floor[i] + config.coverHeight.m;
     else if (k === LEDGE) top[i] = floor[i] + config.ledgeHeight.m;
     else top[i] = floor[i];
@@ -314,8 +314,10 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
       const cells = [s0];
       seen[s0] = 1;
       let hi = -Infinity;
+      let wh = 0;
       for (let k = 0; k < cells.length; k++) {
         hi = Math.max(hi, floor[cells[k]]);
+        wh = Math.max(wh, wallH[cells[k]]);
         neighbours4(cells[k], n, (j) => {
           if (!seen[j] && kind[j] === WALL && raw[j] === 0) {
             seen[j] = 1;
@@ -323,7 +325,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
           }
         });
       }
-      const t = Math.round((hi + wallH) * 2) / 2;
+      const t = Math.round((hi + wh) * 2) / 2;
       for (const c of cells) top[c] = t;
     }
     const R = WALL_NEAR + 1;

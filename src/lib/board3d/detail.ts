@@ -3,7 +3,7 @@
  * real crate footprints and map mechanics. Pure functions shared by the collision grid
  * (geometry.ts) and the renderer, so what you see is what sight lines and snapping use.
  */
-import { COVER, FLOOR, LEDGE, VOID, WALL, type DoorSpec, type MapDetail, type MechState, type PanelSpec, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
+import { COVER, FLOOR, LEDGE, VOID, WALL, type DoorSpec, type MapConfig3D, type MapDetail, type MechState, type PanelSpec, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
 
 export const DEFAULT_MECH: MechState = { doors: "closed", rotation: 0 };
 
@@ -339,4 +339,33 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
     });
   }
   return { above, own, doors, panels };
+}
+
+/**
+ * Wall height above the floor for every cell (used where the cell is wall): the map default, or near measured
+ * points (detail.wallTops) their inverse-distance-weighted height.
+ */
+export function wallHeights(config: MapConfig3D, n: number, cell: number): Float32Array {
+  const out = new Float32Array(n * n).fill(config.wallHeight.m);
+  const pts = config.detail?.wallTops;
+  if (!pts?.length) return out;
+  const acc = new Float64Array(n * n);
+  const wsum = new Float64Array(n * n);
+  for (const p of pts) {
+    const r = p.r ?? 8;
+    const R = Math.ceil(r / cell);
+    const cx = Math.floor(p.at[0] / cell);
+    const cy = Math.floor(p.at[1] / cell);
+    for (let y = Math.max(0, cy - R); y <= Math.min(n - 1, cy + R); y++)
+      for (let x = Math.max(0, cx - R); x <= Math.min(n - 1, cx + R); x++) {
+        const i = y * n + x;
+        const d = Math.hypot((x + 0.5) * cell - p.at[0], (y + 0.5) * cell - p.at[1]);
+        if (d > r) continue;
+        const w = 1 / Math.max(0.5, d) ** 2;
+        acc[i] += w * p.h;
+        wsum[i] += w;
+      }
+  }
+  for (let i = 0; i < n * n; i++) if (wsum[i] > 0) out[i] = acc[i] / wsum[i];
+  return out;
 }

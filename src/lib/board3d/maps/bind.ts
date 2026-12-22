@@ -2,7 +2,9 @@
  * Bind: reconstruction data for the 3D board. Positions are scene meters on the processed
  * minimap (x right, z down, origin top-left), the same frame as the 2D board. conf: high = traced on the
  * minimap or placed from the wiki map markers; medium = read off reference screenshots; low = estimated.
- * Heights are never measured in game.
+ * Floor heights are not measured in game. Wall heights (wallTops) are measured from gameplay video: the skyline
+ * above each wall, seen from camera spots read off the in-game minimap (conf medium = 5+ frames agree, low = 3-4).
+ * No roofs: the top stays open so the board can be read from above.
  */
 import type { MapRecon } from "../types.ts";
 
@@ -16,7 +18,7 @@ export const recon: MapRecon = {
     "A Tower": {
       "y": 1.0,
       "conf": "medium",
-      "note": "~5 steps (ValoGuessr Heaven ledge); triangle stair fan traced on the grid at x 117.5-128, z 40.8-44.7"
+      "note": "corridor from defender spawn; the tower itself is the 3 m zone in detail"
     },
     "A Lamps": {
       "y": 0.8,
@@ -264,21 +266,23 @@ export const recon: MapRecon = {
         "y": 1.0,
         "conf": "medium",
         "note": "Review: building traced on the grid; floor at the window sill (wiki B Window). The way down to B Short at z 73-77 is not shown."
+      },
+      {
+        "name": "A Tower",
+        "rect": [112.0, 33.0, 131.0, 44.7],
+        "y": 3.0,
+        "conf": "medium",
+        "note": "Video 1 69 s, video 2 55-72 s: a raised floor with a wall-high drop to A Site, no stairs from the site (sai, Dec 22). Height estimated from the video."
       }
     ],
     "stairs": [
       {
-        "rect": [
-          117.5,
-          40.8,
-          128.0,
-          44.7
-        ],
-        "up": "n",
-        "y0": 0.0,
-        "y1": 1.0,
-        "conf": "medium",
-        "note": "Review: triangular fan of steps from the tower to the site on the grid (narrow end x 121.6-123.7 at z 40.8); ~5 steps"
+        "rect": [107.0, 33.0, 112.0, 38.6],
+        "up": "e",
+        "y0": 1.0,
+        "y1": 3.0,
+        "conf": "low",
+        "note": "Tower is reached from the defender-spawn corridor (video 2, 44-57 s); where the corridor climbs is estimated"
       }
     ],
     "walls": [
@@ -296,15 +300,14 @@ export const recon: MapRecon = {
         "h": 4.2,
         "openings": [
           {
-            "s0": 2.0,
-            "s1": 6.0,
-            "top": 3.6,
-            "sill": 1.0,
-            "arch": true
+            "s0": 2.5,
+            "s1": 5.5,
+            "top": 3.2,
+            "sill": 1.0
           }
         ],
         "conf": "medium",
-        "note": "Review: thick window line on the grid at x 43.6-47.6, z 62.6; arched window with a ~1 m sill in wiki B Window"
+        "note": "Review: thick window line on the grid at x 43.6-47.6, z 62.6; square-topped window with a ~1 m sill (video 3, 26-41 s and 138-140 s)"
       }
     ],
     "boxes": [
@@ -401,46 +404,86 @@ export const recon: MapRecon = {
         "note": "Review: rect on the grid at x 47.5-49.8, z 67.8-70.5; stepped box in wiki B Window (stands on the 1.0 Hookah floor)"
       }
     ],
-    "roofs": [
-      {
-        "name": "Hookah roof",
-        "rect": [
-          41.6,
-          62.6,
-          49.8,
-          83.7
-        ],
-        "y": 4.2,
-        "kind": "slab",
-        "conf": "medium",
-        "note": "Review: coffered ceiling (wiki B Window, ValoGuessr Hookah)"
-      },
-      {
-        "name": "Bath roof",
-        "rect": [
-          117.3,
-          69.4,
-          140.9,
-          74.6
-        ],
-        "y": 3.6,
-        "kind": "slab",
-        "conf": "low",
-        "note": "Review: interior room (wiki Bath)"
-      },
-      {
-        "name": "Lamps roof",
-        "rect": [
-          88.0,
-          52.0,
-          103.7,
-          59.0
-        ],
-        "y": 3.6,
-        "kind": "slab",
-        "conf": "low",
-        "note": "Review: interior shop (wiki Lamps)"
-      }
+    "remove": [
+      [119.2, 69.0, 120.7, 70.4],
+      [101.1, 58.4, 101.9, 59.2]
+    ],
+    "boxHeights": [
+      { "at": [112.5, 67.4], "h": 2.6, "conf": "low" }
+    ],
+    "wallTops": [
+      { "at": [64.4, 38.7], "h": 8.5, "r": 5, "conf": "low" },
+      { "at": [68.3, 38.7], "h": 9.0, "r": 5, "conf": "low" },
+      { "at": [103.5, 43.9], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [111.3, 43.9], "h": 10.0, "r": 5, "conf": "low" },
+      { "at": [31.5, 44.8], "h": 10.0, "r": 5, "conf": "low" },
+      { "at": [91.6, 44.8], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [99.6, 44.8], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [31.5, 48.7], "h": 10.0, "r": 5, "conf": "medium" },
+      { "at": [91.6, 48.8], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [99.3, 50.3], "h": 10.0, "r": 5, "conf": "low" },
+      { "at": [16.3, 52.6], "h": 6.5, "r": 5, "conf": "medium" },
+      { "at": [52.9, 53.3], "h": 11.0, "r": 5, "conf": "medium" },
+      { "at": [98.6, 55.1], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [50.2, 56.6], "h": 10.0, "r": 5, "conf": "medium" },
+      { "at": [102.9, 56.6], "h": 11.0, "r": 5, "conf": "low" },
+      { "at": [21.4, 58.8], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [95.7, 59.3], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [25.0, 60.0], "h": 9.0, "r": 5, "conf": "low" },
+      { "at": [49.9, 60.7], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [130.3, 61.4], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [25.4, 64.4], "h": 11.0, "r": 5, "conf": "low" },
+      { "at": [40.5, 64.4], "h": 7.5, "r": 5, "conf": "low" },
+      { "at": [88.3, 64.5], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [130.2, 64.7], "h": 8.5, "r": 5, "conf": "low" },
+      { "at": [94.2, 67.9], "h": 11.5, "r": 5, "conf": "low" },
+      { "at": [29.1, 68.1], "h": 10.5, "r": 5, "conf": "low" },
+      { "at": [113.1, 68.3], "h": 10.5, "r": 5, "conf": "low" },
+      { "at": [25.5, 68.7], "h": 11.5, "r": 5, "conf": "medium" },
+      { "at": [130.9, 68.9], "h": 9.0, "r": 5, "conf": "medium" },
+      { "at": [60.3, 70.6], "h": 4.5, "r": 5, "conf": "low" },
+      { "at": [56.2, 71.7], "h": 5.5, "r": 5, "conf": "low" },
+      { "at": [115.2, 72.2], "h": 10.5, "r": 5, "conf": "medium" },
+      { "at": [94.2, 72.6], "h": 11.5, "r": 5, "conf": "medium" },
+      { "at": [111.3, 73.5], "h": 11.5, "r": 5, "conf": "low" },
+      { "at": [123.0, 76.4], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [28.9, 76.8], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [139.0, 79.5], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [90.3, 80.0], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [20.7, 80.2], "h": 9.0, "r": 5, "conf": "low" },
+      { "at": [21.0, 83.9], "h": 9.5, "r": 5, "conf": "low" },
+      { "at": [65.5, 83.9], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [91.7, 84.0], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [138.9, 84.9], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [111.3, 86.1], "h": 8.0, "r": 5, "conf": "low" },
+      { "at": [106.9, 87.1], "h": 6.5, "r": 5, "conf": "low" },
+      { "at": [115.7, 87.7], "h": 8.5, "r": 5, "conf": "low" },
+      { "at": [65.5, 87.8], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [140.7, 87.8], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [65.5, 91.7], "h": 12.0, "r": 5, "conf": "medium" },
+      { "at": [115.7, 91.7], "h": 9.5, "r": 5, "conf": "low" },
+      { "at": [140.3, 91.9], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [141.5, 92.5], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [128.0, 93.8], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [140.2, 95.7], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [65.1, 96.0], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [140.2, 98.6], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [123.0, 99.0], "h": 10.0, "r": 5, "conf": "low" },
+      { "at": [115.4, 99.1], "h": 9.5, "r": 5, "conf": "low" },
+      { "at": [44.9, 103.4], "h": 10.0, "r": 5, "conf": "low" },
+      { "at": [25.2, 111.5], "h": 3.5, "r": 5, "conf": "low" },
+      { "at": [29.0, 115.4], "h": 4.5, "r": 5, "conf": "low" },
+      { "at": [48.9, 116.4], "h": 11.0, "r": 5, "conf": "low" },
+      { "at": [52.6, 116.4], "h": 6.5, "r": 5, "conf": "low" },
+      { "at": [67.2, 116.4], "h": 5.5, "r": 5, "conf": "low" },
+      { "at": [33.0, 116.6], "h": 6.5, "r": 5, "conf": "medium" },
+      { "at": [37.0, 116.6], "h": 6.5, "r": 5, "conf": "medium" },
+      { "at": [88.7, 121.4], "h": 11.5, "r": 5, "conf": "low" },
+      { "at": [92.0, 122.0], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [76.6, 123.5], "h": 6.0, "r": 5, "conf": "low" },
+      { "at": [79.7, 124.0], "h": 9.0, "r": 5, "conf": "low" },
+      { "at": [82.7, 124.7], "h": 12.0, "r": 5, "conf": "low" },
+      { "at": [99.6, 127.8], "h": 12.0, "r": 5, "conf": "low" }
     ]
   }
 };
