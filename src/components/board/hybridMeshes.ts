@@ -114,7 +114,7 @@ export class TriBuilder {
     }
   }
   prism(p: Prism, side: THREE.Color, top: THREE.Color, opts: { cut?: number | null; bottom?: boolean; level?: number } = {}) {
-    const y1 = opts.cut != null ? Math.min(p.y1, p.y0 + opts.cut) : p.y1;
+    const y1 = opts.cut != null ? Math.min(p.y1, (p.cb ?? p.y0) + opts.cut) : p.y1;
     const level = opts.level ?? p.y0;
     this.sidesOf(p.poly, p.y0, y1, side, level);
     this.cap(p.poly, y1, top, level);

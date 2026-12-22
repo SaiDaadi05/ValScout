@@ -105,7 +105,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
   const core = useMemo(() => {
     const b = new TriBuilder();
     for (const p of vec.core) {
-      const y = cut !== null ? Math.min(p.y1, p.y0 + cut) : p.y1;
+      const y = cut !== null ? Math.min(p.y1, (p.cb ?? p.y0) + cut) : p.y1;
       b.cap(p.poly, y - 0.01, col(HYBRID.massTop), p.y0);
     }
     return b.build();
@@ -124,8 +124,24 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
   const cover = useMemo(() => {
     const b = new TriBuilder();
     for (const p of vec.cover) b.prism(p, col(HYBRID.box), col(HYBRID.boxTop), { bottom: p.y0 > 0.2 });
+    // shaped pieces (a truck with a tall back and a low hood): their side profile extruded across their depth
+    for (const bx of detail?.boxes ?? []) {
+      if (!bx.profile) continue;
+      const pr = bx.profile;
+      const shape = new THREE.Shape();
+      shape.moveTo(-bx.w / 2, 0);
+      shape.lineTo(bx.w / 2, 0);
+      for (let k = pr.length - 1; k >= 0; k--) shape.lineTo((pr[k][0] - 0.5) * bx.w, pr[k][1]);
+      const g = new THREE.ExtrudeGeometry(shape, { depth: bx.d, bevelEnabled: false });
+      const y = floorAt(model, bx.c[0], bx.c[1]) + (bx.y0 ?? 0);
+      g.translate(0, 0, -bx.d / 2);
+      g.rotateY((-(bx.rot ?? 0) * Math.PI) / 180);
+      g.translate(bx.c[0], y, bx.c[1]);
+      b.addGeometry(g, col(HYBRID.box), y);
+      g.dispose();
+    }
     return b.build();
-  }, [vec]);
+  }, [vec, detail, model]);
   const ledge = useMemo(() => {
     const b = new TriBuilder();
     for (const p of vec.ledge) b.prism(p, col(HYBRID.ledge), col(HYBRID.boxTop));

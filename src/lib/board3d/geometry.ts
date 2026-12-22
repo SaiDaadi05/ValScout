@@ -14,7 +14,7 @@
  *   - doors, windows and openings in walls above head height.
  */
 import { COVER, FLOOR, LEDGE, VOID, WALL, type Block, type MapConfig3D, type MapModel, type MechState } from "./types.ts";
-import { DEFAULT_MECH, detailHeight, hasFloorDetail, stampDetail, wallHeights } from "./detail.ts";
+import { DEFAULT_MECH, boxCells, detailHeight, hasFloorDetail, stampDetail, wallHeights } from "./detail.ts";
 
 export interface RasterImage {
   /** RGBA, row-major */
@@ -109,6 +109,27 @@ export interface Callout {
 
 /** areas at least this far above or below the base floor are not blended into ramps (metres) */
 export const HARD_RISE = 2;
+
+/** Largest value of the cells passing `keep` within a (2r+1)-cell square around each cell (-Infinity where none). */
+function maxFilter(v: Float32Array, n: number, r: number, keep: (i: number) => boolean): Float32Array {
+  const a = new Float32Array(n * n).fill(-Infinity);
+  for (let i = 0; i < n * n; i++) if (keep(i)) a[i] = v[i];
+  const b = new Float32Array(n * n).fill(-Infinity);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      let m = -Infinity;
+      for (let d = Math.max(0, x - r); d <= Math.min(n - 1, x + r); d++) m = Math.max(m, a[y * n + d]);
+      b[y * n + x] = m;
+    }
+  const out = new Float32Array(n * n).fill(-Infinity);
+  for (let x = 0; x < n; x++)
+    for (let y = 0; y < n; y++) {
+      let m = -Infinity;
+      for (let d = Math.max(0, y - r); d <= Math.min(n - 1, y + r); d++) m = Math.max(m, b[d * n + x]);
+      out[y * n + x] = m;
+    }
+  return out;
+}
 
 export function buildModel(img: RasterImage, side: number, config: MapConfig3D, callouts: Callout[] = [], mech: MechState = DEFAULT_MECH): MapModel {
   const n = Math.min(MAX_N, Math.max(32, Math.round(side / CELL_M)));
@@ -296,10 +317,13 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   // 6. tops
   const top = new Float32Array(N);
   const wallH = wallHeights(config, n, cell);
+  // a wall beside a ramp or stairs stands on the highest floor within ~6 m, so its top runs level instead of
+  // stepping down with the slope
+  const wallBase = maxFilter(floor, n, Math.round(6 / cell), (i) => walk(i));
   for (let i = 0; i < N; i++) {
     const k = kind[i];
     if (k === VOID) top[i] = Infinity;
-    else if (k === WALL) top[i] = Math.round((floor[i] + wallH[i]) * 2) / 2;
+    else if (k === WALL) top[i] = Math.round((Math.max(floor[i], wallBase[i]) + wallH[i]) * 2) / 2;
     else if (k === COVER) top[i] = floor[i] + config.coverHeight.m;
     else if (k === LEDGE) top[i] = floor[i] + config.ledgeHeight.m;
     else top[i] = floor[i];
@@ -372,6 +396,39 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   // authored solids keep their own height above the floor they stand on
   if (stamped) for (let i = 0; i < N; i++) if (!Number.isNaN(stamped.above[i])) top[i] = floor[i] + stamped.above[i];
 
+  // each box stands level: one base (its lowest floor) and, unless it is a shaped (profiled) piece, one flat top,
+  // so boxes on a slope are not drawn as a stack of thin steps
+  {
+    const shaped = new Uint8Array(N);
+    for (const b of config.detail?.boxes ?? []) if (b.profile) boxCells(n, cell, b.c, b.w, b.d, b.rot ?? 0, (i) => (shaped[i] = 1));
+    const seen = new Uint8Array(N);
+    for (let s0 = 0; s0 < N; s0++) {
+      if (seen[s0] || kind[s0] !== COVER) continue;
+      const comp = [s0];
+      seen[s0] = 1;
+      let base = Infinity;
+      let rel = 0;
+      let shapedComp = false;
+      for (let k = 0; k < comp.length; k++) {
+        const c = comp[k];
+        base = Math.min(base, floor[c]);
+        rel = Math.max(rel, top[c] - floor[c]);
+        if (shaped[c]) shapedComp = true;
+        neighbours4(c, n, (j) => {
+          if (!seen[j] && kind[j] === COVER) {
+            seen[j] = 1;
+            comp.push(j);
+          }
+        });
+      }
+      for (const c of comp) {
+        const r = shapedComp ? top[c] - floor[c] : rel;
+        floor[c] = base;
+        top[c] = base + r;
+      }
+    }
+  }
+
   // 7. smooth walkable surface at grid corners
   const corner = new Float32Array((n + 1) * (n + 1));
   for (let cy = 0; cy <= n; cy++)
@@ -412,7 +469,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   }
 
   const blocks = mergeBlocks(kind, floor, top, n, cell);
-  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, fine: rasterPixels(img), doors: stamped?.doors, panels: stamped?.panels };
+  return { key: config.key, n, cell, side, kind, floor, top, corner, wallBase, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, fine: rasterPixels(img), doors: stamped?.doors, panels: stamped?.panels };
 }
 
 /** Separable box blur of `h` over cells passing `ok`, ignoring the rest (in place). */

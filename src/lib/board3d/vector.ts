@@ -9,6 +9,9 @@
 import { COVER, FLOOR, LEDGE, VOID, WALL, type MapModel, type XZ } from "./types.ts";
 import { wallHeights } from "./detail.ts";
 
+/** a cell with its height band, and for walls the level a section cut is measured from */
+type CellH = [number, number, number, number?];
+
 export interface Poly {
   outer: XZ[];
   holes: XZ[][];
@@ -170,6 +173,8 @@ export interface Prism {
   poly: Poly;
   y0: number;
   y1: number;
+  /** level a section cut is measured from, when not y0 (walls beside a ramp keep one level cut) */
+  cb?: number;
 }
 
 export interface VectorMap {
@@ -197,13 +202,13 @@ const FLOOR_STEP = 0.1;
 const q = (v: number) => Math.round(v / Q) * Q;
 
 /** Groups cells by a (y0, y1) key and traces one set of polygons per group (each on its own bounding window). */
-function grouped(n: number, cell: number, cells: Iterable<[number, number, number]>, eps: number, minArea: number, step = Q): Prism[] {
-  const groups = new Map<string, { y0: number; y1: number; idx: number[]; x0: number; z0: number; x1: number; z1: number }>();
+function grouped(n: number, cell: number, cells: Iterable<CellH>, eps: number, minArea: number, step = Q): Prism[] {
+  const groups = new Map<string, { y0: number; y1: number; cb?: number; idx: number[]; x0: number; z0: number; x1: number; z1: number }>();
   const r = (v: number) => Math.round(v / step) * step;
-  for (const [i, y0, y1] of cells) {
-    const k = `${r(y0)}|${r(y1)}`;
+  for (const [i, y0, y1, cb] of cells) {
+    const k = `${r(y0)}|${r(y1)}|${cb === undefined ? "" : r(cb)}`;
     let g = groups.get(k);
-    if (!g) groups.set(k, (g = { y0: r(y0), y1: r(y1), idx: [], x0: n, z0: n, x1: -1, z1: -1 }));
+    if (!g) groups.set(k, (g = { y0: r(y0), y1: r(y1), cb: cb === undefined ? undefined : r(cb), idx: [], x0: n, z0: n, x1: -1, z1: -1 }));
     g.idx.push(i);
     const x = i % n;
     const z = (i / n) | 0;
@@ -222,7 +227,7 @@ function grouped(n: number, cell: number, cells: Iterable<[number, number, numbe
     for (const i of g.idx) mask[(((i / n) | 0) - oz) * wn + ((i % n) - ox)] = 1;
     for (const poly of polygons(mask, wn, cell, eps, minArea)) {
       const sh = (l: XZ[]) => l.map(([x, z]) => [x + ox * cell, z + oz * cell] as XZ);
-      out.push({ poly: { outer: sh(poly.outer), holes: poly.holes.map(sh) }, y0: g.y0, y1: g.y1 });
+      out.push({ poly: { outer: sh(poly.outer), holes: poly.holes.map(sh) }, y0: g.y0, y1: g.y1, ...(g.cb !== undefined && g.cb !== g.y0 ? { cb: g.cb } : {}) });
     }
   }
   return out;
@@ -272,17 +277,17 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   base = q(base);
   const slabMask = dilate(walk, n, 2);
   const band = dilate(walk, n, Math.max(1, Math.round(1 / m.cell)));
-  const floorCells: [number, number, number][] = [];
-  const wall: [number, number, number][] = [];
-  const core: [number, number, number][] = [];
+  const floorCells: CellH[] = [];
+  const wall: CellH[] = [];
+  const core: CellH[] = [];
   // solid = everything that is drawn as wall; its core is what lies more than ~0.75 m inside
   const solid = new Uint8Array(N);
   for (let i = 0; i < N; i++) solid[i] = (m.kind[i] === WALL && !m.authored?.[i]) || (m.kind[i] === VOID && band[i]) ? 1 : 0;
   const notSolid = new Uint8Array(N);
   for (let i = 0; i < N; i++) notSolid[i] = solid[i] ? 0 : 1;
   const rim = dilate(notSolid, n, Math.max(1, Math.round(0.75 / m.cell)));
-  const cover: [number, number, number][] = [];
-  const ledge: [number, number, number][] = [];
+  const cover: CellH[] = [];
+  const ledge: CellH[] = [];
   const slope = slopeCells(m);
   // cliff-edged maps: the band outside the outline is a parapet, not a wall
   const rimH = m.config.detail?.rim?.h;
@@ -293,7 +298,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     if (walk[i] && !slope[i] && Math.round(f / FLOOR_STEP) * FLOOR_STEP > base + FLOOR_STEP / 2) floorCells.push([i, base, f]);
     if (k === WALL && m.authored?.[i]) continue;
     const into = rim[i] ? wall : core;
-    if (k === WALL) into.push([i, f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight]);
+    if (k === WALL) into.push([i, f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight, m.wallBase ? Math.max(f, m.wallBase[i]) : f]);
     else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallH?.[i] ?? wallHeight)]);
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);
@@ -339,7 +344,7 @@ const FINE_EPS = 0.09;
  * cell next to it). Drawn lines become wall faces with lit tops, the transparent inside of a building
  * becomes its hatched mass, as on the minimap.
  */
-function fineLayers(m: MapModel, wall: [number, number, number][], core: [number, number, number][], cover: [number, number, number][], ledge: [number, number, number][]) {
+function fineLayers(m: MapModel, wall: CellH[], core: CellH[], cover: CellH[], ledge: CellH[]) {
   const n = m.n;
   const { w, cls } = m.fine!;
   const px = m.side / w;
@@ -347,10 +352,12 @@ function fineLayers(m: MapModel, wall: [number, number, number][], core: [number
   const y0 = new Float32Array(n * n);
   const y1 = new Float32Array(n * n);
   const layer = new Uint8Array(n * n);
-  const put = (list: [number, number, number][], L: number) => {
-    for (const [i, a, b] of list) {
+  const cb = new Float32Array(n * n);
+  const put = (list: CellH[], L: number) => {
+    for (const [i, a, b, c] of list) {
       y0[i] = a;
       y1[i] = b;
+      cb[i] = c ?? a;
       layer[i] = L;
     }
   };
@@ -358,16 +365,16 @@ function fineLayers(m: MapModel, wall: [number, number, number][], core: [number
   put(core, 1);
   put(cover, 2);
   put(ledge, 3);
-  const fw: [number, number, number][] = [];
-  const fc: [number, number, number][] = [];
-  const fb: [number, number, number][] = [];
-  const fl: [number, number, number][] = [];
+  const fw: CellH[] = [];
+  const fc: CellH[] = [];
+  const fb: CellH[] = [];
+  const fl: CellH[] = [];
   const foot = new Uint8Array(w * w);
   // boxes: their outline pixels, then the floor-coloured fill those outlines enclose
   const boxLine = new Uint8Array(w * w);
   const boxSrc = new Int32Array(w * w).fill(-1);
-  // pixels within 0.3 m of an authored crate belong to that crate (its traced outline is not drawn twice)
-  const boxes = (m.config.detail?.boxes ?? []).map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 0.3, co: Math.cos(((b.rot ?? 0) * Math.PI) / 180), si: Math.sin(((b.rot ?? 0) * Math.PI) / 180) }));
+  // pixels within 0.6 m of an authored crate belong to that crate (its traced outline is not drawn twice)
+  const boxes = (m.config.detail?.boxes ?? []).map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 0.6, co: Math.cos(((b.rot ?? 0) * Math.PI) / 180), si: Math.sin(((b.rot ?? 0) * Math.PI) / 180) }));
   const nearAuthored = (p: number) => {
     if (!boxes.length) return false;
     const x = ((p % w) + 0.5) * px;
@@ -376,7 +383,7 @@ function fineLayers(m: MapModel, wall: [number, number, number][], core: [number
       const dx = x - b.c[0];
       const dz = z - b.c[1];
       if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
-      if (Math.abs(dx * co + dz * si) <= b.w / 2 + 0.3 && Math.abs(-dx * si + dz * co) <= b.d / 2 + 0.3) return true;
+      if (Math.abs(dx * co + dz * si) <= b.w / 2 + 0.6 && Math.abs(-dx * si + dz * co) <= b.d / 2 + 0.6) return true;
     }
     return false;
   };
@@ -416,7 +423,7 @@ function fineLayers(m: MapModel, wall: [number, number, number][], core: [number
       const L = layer[src];
       if (L === 1) {
         foot[p] = 1;
-        (k === 2 ? fw : fc).push([p, y0[src], y1[src]]);
+        (k === 2 ? fw : fc).push([p, y0[src], y1[src], cb[src]]);
         // a wall line right next to a box cell is part of that box's outline (small walled pockets are boxes)
         if (k === 2 && nearBox[c]) boxLine[p] = 2;
       } else if (L === 2) {
@@ -479,7 +486,8 @@ function fineLayers(m: MapModel, wall: [number, number, number][], core: [number
     }
   }
   // authored crates are drawn from their own exact (rotated) footprint, stacked ones on top of the one below
-  const exact: Prism[] = (m.config.detail?.boxes ?? []).map((b) => {
+  // shaped (profiled) pieces are drawn by the renderer from their profile
+  const exact: Prism[] = (m.config.detail?.boxes ?? []).filter((b) => !b.profile).map((b) => {
     const r = ((b.rot ?? 0) * Math.PI) / 180;
     const co = Math.cos(r);
     const si = Math.sin(r);

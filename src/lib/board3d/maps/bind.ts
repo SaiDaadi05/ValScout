@@ -269,10 +269,10 @@ export const recon: MapRecon = {
       },
       {
         "name": "A Tower",
-        "rect": [112.0, 33.0, 131.0, 44.7],
+        "rect": [112.0, 33.0, 131.0, 41.0],
         "y": 2.5,
         "conf": "medium",
-        "note": "Video 1 69 s, video 2 55-72 s: a raised floor with a wall-high drop to A Site, no stairs from the site (sai, Dec 22). Height estimated from the video (about 2.5 m)."
+        "note": "Video 1 69 s, video 2 55-72 s: the tower is a small walled room on a raised floor, entered by the ramp from the site or the corridor from defender spawn (sai, Dec 22). Height about 2.5 m, estimated."
       },
       {
         "name": "Lobby-Short corridor",
@@ -291,13 +291,13 @@ export const recon: MapRecon = {
     ],
     "stairs": [
       {
-        "rect": [120.0, 38.6, 127.5, 45.6],
+        "rect": [117.5, 41.0, 128.0, 45.6],
         "up": "n",
         "y0": 0.0,
         "y1": 2.5,
         "ramp": true,
         "conf": "medium",
-        "note": "A Tower ramp: a flat ramp from the site up into the tower, no steps (video 2, 62-68 s; sai, Dec 22)"
+        "note": "A Tower ramp: the funnel from the site rises as one flat ramp to the tower door, no steps (video 2, 62-68 s; sai, Dec 22)"
       },
       {
         "rect": [107.0, 33.0, 112.0, 38.6],
@@ -336,6 +336,31 @@ export const recon: MapRecon = {
     ],
     "walls": [
       {
+        "name": "A Tower south wall",
+        "a": [113.5, 41.0],
+        "b": [131.0, 41.0],
+        "t": 0.4,
+        "h": 3.2,
+        "openings": [
+          { "s0": 8.0, "s1": 10.4, "top": 2.6 },
+          { "s0": 12.2, "s1": 16.0, "top": 2.4, "sill": 1.0 }
+        ],
+        "conf": "medium",
+        "note": "tower room front: door at the top of the ramp (x 121.5-123.9) and a window over the site (video 2, 66-71 s)"
+      },
+      {
+        "name": "A Tower west wall",
+        "a": [113.5, 33.0],
+        "b": [113.5, 41.0],
+        "t": 0.4,
+        "h": 3.2,
+        "openings": [
+          { "s0": 0.6, "s1": 3.8, "top": 2.6 }
+        ],
+        "conf": "low",
+        "note": "tower room side toward the defender-spawn corridor, door where video 2 walks in (50-55 s)"
+      },
+      {
         "name": "Hookah window wall",
         "a": [
           41.6,
@@ -369,9 +394,10 @@ export const recon: MapRecon = {
         "w": 8.4,
         "d": 2.7,
         "h": 2.6,
+        "profile": [[0, 1.3], [0.25, 1.3], [0.5, 2.6], [1, 2.6]],
         "kind": "machine",
         "conf": "medium",
-        "note": "Review: long rect on the grid at x 103.8-112.2, z 56.3-59; truck in wiki A Site and ValoGuessr Heaven"
+        "note": "small truck: tall flat cargo back (east half), slopes down over a quarter, low flat hood (west end) (video 2 73-74 s; sai, Dec 22)"
       },
       {
         "name": "A L-crate arm",
@@ -381,7 +407,7 @@ export const recon: MapRecon = {
         ],
         "w": 4.3,
         "d": 2.2,
-        "h": 1.2,
+        "h": 2.4,
         "kind": "crate",
         "conf": "low",
         "note": "Review: top bar of the L outline (x 116.5-120.8, z 54.5-56.7)"
@@ -397,7 +423,7 @@ export const recon: MapRecon = {
         "h": 2.4,
         "kind": "crate",
         "conf": "low",
-        "note": "Review: stem of the L outline (x 116.5-118.7, z 56.7-60.7). wiki A Site has a 2-high column, but which leg is 2-high is not certain."
+        "note": "Review: stem of the L outline (x 116.5-118.7, z 56.7-60.7). Both legs of the L are the same height (sai, Dec 22)."
       },
       {
         "name": "B container",
