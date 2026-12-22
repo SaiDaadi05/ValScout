@@ -36,6 +36,8 @@ export interface Board3DProps {
   armed: Armed | null;
   tool: BoardTool;
   penColor: string;
+  /** how far the 2D map is turned (degrees clockwise): the camera shots start from the same side */
+  mapTurn: number;
   colorOf: (t: Team) => string;
   agentIcon: (agent: string) => string | null;
   abilityIcon: (ability: string | undefined) => string | null;
@@ -95,7 +97,7 @@ class GLBoundary extends Component<{ onError: (m: string) => void; children: Rea
  * in world coordinates, so the 2D view shows the same plan the moment you switch.
  */
 export default function Board3D(props: Board3DProps) {
-  const { map, tf, meta, onUnavailable } = props;
+  const { map, tf, meta, mapTurn, onUnavailable } = props;
   const frame = useMemo(() => sceneFrame(tf), [tf]);
   const callouts = useMemo(() => (meta.callouts ? anchoredCallouts(map, frame.side, meta.callouts) : meta.callouts), [map, frame.side, meta.callouts]);
   const [settings, setSettings] = useState<Board3DSettings>(loadSettings);
@@ -138,18 +140,18 @@ export default function Board3D(props: Board3DProps) {
     (p: CameraPreset): CameraShot | null => {
       const side = frame.side;
       const { mid, sel } = shots;
-      if (p === "top") return { pos: [mid[0], side * 1.12, mid[2] + 0.01], target: mid };
-      if (p === "iso") return orbitShot(mid, side * 1.12, 52, 35);
-      if (p === "perspective" || p === "reset") return orbitShot([mid[0], 0, mid[2] + side * 0.02], side * 1.08, 44, 0);
+      if (p === "top") return orbitShot(mid, side * 1.12, 0.005, mapTurn);
+      if (p === "iso") return orbitShot(mid, side * 1.12, 52, 35 + mapTurn);
+      if (p === "perspective" || p === "reset") return orbitShot(mid, side * 1.08, 44, mapTurn);
       if (p.startsWith("site:")) {
         const s = sites.find((x) => x.name === p.slice(5));
         if (!s || !model) return null;
-        return orbitShot([s.x, floorAt(model, s.x, s.z), s.z], 34, 50, 0);
+        return orbitShot([s.x, floorAt(model, s.x, s.z), s.z], 34, 50, mapTurn);
       }
       if (!sel || !model) return null;
       const s = frame.worldToScene([sel.x, sel.y]);
       const y = floorAt(model, s[0], s[2]) + (sel.lift ?? 0);
-      if (p === "focus") return orbitShot([s[0], y, s[2]], 22, 45, 0);
+      if (p === "focus") return orbitShot([s[0], y, s[2]], 22, 45, mapTurn);
       if (p === "agent") {
         const [dx, dz] = frame.yawToDir(sel.yaw);
         const eye = y + EYE_HEIGHT_M;
@@ -157,7 +159,7 @@ export default function Board3D(props: Board3DProps) {
       }
       return null;
     },
-    [frame, shots, sites, model],
+    [frame, shots, sites, model, mapTurn],
   );
   const go = useCallback(
     (p: CameraPreset) => {
@@ -215,7 +217,7 @@ export default function Board3D(props: Board3DProps) {
             gl={{ antialias: settings.quality === "high", powerPreference: "high-performance", preserveDrawingBuffer: true }}
             camera={{ fov: 50, near: 0.1, far: frame.side * 6 }}
             onContextMenu={(e) => e.preventDefault()}
-            className="!touch-none"
+            className={`!touch-none ${props.tool === "move" && !props.armed ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
             data-testid="board-3d-canvas"
           >
             <Scene {...props} model={model} frame={frame} settings={settings} setRig={setRig} initial={shot("reset")!} sites={sites} setDropPick={setDropPick} onSight={setSightReport} hideId={eyeOf !== null && eyeOf === props.selected ? eyeOf : null} />
@@ -317,6 +319,9 @@ function Scene({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [camera, ray, model],
   );
+
+  /** A left press turns the view unless the board needs it: a tool, something to place, or a token under it. */
+  const canOrbit = useCallback((e: PointerEvent) => live.current.tool === "move" && !live.current.armed && !pickMarker(e), [pickMarker]);
 
   const world = (h: Hit): Vec2 => frame.sceneToWorld({ x: h.x, z: h.z });
 
@@ -486,7 +491,7 @@ function Scene({
     <>
       <color attach="background" args={[hybrid ? HYBRID.bg : model.config.palette.sky]} />
       <fog attach="fog" args={[hybrid ? HYBRID.bg : model.config.palette.sky, model.side * 1.4, model.side * 3.2]} />
-      <CameraRig onReady={setRig} initial={initial} side={model.side} />
+      <CameraRig onReady={setRig} initial={initial} side={model.side} canOrbit={canOrbit} />
       <hemisphereLight args={hybrid ? [HYBRID.hemi[0], HYBRID.hemi[1], HYBRID.hemi[2]] : ["#DCE6F5", "#3A342C", 1.35]} />
       <ambientLight intensity={0.18} />
       <directionalLight

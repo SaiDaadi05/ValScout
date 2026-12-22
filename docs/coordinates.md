@@ -43,7 +43,7 @@ Ability shapes are drawn inside `<g transform={tf.svgMatrix()}>` in world units 
 
 ## Map to screen
 
-Zoom and pan are a CSS transform on the board wrapper (`translate(panX, panY) scale(zoom)`, origin 0 0). `Viewport` {sizePx, zoom, panX, panY, rotationDeg?, dpr?} and `mapToScreen`, `screenToMap`, `metersToScreenPx`, `metersToDevicePx`, `zoomAt` (keeps the point under the cursor fixed) and `clampPan` describe it. Pointer events are converted with the SVG's `getBoundingClientRect`, which already includes the transform, so resize, zoom and DPR need no extra cases. Markers and labels are counter-scaled by 1/zoom; footprints are not, so they keep their size in meters.
+Zoom, pan and turning the map are one CSS transform on the board wrapper (`viewportCss`: pan, then zoom, then a rotation about the map's centre, origin 0 0). Dragging empty map turns it (`dragTurn`, `turnTo`); a map shown whole stays whole at any angle (`fitZoom`). Labels and icons turn back by the same angle (`.map-turned` in globals.css), so they stay upright. Turning is only a view: saved positions and facings do not change. `Viewport` {sizePx, zoom, panX, panY, rotationDeg?, dpr?} and `mapToScreen`, `screenToMap`, `metersToScreenPx`, `metersToDevicePx`, `zoomAt` (keeps the point under the cursor fixed) and `clampPan` describe it. Pointer events are converted with the frame's `getBoundingClientRect` and `screenToMap`, so resize, zoom and DPR need no extra cases. Markers and labels are counter-scaled by 1/zoom; footprints are not, so they keep their size in meters.
 
 ## Checked values
 

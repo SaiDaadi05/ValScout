@@ -77,7 +77,9 @@ A map with no entry still works: it gets the default colours and flat floors.
 ## Controls
 
 Left click selects, places and draws. Drag a token to move it, drag the white ball in front of a
-selected one to turn it. Right drag orbits, middle drag or Shift + drag pans, the wheel zooms.
+selected one to turn it. Press anywhere empty and drag to turn and tilt the view (a right drag
+does the same with any tool), middle drag or Shift + drag pans, the wheel zooms. The view opens from the
+side the 2D map is turned to.
 F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Camera buttons:
 Top, Iso, 3/4, each site, Focus and Eye view (from the selected item at eye height). **Layers**
 toggles map labels, agent names, vision, ability coverage, a 5 m grid, cutaway walls, wall opacity

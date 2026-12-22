@@ -238,6 +238,11 @@ export function metersToDevicePx(t: MapTransform, vp: Viewport, meters: number, 
   return metersToScreenPx(t, vp, meters, worldDir) * (vp.dpr ?? 1);
 }
 
+/** CSS transform for the map layer inside its frame (origin 0 0): the same frame as mapToScreenAffine. */
+export function viewportCss(vp: Viewport): string {
+  return `translate(${vp.panX}px, ${vp.panY}px) scale(${vp.zoom}) translate(50%, 50%) rotate(${vp.rotationDeg ?? 0}deg) translate(-50%, -50%)`;
+}
+
 /** Zoom about a screen point, keeping that point fixed. */
 export function zoomAt(vp: Viewport, factor: number, at: Vec2, min = 1, max = 8): Viewport {
   const zoom = Math.min(max, Math.max(min, vp.zoom * factor));
@@ -245,9 +250,63 @@ export function zoomAt(vp: Viewport, factor: number, at: Vec2, min = 1, max = 8)
   return clampPan({ ...vp, zoom, panX: at[0] - (at[0] - vp.panX) * k, panY: at[1] - (at[1] - vp.panY) * k });
 }
 
-/** Keep the zoomed map covering the frame. */
+/** Keep the zoomed (and turned) map covering the frame, or centred where it is smaller than the frame. */
 export function clampPan(vp: Viewport): Viewport {
   const s = vp.sizePx;
-  const lo = s - s * vp.zoom;
-  return { ...vp, panX: Math.min(0, Math.max(lo, vp.panX)), panY: Math.min(0, Math.max(lo, vp.panY)) };
+  const r = ((vp.rotationDeg ?? 0) * Math.PI) / 180;
+  // half the width of the turned square, and where the map's centre may sit
+  const half = (s * vp.zoom * (Math.abs(Math.cos(r)) + Math.abs(Math.sin(r)))) / 2;
+  const slack = Math.max(0, half - s / 2);
+  const centre = (s * vp.zoom) / 2;
+  const clamp = (pan: number) => Math.min(s / 2 + slack, Math.max(s / 2 - slack, pan + centre)) - centre;
+  return { ...vp, panX: clamp(vp.panX), panY: clamp(vp.panY) };
+}
+
+const CORNERS: Vec2[] = [[0, 0], [1, 0], [0, 1], [1, 1]];
+
+/** Largest zoom (at most 1) that keeps every point of the drawn map in the frame when it is turned. */
+export function fitZoom(rotationDeg: number, points: Vec2[] = CORNERS): number {
+  const r = (rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  let max = 0.5;
+  for (const [u, v] of points) {
+    const x = u - 0.5;
+    const y = v - 0.5;
+    max = Math.max(max, Math.abs(x * cos - y * sin), Math.abs(x * sin + y * cos));
+  }
+  return 0.5 / max;
+}
+
+/**
+ * Turn the map to an angle, keeping what is in the middle of the frame there. A map shown whole
+ * stays whole (it shrinks a little when its corners need room); a zoomed one keeps its zoom.
+ */
+export function turnTo(vp: Viewport, rotationDeg: number, points?: Vec2[]): Viewport {
+  const mid: Vec2 = [vp.sizePx / 2, vp.sizePx / 2];
+  const deg = norm360(rotationDeg);
+  const fit = fitZoom(deg, points);
+  if (vp.zoom <= fitZoom(vp.rotationDeg ?? 0, points) + 1e-6) {
+    const pan = (vp.sizePx * (1 - fit)) / 2;
+    return { ...vp, rotationDeg: deg, zoom: fit, panX: pan, panY: pan };
+  }
+  const at = screenToMap(vp, mid);
+  const next = { ...vp, rotationDeg: deg, zoom: Math.max(vp.zoom, fit) };
+  const now = mapToScreen(next, at);
+  return clampPan({ ...next, panX: next.panX + mid[0] - now[0], panY: next.panY + mid[1] - now[1] });
+}
+
+/**
+ * Degrees the map turns when the pointer drags from one frame point to another, so the spot that
+ * was grabbed follows the cursor around the middle. Close to the middle the turn is damped:
+ * there a pixel of movement would otherwise spin the map.
+ */
+export function dragTurn(sizePx: number, from: Vec2, to: Vec2): number {
+  const c = sizePx / 2;
+  const a: Vec2 = [from[0] - c, from[1] - c];
+  const b: Vec2 = [to[0] - c, to[1] - c];
+  const cross = a[0] * b[1] - a[1] * b[0];
+  const min = sizePx * 0.15;
+  const near = Math.min(Math.hypot(...a), Math.hypot(...b)) < min;
+  return ((near ? cross / (min * min) : Math.atan2(cross, a[0] * b[0] + a[1] * b[1])) * 180) / Math.PI;
 }

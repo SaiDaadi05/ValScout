@@ -17,11 +17,11 @@ export interface RigApi {
 }
 
 /**
- * Orbit camera with smooth moves between shots. Mouse: right drag orbits, middle drag or
- * Shift + left drag pans, the wheel zooms. Left button is left to the board (select, drag, draw)
- * so the camera never fights a drag. The scene only renders when something changes.
+ * Orbit camera with smooth moves between shots. Mouse: dragging empty space (or a right drag
+ * anywhere) orbits, middle drag or Shift + left drag pans, the wheel zooms. `canOrbit` says whether
+ * a left press is free for the camera; when the board needs it (select, drag, draw) it stays out. The scene only renders when something changes.
  */
-export function CameraRig({ onReady, initial, side }: { onReady: (api: RigApi | null) => void; initial: CameraShot; side: number }) {
+export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api: RigApi | null) => void; initial: CameraShot; side: number; canOrbit: (e: PointerEvent) => boolean }) {
   const get = useThree((s) => s.get);
   const invalidate = useThree((s) => s.invalidate);
   const tween = useRef<{ from: CameraShot; to: CameraShot; t0: number; dur: number } | null>(null);
@@ -43,9 +43,13 @@ export function CameraRig({ onReady, initial, side }: { onReady: (api: RigApi | 
     camera.position.set(...initial.pos);
     c.target.set(...initial.target);
     c.update();
-    // Shift + left drag pans: switch the left button just before the controls see the press
+    // decide who gets a left press just before the controls see it (they pan by themselves on Shift + ROTATE)
     const down = (e: PointerEvent) => {
-      c.mouseButtons.LEFT = e.button === 0 && e.shiftKey ? THREE.MOUSE.PAN : null;
+      if (!e.isPrimary || e.button !== 0) return;
+      const free = e.shiftKey || canOrbit(e);
+      c.mouseButtons.LEFT = free ? THREE.MOUSE.ROTATE : null;
+      c.touches.ONE = free ? THREE.TOUCH.ROTATE : null;
+      tween.current = null;
     };
     gl.domElement.addEventListener("pointerdown", down, { capture: true });
     onReady({
@@ -72,7 +76,7 @@ export function CameraRig({ onReady, initial, side }: { onReady: (api: RigApi | 
     };
     // initial is only used once; later moves go through goTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [get, invalidate, side, onReady]);
+  }, [get, invalidate, side, onReady, canOrbit]);
 
   useFrame(({ camera }) => {
     const tw = tween.current;
