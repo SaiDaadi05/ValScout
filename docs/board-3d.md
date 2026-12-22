@@ -77,8 +77,9 @@ A map with no entry still works: it gets the default colours and flat floors.
 ## Controls
 
 Left click selects, places and draws. Drag a token to move it, drag the white ball in front of a
-selected one to turn it. Press anywhere empty and drag to turn and tilt the view (a right drag
-does the same with any tool), middle drag or Shift + drag pans, the wheel zooms. The view opens from the
+selected one to turn it. Press anywhere empty and drag to turn and tilt the view (Shift + right
+drag does the same with any tool). A right, middle or Shift + left drag, or a two-finger swipe on a trackpad,
+slides over the map; the wheel or a pinch zooms toward the cursor. The view opens from the
 side the 2D map is turned to.
 F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Camera buttons:
 Top, Iso, 3/4, each site, Focus and Eye view (from the selected item at eye height). **Layers**

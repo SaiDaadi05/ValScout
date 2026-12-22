@@ -17,8 +17,9 @@ export interface RigApi {
 }
 
 /**
- * Orbit camera with smooth moves between shots. Mouse: dragging empty space (or a right drag
- * anywhere) orbits, middle drag or Shift + left drag pans, the wheel zooms. `canOrbit` says whether
+ * Orbit camera with smooth moves between shots. Mouse: dragging empty space orbits (as does Shift +
+ * right drag anywhere), a right, middle or Shift + left drag slides over the map, the wheel zooms
+ * toward the cursor. Trackpad: a two-finger swipe slides, a pinch zooms. `canOrbit` says whether
  * a left press is free for the camera; when the board needs it (select, drag, draw) it stays out. The scene only renders when something changes.
  */
 export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api: RigApi | null) => void; initial: CameraShot; side: number; canOrbit: (e: PointerEvent) => boolean }) {
@@ -30,13 +31,17 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
   useEffect(() => {
     const { camera, gl } = get();
     const c = new OrbitControls(camera, gl.domElement);
-    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
     c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     c.screenSpacePanning = false;
     c.maxPolarAngle = Math.PI * 0.49;
     c.minDistance = 3;
     c.maxDistance = side * 2.2;
     c.zoomSpeed = 1.2;
+    c.zoomToCursor = true;
+    // sliding stops a little past the map's corners, so the map can't get lost
+    c.cursor.set(side / 2, 0, side / 2);
+    c.maxTargetRadius = side * 0.75;
     const onChange = () => invalidate();
     c.addEventListener("change", onChange);
     ctl.current = c;
@@ -45,13 +50,25 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
     c.update();
     // decide who gets a left press just before the controls see it (they pan by themselves on Shift + ROTATE)
     const down = (e: PointerEvent) => {
+      tween.current = null;
       if (!e.isPrimary || e.button !== 0) return;
       const free = e.shiftKey || canOrbit(e);
       c.mouseButtons.LEFT = free ? THREE.MOUSE.ROTATE : null;
       c.touches.ONE = free ? THREE.TOUCH.ROTATE : null;
+    };
+    // two fingers on a trackpad slide the map; the rest (mouse wheel, pinch) is left to the controls to zoom
+    let last = { t: -Infinity, swipe: false };
+    const wheel = (e: WheelEvent) => {
       tween.current = null;
+      const swipe = e.timeStamp - last.t < 200 ? last.swipe : isSwipe(e);
+      last = { t: e.timeStamp, swipe };
+      if (!swipe || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      c.pan(-e.deltaX, -e.deltaY);
     };
     gl.domElement.addEventListener("pointerdown", down, { capture: true });
+    gl.domElement.addEventListener("wheel", wheel, { capture: true, passive: false });
     onReady({
       controls: c,
       goTo(to, instant) {
@@ -69,6 +86,7 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
     });
     return () => {
       gl.domElement.removeEventListener("pointerdown", down, { capture: true });
+      gl.domElement.removeEventListener("wheel", wheel, { capture: true });
       c.removeEventListener("change", onChange);
       c.dispose();
       ctl.current = null;
@@ -92,6 +110,17 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
     else tween.current = null;
   });
   return null;
+}
+
+/**
+ * Whether a wheel event is a two-finger swipe rather than a mouse wheel. Browsers don't say, but a
+ * swipe reports pixels with the old wheelDelta at exactly -3 times them, or moves sideways too;
+ * wheel notches come in lines or in steps of 120. A pinch arrives with ctrlKey set.
+ */
+export function isSwipe(e: { deltaX: number; deltaY: number; deltaMode: number; ctrlKey: boolean; wheelDeltaY?: number }): boolean {
+  if (e.ctrlKey || e.deltaMode !== 0) return false;
+  if (e.deltaX !== 0) return true;
+  return e.wheelDeltaY !== undefined && Math.abs(e.wheelDeltaY + 3 * e.deltaY) <= 3;
 }
 
 /** Shot looking at `target` from `dist` meters away, `polar` degrees from straight down, `azimuth` degrees (0 = from the bottom of the 2D map). */
