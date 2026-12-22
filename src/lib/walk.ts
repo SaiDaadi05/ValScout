@@ -58,6 +58,24 @@ function build(map: string): Promise<WalkGrid> {
   });
 }
 
+const outlines = new WeakMap<WalkGrid, [number, number][]>();
+
+/** The outermost floor cells of every row, in map units: enough to fit the drawn map in a frame at any angle. */
+export function floorOutline(g: WalkGrid): [number, number][] {
+  const known = outlines.get(g);
+  if (known) return known;
+  const out: [number, number][] = [];
+  for (let y = 0; y < g.n; y++) {
+    const row = g.ok.subarray(y * g.n, (y + 1) * g.n);
+    const a = row.indexOf(1);
+    if (a < 0) continue;
+    const b = row.lastIndexOf(1) + 1;
+    for (const v of [y / g.n, (y + 1) / g.n]) out.push([a / g.n, v], [b / g.n, v]);
+  }
+  outlines.set(g, out);
+  return out;
+}
+
 export function useWalkGrid(map: string | undefined): WalkGrid | null {
   const [g, setG] = useState<{ map: string; grid: WalkGrid } | null>(null);
   useEffect(() => {

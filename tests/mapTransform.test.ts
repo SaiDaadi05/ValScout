@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MapTransform, UU_PER_METER, MAP_BOX, mapToScreen, screenToMap, metersToScreenPx, zoomAt, worldToMapAffine, type Viewport, type Vec2 } from "../src/lib/mapTransform.ts";
+import { MapTransform, UU_PER_METER, MAP_BOX, mapToScreen, screenToMap, turnTo, dragTurn, metersToScreenPx, zoomAt, worldToMapAffine, type Viewport, type Vec2 } from "../src/lib/mapTransform.ts";
 import { MAPS, cropped } from "./fixtures.ts";
 
 const close = (a: number, b: number, eps = 1e-9, msg?: string) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b)), msg ?? `${a} != ${b}`);
@@ -151,4 +151,36 @@ test("worldToMapAffine has no translation leak into directions", () => {
   const d0 = t.worldToMap([0, 0]);
   close(d1[0] - d0[0], a.a * 100);
   close(d1[1] - d0[1], a.b * 100);
+});
+
+test("turning the map: whole stays whole, a zoomed view keeps its middle, a full turn comes back", () => {
+  const whole: Viewport = { sizePx: 800, zoom: 1, panX: 0, panY: 0 };
+  const corners: Vec2[] = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  for (const deg of [10, 45, 90, 200, 359]) {
+    const t = turnTo(whole, deg);
+    for (const c of corners) for (const px of mapToScreen(t, c)) assert.ok(px > -1e-6 && px < 800 + 1e-6);
+  }
+  const back = turnTo(turnTo(whole, 45), 360);
+  close(back.zoom, 1);
+  close(back.panX, 0);
+  const zoomed = zoomAt(whole, 3, [300, 500]);
+  const mid = screenToMap(zoomed, [400, 400]);
+  const after = screenToMap(turnTo(zoomed, 130), [400, 400]);
+  close(after[0], mid[0], 1e-9);
+  close(after[1], mid[1], 1e-9);
+});
+
+test("dragging turns the map with the cursor and is damped near the middle", () => {
+  close(dragTurn(800, [800, 400], [400, 800]), 90);
+  close(dragTurn(800, [400, 0], [0, 400]), -90);
+  // the grabbed spot stays under the cursor
+  const vp: Viewport = { sizePx: 800, zoom: 1, panX: 0, panY: 0 };
+  const from: Vec2 = [650, 400];
+  const r = 250;
+  const to: Vec2 = [400 + r * Math.cos(0.4), 400 + r * Math.sin(0.4)];
+  const spot = screenToMap(vp, from);
+  const now = mapToScreen({ ...vp, rotationDeg: dragTurn(800, from, to) }, spot);
+  close(now[0], to[0], 1e-6);
+  close(now[1], to[1], 1e-6);
+  assert.ok(Math.abs(dragTurn(800, [401, 400], [400, 401])) < 1);
 });

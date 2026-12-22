@@ -101,6 +101,14 @@ body {
   background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 116, 160, 0.08) 45%, rgba(6, 11, 19, 0) 70%), #08111c;
 }
 
+/* The planning board's map can be turned: its labels and icons turn back so they stay upright. */
+.map-turned text,
+.map-turned .map-upright {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: rotate(calc(-1 * var(--map-turn, 0deg)));
+}
+
 .font-display {
   font-family: var(--font-display);
 }
