@@ -238,7 +238,7 @@ export function Board3DToolbar({
         )}
       </div>
       <div className="pointer-events-none absolute bottom-2 right-2 hidden rounded-md bg-[#0B1120]/70 px-1.5 py-0.5 text-[11px] text-[#94A3B8] sm:block">
-        Drag empty space to turn · Middle or Shift drag pan · Wheel zoom
+        Drag to turn · Right drag or two fingers to slide · Wheel or pinch to zoom
       </div>
     </>
   );

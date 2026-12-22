@@ -705,7 +705,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         ) : (
           view === "3d" ? (
           <p className="text-[12.5px] text-slate-500">
-            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. Press anywhere empty and drag to turn the map and tilt the view (a right drag does the same), middle or Shift drag pans, the wheel zooms; F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
+            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. Press anywhere empty and drag to turn the map and tilt the view. Slide over the map with a right drag or a two-finger swipe on a trackpad, and zoom toward the cursor with the wheel or a pinch; F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
           </p>
           ) : (
           <p className="text-[12.5px] text-slate-500">
