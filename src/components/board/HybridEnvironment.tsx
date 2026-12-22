@@ -45,8 +45,9 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     const side = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), { xray: true });
     const top = hybridMaterial(new THREE.MeshStandardMaterial({ color: HYBRID.massTop, roughness: 0.8 }), { xray: true });
     const poche = hybridMaterial(new THREE.MeshStandardMaterial({ map: hatch, roughness: 1 }), { xray: true });
+    const ground = hybridMaterial(new THREE.MeshStandardMaterial({ map: hatch, roughness: 1 }));
     const box = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
-    return { floor, riser, side, top, poche, box };
+    return { floor, riser, side, top, poche, ground, box };
   }, [shade]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
   useEffect(() => () => shade.dispose(), [shade]);
@@ -109,6 +110,15 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     }
     return b.build();
   }, [vec, cut]);
+
+  // the same hatch at ground level: where the x-ray fades a mass, or two masses meet at different
+  // heights, you look down on its footprint instead of a black hole
+  const footprint = useMemo(() => {
+    const b = new TriBuilder();
+    for (const p of vec.footprint) b.cap(p, vec.base - 0.02, col(HYBRID.massTop), vec.base);
+    return b.build();
+  }, [vec]);
+  useEffect(() => () => footprint.dispose(), [footprint]);
 
   // ---- cover and ledges
   const cover = useMemo(() => {
@@ -211,6 +221,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
       </lineSegments>
       <mesh geometry={walls} material={wallMats} castShadow={settings.shadows && !seeThrough} receiveShadow name="wall" renderOrder={seeThrough ? 2 : 0} />
       <mesh geometry={core} material={[mats.side, cut !== null ? mats.poche : mats.top]} receiveShadow />
+      <mesh geometry={footprint} material={[mats.ground, mats.ground]} />
       <lineSegments geometry={wallLines} renderOrder={1}>
         <lineBasicMaterial color={HYBRID.edges} transparent opacity={0.4 * Math.max(0.3, settings.wallOpacity)} depthWrite={false} />
       </lineSegments>
@@ -238,7 +249,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
           <lineBasicMaterial color={HYBRID.edges} transparent opacity={settings.roofs === "ghost" ? 0.5 : 0.35} depthWrite={false} />
         </lineSegments>
       )}
-      {detail && <Mechanics model={model} mech={mech} doors={detail.doors ?? []} panels={detail.panels ?? []} links={detail.links ?? []} props={detail.props ?? []} />}
+      {detail && <Mechanics model={model} mech={mech} doors={model.doors ?? detail.doors ?? []} panels={model.panels ?? detail.panels ?? []} links={detail.links ?? []} props={detail.props ?? []} />}
       {grid && (
         <lineSegments geometry={grid}>
           <lineBasicMaterial color="#94A3B8" transparent opacity={0.18} depthWrite={false} />
@@ -376,23 +387,17 @@ function Mechanics({ model, mech, doors, panels, links, props }: { model: MapMod
           edge.computeLineDistances();
           g.add(edge);
         }
-      } else if ((l.type === "teleporter" || l.type === "zipline") && l.b) {
+      } else if (l.type === "teleporter") {
+        const portal = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.16, 10, 40), basic(1));
+        portal.position.set(l.a[0], y + 1.6, l.a[1]);
+        g.add(portal);
+      } else if (l.type === "zipline" && l.b) {
         const yb = at(l.b[0], l.b[1]);
-        if (l.type === "teleporter") {
-          const portal = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.16, 10, 40), basic(1));
-          portal.position.set(l.a[0], y + 1.6, l.a[1]);
-          g.add(portal);
-        }
-        const zip = l.type === "zipline";
-        const a = new THREE.Vector3(l.a[0], zip ? (l.y0 ?? y + 3.2) : y + 2, l.a[1]);
-        const b = new THREE.Vector3(l.b[0], zip ? (l.y1 ?? yb + 3.2) : yb + 2, l.b[1]);
+        const a = new THREE.Vector3(l.a[0], l.y0 ?? y + 3.2, l.a[1]);
+        const b = new THREE.Vector3(l.b[0], l.y1 ?? yb + 3.2, l.b[1]);
         // a negative h on a zipline is the cable's sag below its lower end (it runs under a floor)
-        const sag = zip && (l.h ?? 0) < 0 ? -(l.h ?? 0) : 0;
-        const pts = zip
-          ? sag
-            ? new THREE.QuadraticBezierCurve3(a, a.clone().add(b).multiplyScalar(0.5).setY(Math.min(a.y, b.y) - 2 * sag), b).getPoints(40)
-            : [a, b]
-          : new THREE.QuadraticBezierCurve3(a, a.clone().add(b).multiplyScalar(0.5).setY(Math.max(a.y, b.y) + 8 + a.distanceTo(b) * 0.12), b).getPoints(60);
+        const sag = (l.h ?? 0) < 0 ? -(l.h ?? 0) : 0;
+        const pts = sag ? new THREE.QuadraticBezierCurve3(a, a.clone().add(b).multiplyScalar(0.5).setY(Math.min(a.y, b.y) - 2 * sag), b).getPoints(40) : [a, b];
         const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: acc, dashSize: 1.2, gapSize: 0.8 }));
         line.computeLineDistances();
         g.add(line);

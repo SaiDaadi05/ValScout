@@ -168,6 +168,9 @@ export interface MapModel {
   mech?: MechState;
   /** 1 per cell drawn from the map detail (authored walls and doors) rather than traced */
   authored?: Uint8Array;
+  /** doors and panels as built: their ends reach the walls beside them */
+  doors?: DoorSpec[];
+  panels?: PanelSpec[];
 }
 
 /** [x, y, z] in scene meters. */

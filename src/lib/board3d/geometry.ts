@@ -398,7 +398,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   }
 
   const blocks = mergeBlocks(kind, floor, top, n, cell);
-  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own };
+  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, doors: stamped?.doors, panels: stamped?.panels };
 }
 
 /** Separable box blur of `h` over cells passing `ok`, ignoring the rest (in place). */

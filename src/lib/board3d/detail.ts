@@ -3,7 +3,7 @@
  * real crate footprints and map mechanics. Pure functions shared by the collision grid
  * (geometry.ts) and the renderer, so what you see is what sight lines and snapping use.
  */
-import { COVER, FLOOR, LEDGE, VOID, WALL, type MapDetail, type MechState, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
+import { COVER, FLOOR, LEDGE, VOID, WALL, type DoorSpec, type MapDetail, type MechState, type PanelSpec, type Rect, type StairSpec, type XZ, type ZoneSpec } from "./types.ts";
 
 export const DEFAULT_MECH: MechState = { doors: "closed", rotation: 0 };
 
@@ -77,6 +77,47 @@ function segmentCells(n: number, cell: number, a: XZ, b: XZ, t: number, f: (i: n
     }
 }
 
+/** Widest crack (metres) between a door's end and the wall beside it that is a tracing error, not an opening. */
+const SEAL_M = 1.25;
+/** Longest free-standing line (metres) beside a door that is read as the rest of the door's wall. */
+const STUB_M = 4;
+
+/**
+ * A door or panel fills its doorway in game, but its measured ends can fall short of the wall traced
+ * from the minimap. Stretch each end to the wall if one is close by, so no sight line slips past. A
+ * thin line that carries on from the door to a wall was traced as a low ledge: it is the wall the
+ * door sits in, so it becomes one (`kind` is updated).
+ */
+export function sealToWalls(kind: Uint8Array, n: number, cell: number, a: XZ, b: XZ): [XZ, XZ] {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
+  const u: XZ = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const reach = (p: XZ, s: number): XZ => {
+    const at = (d: number) => {
+      const gx = Math.floor((p[0] + u[0] * s * d) / cell);
+      const gz = Math.floor((p[1] + u[1] * s * d) / cell);
+      return gx < 0 || gz < 0 || gx >= n || gz >= n ? VOID : kind[gz * n + gx];
+    };
+    const step = cell / 4;
+    for (let d = 0; d <= SEAL_M; d += step) {
+      const k = at(d);
+      if (k !== WALL && k !== VOID && k !== LEDGE) continue;
+      const end: XZ = [p[0] + u[0] * s * d, p[1] + u[1] * s * d];
+      if (k === LEDGE) {
+        let far = d;
+        while (at(far) === LEDGE && far - d <= STUB_M) far += step;
+        if (at(far) !== WALL && at(far) !== VOID) return p;
+        // the line is up to 3 cells wide
+        segmentCells(n, cell, end, [p[0] + u[0] * s * far, p[1] + u[1] * s * far], cell * 3, (i) => {
+          if (kind[i] === LEDGE) kind[i] = WALL;
+        });
+      }
+      return end;
+    }
+    return p;
+  };
+  return [reach(a, -1), reach(b, 1)];
+}
+
 /** Cells inside a rotated rectangle (centre c, size w x d, rotation deg clockwise on the map). */
 function boxCells(n: number, cell: number, c: XZ, w: number, d: number, rot: number, f: (i: number) => void) {
   const r = (rot * Math.PI) / 180;
@@ -113,7 +154,7 @@ export function rotatingDoorSegment(pivot: XZ, w: number, axis: "x" | "z" | unde
  * Stamps the detail into the cell grid. `kind` is updated in place; the returned array holds, per
  * cell, the height of the stamped solid above its floor (NaN = not stamped).
  */
-export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDetail, mech: MechState): { above: Float32Array; own: Uint8Array } {
+export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDetail, mech: MechState): { above: Float32Array; own: Uint8Array; doors: DoorSpec[]; panels: PanelSpec[] } {
   const above = new Float32Array(n * n).fill(NaN);
   /** 1 = cell belongs to an authored wall or door: the renderer draws those itself (arches, lintels, door states) */
   const own = new Uint8Array(n * n);
@@ -244,7 +285,17 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
     for (const i of comp) if (Number.isNaN(above[i])) above[i] = bh.h;
   }
   // 5. mechanics in their current state
-  for (const dr of d.doors ?? []) {
+  const doors = (d.doors ?? []).map((dr) => {
+    if (dr.type === "rotating" || !dr.a || !dr.b) return dr;
+    const [a, b] = sealToWalls(kind, n, cell, dr.a, dr.b);
+    return { ...dr, a, b };
+  });
+  const panels = (d.panels ?? []).map((p) => {
+    if (p.type === "glass") return p;
+    const [a, b] = sealToWalls(kind, n, cell, p.a, p.b);
+    return { ...p, a, b };
+  });
+  for (const dr of doors) {
     if (dr.type === "shutter" || dr.type === "auto") {
       if (!dr.a || !dr.b) continue;
       const closed = dr.type === "auto" ? true : mech.doors === "closed";
@@ -271,7 +322,7 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
     }
   }
   // 6. panels and glass: glass lets sight through above its sill; a breakable panel blocks until destroyed
-  for (const p of d.panels ?? []) {
+  for (const p of panels) {
     if (p.type === "glass") {
       segmentCells(n, cell, p.a, p.b, 0.4, (i) => {
         if (kind[i] === WALL) above[i] = p.y0 ?? 1;
@@ -287,5 +338,5 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
       }
     });
   }
-  return { above, own };
+  return { above, own, doors, panels };
 }

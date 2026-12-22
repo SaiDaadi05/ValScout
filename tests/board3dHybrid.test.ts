@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { polygons, simplifyLoop, traceLoops, area } from "../src/lib/board3d/vector.ts";
 import { DEFAULT_MECH, detailHeight, rotatingDoorSegment, stampDetail } from "../src/lib/board3d/detail.ts";
-import { FLOOR, WALL, type MapDetail } from "../src/lib/board3d/types.ts";
+import { FLOOR, LEDGE, WALL, type MapDetail } from "../src/lib/board3d/types.ts";
 
 test("a filled square traces to one 4-corner polygon", () => {
   const n = 8;
@@ -93,4 +93,21 @@ test("route lines marked as voids are cleared, with the walls that only bordered
   assert.equal(kind[5 * n + 30], 0, "strip cleared");
   assert.equal(kind[5 * n + 28], 0, "its wall cleared");
   assert.equal(kind[5 * n + 4], FLOOR, "map untouched");
+});
+
+test("a closed door reaches the walls beside it, and the thin line it sits in is a wall", () => {
+  const n = 40;
+  const cell = 0.25;
+  const kind = new Uint8Array(n * n).fill(FLOOR);
+  const at = (x: number, z: number) => Math.floor(z / cell) * n + Math.floor(x / cell);
+  // a wall line down x = 5 m: solid to z = 2, low ledge to 3, doorway to 6.5, ledge to 8, solid below
+  for (let z = 0; z < 10; z += cell) if (z < 3 || z >= 6.5) kind[at(5, z)] = z < 2 || z >= 8 ? WALL : LEDGE;
+  // the door was measured short of both ends
+  stampDetail(kind, n, cell, { doors: [{ type: "auto", name: "door", a: [5.1, 3.6], b: [5.1, 6], h: 3, conf: "medium" }], refs: [], open: [] }, DEFAULT_MECH);
+  for (let z = 0; z < 10; z += cell) assert.equal(kind[at(5, z)], WALL, `open at z ${z}`);
+  // an opening wider than a tracing error stays open
+  const open = new Uint8Array(n * n).fill(FLOOR);
+  open[at(5, 0)] = WALL;
+  stampDetail(open, n, cell, { doors: [{ type: "auto", name: "door", a: [5.1, 3.6], b: [5.1, 6], h: 3, conf: "medium" }], refs: [], open: [] }, DEFAULT_MECH);
+  assert.equal(open[at(5, 2)], FLOOR);
 });

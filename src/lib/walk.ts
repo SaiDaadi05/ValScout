@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { inShutDoor, onRoute } from "./mapRoutes";
 import { mapImage } from "./useData";
 
 /**
@@ -48,7 +49,7 @@ function build(map: string): Promise<WalkGrid> {
               else floor++;
             }
           }
-          ok[gy * N + gx] = floor > tot * 0.5 && wall === 0 ? 1 : 0;
+          ok[gy * N + gx] = floor > tot * 0.5 && wall === 0 && !onRoute(map, (gx + 0.5) / N, (gy + 0.5) / N) ? 1 : 0;
         }
       }
       resolve({ n: N, ok });
@@ -56,6 +57,12 @@ function build(map: string): Promise<WalkGrid> {
     img.onerror = () => reject(new Error("map image failed"));
     img.src = mapImage(map);
   });
+}
+
+/** The grid as sight sees it: one-way doors block. Movement keeps the plain grid, since players do come out of them. */
+export function withDoorsShut(map: string, g: WalkGrid): WalkGrid {
+  const ok = g.ok.map((v, i) => (v && !inShutDoor(map, ((i % g.n) + 0.5) / g.n, (Math.floor(i / g.n) + 0.5) / g.n) ? 1 : 0));
+  return { n: g.n, ok };
 }
 
 const outlines = new WeakMap<WalkGrid, [number, number][]>();

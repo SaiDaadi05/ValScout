@@ -182,6 +182,8 @@ export interface VectorMap {
   wall: Prism[];
   /** inside of thick masses: drawn as a hatched section (poché) when walls are cut */
   core: Prism[];
+  /** ground plan of every solid (walls and cores), for the hatch under them */
+  footprint: Poly[];
   /** boxes and crates */
   cover: Prism[];
   /** low free-standing lines: steps, railings, low walls */
@@ -283,6 +285,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     floor: grouped(n, m.cell, floorCells, 0.2, 0.1, FLOOR_STEP),
     wall: grouped(n, m.cell, wall, 0.3, 0.2),
     core: grouped(n, m.cell, core, 0.3, 0.5),
+    footprint: polygons(solid, n, m.cell, 0.3, 0.5),
     cover: grouped(n, m.cell, cover, 0.12, 0.05),
     ledge: grouped(n, m.cell, ledge, 0.12, 0.05),
   };
