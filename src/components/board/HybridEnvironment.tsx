@@ -8,7 +8,7 @@ import { rotatingDoorSegment } from "@/lib/board3d/detail";
 import { slopeCells, vectorize } from "@/lib/board3d/vector";
 import type { DoorSpec, LinkSpec, MapModel, MechState, PanelSpec, PropSpec } from "@/lib/board3d/types";
 import { gridGeometry, type SiteTint } from "./meshes";
-import { HYBRID, TriBuilder, floorShadeTexture, hatchTexture, hybridMaterial, hybridUniforms, levelEdges, linesOf, roofGeometry, wallGeometry } from "./hybridMeshes";
+import { HYBRID, TriBuilder, floorShadeTexture, hybridMaterial, hybridUniforms, levelEdges, linesOf, roofGeometry, wallGeometry } from "./hybridMeshes";
 import { CalloutLabel } from "./MapEnvironment";
 
 export interface HybridSettings {
@@ -39,13 +39,14 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
 
   const shade = useMemo(() => floorShadeTexture(model, sites, model.config.palette.site), [model, sites]);
   const mats = useMemo(() => {
-    const hatch = hatchTexture();
     const floor = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: shade }), { floorUv: true });
     const riser = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
     const side = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), { xray: true });
     const top = hybridMaterial(new THREE.MeshStandardMaterial({ color: HYBRID.massTop, roughness: 0.8 }), { xray: true });
-    const poche = hybridMaterial(new THREE.MeshStandardMaterial({ map: hatch, roughness: 1 }), { xray: true });
-    const ground = hybridMaterial(new THREE.MeshStandardMaterial({ map: hatch, roughness: 1 }));
+    // solid masses: the cut top is the same flat colour as a wall top, the ground under a mass the wall colour
+    // (no hatching or dark holes), so blocks read as solid
+    const poche = hybridMaterial(new THREE.MeshStandardMaterial({ color: HYBRID.massTop, roughness: 0.8 }), { xray: true });
+    const ground = hybridMaterial(new THREE.MeshStandardMaterial({ color: HYBRID.mass, roughness: 1 }));
     const box = hybridMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
     return { floor, riser, side, top, poche, ground, box };
   }, [shade]);
@@ -100,8 +101,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     }
     return b.build();
   }, [vec, detail, model, cut]);
-  const wallLines = useMemo(() => linesOf(walls), [walls]);
-  // poché: the inside of thick masses, hatched at the section height (a plain roof when walls are full height)
+  // poché: the inside of thick masses, filled at the section height (a plain roof when walls are full height)
   const core = useMemo(() => {
     const b = new TriBuilder();
     for (const p of vec.core) {
@@ -111,7 +111,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     return b.build();
   }, [vec, cut]);
 
-  // the same hatch at ground level: where the x-ray fades a mass, or two masses meet at different
+  // the same fill at ground level: where the x-ray fades a mass, or two masses meet at different
   // heights, you look down on its footprint instead of a black hole
   const footprint = useMemo(() => {
     const b = new TriBuilder();
@@ -170,7 +170,6 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
   useEffect(() => () => floor.dispose(), [floor]);
   useEffect(() => () => elev.dispose(), [elev]);
   useEffect(() => () => walls.dispose(), [walls]);
-  useEffect(() => () => wallLines.dispose(), [wallLines]);
   useEffect(() => () => core.dispose(), [core]);
   useEffect(() => () => cover.dispose(), [cover]);
   useEffect(() => () => ledge.dispose(), [ledge]);
@@ -222,9 +221,6 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
       <mesh geometry={walls} material={wallMats} castShadow={settings.shadows && !seeThrough} receiveShadow name="wall" renderOrder={seeThrough ? 2 : 0} />
       <mesh geometry={core} material={[mats.side, cut !== null ? mats.poche : mats.top]} receiveShadow />
       <mesh geometry={footprint} material={[mats.ground, mats.ground]} />
-      <lineSegments geometry={wallLines} renderOrder={1}>
-        <lineBasicMaterial color={HYBRID.edges} transparent opacity={0.4 * Math.max(0.3, settings.wallOpacity)} depthWrite={false} />
-      </lineSegments>
       <mesh geometry={cover} material={[mats.box, mats.box]} castShadow={settings.shadows} receiveShadow name="cover" />
       <lineSegments geometry={coverLines} renderOrder={1}>
         <lineBasicMaterial color={HYBRID.edges} transparent opacity={0.35} depthWrite={false} />

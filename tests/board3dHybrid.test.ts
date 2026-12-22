@@ -112,15 +112,15 @@ test("a closed door reaches the walls beside it, and the thin line it sits in is
   assert.equal(open[at(5, 2)], FLOOR);
 });
 
-test("measured wall heights apply near their points and blend between them; other walls keep the default", () => {
+test("measured wall heights: each wall near a point takes the nearest point's height; other walls keep the default", () => {
   const cfg = (wallTops?: MapDetail["wallTops"]) => ({ wallHeight: { m: 5, accuracy: "estimated" }, detail: { wallTops } }) as unknown as MapConfig3D;
   const n = 40;
   const cell = 1;
   const none = wallHeights(cfg(undefined), n, cell);
   assert.ok(none.every((h) => h === 5));
   const h = wallHeights(cfg([{ at: [5.5, 5.5], h: 10, r: 6, conf: "medium" }, { at: [11.5, 5.5], h: 6, r: 6, conf: "medium" }]), n, cell);
-  assert.ok(Math.abs(h[5 * n + 5] - 10) < 0.2, `at point ${h[5 * n + 5]}`);
-  assert.ok(Math.abs(h[5 * n + 11] - 6) < 0.2);
-  assert.ok(Math.abs(h[5 * n + 8] - 8) < 0.5 && h[5 * n + 8] < 10 && h[5 * n + 8] > 6, `between ${h[5 * n + 8]}`);
+  assert.equal(h[5 * n + 5], 10);
+  assert.equal(h[5 * n + 7], 10);
+  assert.equal(h[5 * n + 10], 6);
   assert.equal(h[30 * n + 30], 5);
 });

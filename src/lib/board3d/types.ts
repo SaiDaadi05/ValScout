@@ -56,7 +56,8 @@ export type XZ = [number, number];
 /** A flat floor raised or sunk relative to the reference floor (0). */
 export interface ZoneSpec { name: string; rect?: Rect; poly?: XZ[]; y: number; conf: Confidence; note?: string }
 /** A flight of stairs inside rect, rising toward `up` from y0 to y1. Steps are drawn about 0.18 m high. */
-export interface StairSpec { rect: Rect; up: "n" | "s" | "e" | "w"; y0: number; y1: number; conf: Confidence; note?: string }
+/** Steps from y0 to y1 rising toward `up`; ramp = one smooth slope instead of treads. */
+export interface StairSpec { rect: Rect; up: "n" | "s" | "e" | "w"; y0: number; y1: number; ramp?: boolean; conf: Confidence; note?: string }
 /** An opening along a wall: s0..s1 meters from `a`. Doorways reach the floor; windows have a sill. */
 export interface Opening { s0: number; s1: number; top: number; sill?: number; arch?: boolean }
 export interface WallSpec { name: string; a: XZ; b: XZ; t: number; h: number; y0?: number; openings?: Opening[]; conf: Confidence; note?: string }
