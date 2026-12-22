@@ -168,6 +168,9 @@ export interface MapModel {
   mech?: MechState;
   /** 1 per cell drawn from the map detail (authored walls and doors) rather than traced */
   authored?: Uint8Array;
+  /** the minimap at full resolution, per pixel 0 transparent / 1 floor / 2 line: the renderer traces
+   * wall outlines from it so they follow the drawn lines exactly (the cell grid stays for collision) */
+  fine?: { w: number; cls: Uint8Array };
   /** doors and panels as built: their ends reach the walls beside them */
   doors?: DoorSpec[];
   panels?: PanelSpec[];

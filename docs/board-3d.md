@@ -131,3 +131,13 @@ The default 3D look ("Reconstructed" under Layers > Look; "Classic blocks" keeps
 - **Rim** (`detail.rim`): cliff-edged maps (Abyss) draw their outline as a low parapet.
 - Ziplines take `y0`/`y1` heights and a negative `h` = sag (Fracture's cables run under defender spawn).
   Drops with a `b` point are drawn as an edge line.
+
+## Outlines traced from the minimap's pixels (Dec 22)
+
+The renderer no longer draws walls from the 25 cm collision cells. `buildModel` keeps the minimap's
+per-pixel classes (`model.fine`), and `vectorize` traces walls, building masses, box outlines and ledges
+from those pixels (about 13 cm each on a 1000 px minimap), taking each pixel's kind and height from its cell.
+Drawn lines become thin wall faces with lit tops and the transparent inside of a building becomes its
+hatched mass, the same as the 2D map. Hand-placed crates are drawn from their exact rotated footprint.
+Across the 13 maps, 95% of 3D wall edges are now within 0.12–0.17 m of the minimap lines (they were
+0.24–0.33 m before). Sight lines and snapping still use the cell grid.

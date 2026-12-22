@@ -6,7 +6,8 @@ import { buildModel, rasterToCells, type RasterImage } from "../src/lib/board3d/
 import { deckAt, floorAt, inDeck, lineOfSight, snapToFloor, standable, rayToSolid } from "../src/lib/board3d/collision.ts";
 import { viewshed, visibleShare } from "../src/lib/board3d/visibility.ts";
 import { anchoredCallouts, mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
-import { slopeCells } from "../src/lib/board3d/vector.ts";
+import { pointInPoly } from "../src/lib/board3d/detail.ts";
+import { slopeCells, vectorize } from "../src/lib/board3d/vector.ts";
 import { COVER, FLOOR, LEDGE, VOID, WALL } from "../src/lib/board3d/types.ts";
 import { MAPS, cropped } from "./fixtures.ts";
 
@@ -282,4 +283,30 @@ test("corrected callout anchors replace the published point (Sunset), others pas
   close(out[0].v * side, 51.5, 1e-9);
   assert.equal(out[1], pub[1]);
   assert.equal(anchoredCallouts("unknown-map", side, pub), pub);
+});
+
+test("3D wall faces follow the minimap's drawn lines to the pixel, not to the 25 cm collision cell", () => {
+  // 800 px for 50 m (6.25 cm a pixel): floor 4..46 m outlined by a 0.3 m line, so the wall face is at 4.3 m
+  const w = 800;
+  const px = 50 / w;
+  const data = new Uint8ClampedArray(w * w * 4);
+  for (let y = 0; y < w; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const X = (x + 0.5) * px;
+      const Y = (y + 0.5) * px;
+      const inMap = X > 4 && X < 46 && Y > 4 && Y < 46;
+      const inner = X > 4.3 && X < 45.7 && Y > 4.3 && Y < 45.7;
+      if (!inMap) data[i + 3] = 0;
+      else if (inner) data.set([36, 48, 68, 255], i);
+      else data.set([120, 138, 164, 255], i);
+    }
+  const m = buildModel({ data, w, h: w }, 50, cfg);
+  assert.ok(m.fine && m.fine.w === w);
+  const v = vectorize(m);
+  const xs = v.wall.flatMap((p) => [p.poly.outer, ...p.poly.holes].flat().map(([x]) => x));
+  const face = xs.filter((x) => x > 4 && x < 5).sort((a, b) => Math.abs(a - 4.3) - Math.abs(b - 4.3))[0];
+  assert.ok(Math.abs(face - 4.3) < 0.07, `wall face at ${face}`);
+  const onFloor = v.wall.some((p) => pointInPoly(p.poly.outer, 4.45, 25) && !p.poly.holes.some((h) => pointInPoly(h, 4.45, 25)));
+  assert.ok(!onFloor, "no wall over the floor next to the line");
 });
