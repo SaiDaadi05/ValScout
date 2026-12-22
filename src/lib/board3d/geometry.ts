@@ -31,6 +31,18 @@ const COVER_MAX_M2 = 18;
 /** Line cells within this distance (m) of solid ground are walls; farther ones are box outlines or free-standing ledges. */
 const WALL_NEAR_M = 0.5;
 
+/** Per-pixel class of the minimap (0 transparent, 1 floor, 2 line), with the same thresholds as the cells. */
+export function rasterPixels(img: RasterImage): { w: number; cls: Uint8Array } {
+  const w = Math.min(img.w, img.h);
+  const cls = new Uint8Array(w * w);
+  for (let y = 0; y < w; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * img.w + x) * 4;
+      cls[y * w + x] = img.data[i + 3] < 100 ? 0 : img.data[i] >= 68 ? 2 : 1;
+    }
+  return { w, cls };
+}
+
 /** Classify each cell of an n x n grid from the minimap pixels: 0 transparent, 1 floor, 2 line. */
 export function rasterToCells(img: RasterImage, n: number): Uint8Array {
   const out = new Uint8Array(n * n);
@@ -398,7 +410,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   }
 
   const blocks = mergeBlocks(kind, floor, top, n, cell);
-  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, doors: stamped?.doors, panels: stamped?.panels };
+  return { key: config.key, n, cell, side, kind, floor, top, corner, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, fine: rasterPixels(img), doors: stamped?.doors, panels: stamped?.panels };
 }
 
 /** Separable box blur of `h` over cells passing `ok`, ignoring the rest (in place). */

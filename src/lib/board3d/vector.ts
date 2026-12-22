@@ -195,18 +195,35 @@ const Q = 0.05;
 const FLOOR_STEP = 0.1;
 const q = (v: number) => Math.round(v / Q) * Q;
 
-/** Groups cells by a (y0, y1) key and traces one set of polygons per group. */
+/** Groups cells by a (y0, y1) key and traces one set of polygons per group (each on its own bounding window). */
 function grouped(n: number, cell: number, cells: Iterable<[number, number, number]>, eps: number, minArea: number, step = Q): Prism[] {
-  const groups = new Map<string, { y0: number; y1: number; mask: Uint8Array }>();
+  const groups = new Map<string, { y0: number; y1: number; idx: number[]; x0: number; z0: number; x1: number; z1: number }>();
   const r = (v: number) => Math.round(v / step) * step;
   for (const [i, y0, y1] of cells) {
     const k = `${r(y0)}|${r(y1)}`;
     let g = groups.get(k);
-    if (!g) groups.set(k, (g = { y0: r(y0), y1: r(y1), mask: new Uint8Array(n * n) }));
-    g.mask[i] = 1;
+    if (!g) groups.set(k, (g = { y0: r(y0), y1: r(y1), idx: [], x0: n, z0: n, x1: -1, z1: -1 }));
+    g.idx.push(i);
+    const x = i % n;
+    const z = (i / n) | 0;
+    if (x < g.x0) g.x0 = x;
+    if (x > g.x1) g.x1 = x;
+    if (z < g.z0) g.z0 = z;
+    if (z > g.z1) g.z1 = z;
   }
   const out: Prism[] = [];
-  for (const g of groups.values()) for (const poly of polygons(g.mask, n, cell, eps, minArea)) out.push({ poly, y0: g.y0, y1: g.y1 });
+  for (const g of groups.values()) {
+    // a window one cell larger than the group on each side, traced and shifted back into place
+    const ox = g.x0 - 1;
+    const oz = g.z0 - 1;
+    const wn = Math.max(g.x1 - g.x0, g.z1 - g.z0) + 3;
+    const mask = new Uint8Array(wn * wn);
+    for (const i of g.idx) mask[(((i / n) | 0) - oz) * wn + ((i % n) - ox)] = 1;
+    for (const poly of polygons(mask, wn, cell, eps, minArea)) {
+      const sh = (l: XZ[]) => l.map(([x, z]) => [x + ox * cell, z + oz * cell] as XZ);
+      out.push({ poly: { outer: sh(poly.outer), holes: poly.holes.map(sh) }, y0: g.y0, y1: g.y1 });
+    }
+  }
   return out;
 }
 
@@ -279,15 +296,207 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);
   }
+  // raised floors reach one cell under the walls beside them, so no strip of base floor shows where
+  // the (thinner, pixel-traced) wall face stands inside a wall cell
+  for (let i = 0; i < N; i++) {
+    if (!solid[i]) continue;
+    const x = i % n;
+    const y = (i / n) | 0;
+    let hi = -Infinity;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const xx = x + dx;
+      const yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+      const j = yy * n + xx;
+      if (walk[j] && !slope[j]) hi = Math.max(hi, Math.round(m.floor[j] / FLOOR_STEP) * FLOOR_STEP);
+    }
+    if (hi > base + FLOOR_STEP / 2) floorCells.push([i, base, hi]);
+  }
+  const fine = m.fine ? fineLayers(m, wall, core, cover, ledge) : null;
   return {
     base,
     slab: polygons(slabMask, n, m.cell, 0.3, 1),
     floor: grouped(n, m.cell, floorCells, 0.2, 0.1, FLOOR_STEP),
-    wall: grouped(n, m.cell, wall, 0.3, 0.2),
-    core: grouped(n, m.cell, core, 0.3, 0.5),
-    footprint: polygons(solid, n, m.cell, 0.3, 0.5),
-    cover: grouped(n, m.cell, cover, 0.12, 0.05),
-    ledge: grouped(n, m.cell, ledge, 0.12, 0.05),
+    ...(fine ?? {
+      wall: grouped(n, m.cell, wall, 0.3, 0.2),
+      core: grouped(n, m.cell, core, 0.3, 0.5),
+      footprint: polygons(solid, n, m.cell, 0.3, 0.5),
+      cover: grouped(n, m.cell, cover, 0.12, 0.05),
+      ledge: grouped(n, m.cell, ledge, 0.12, 0.05),
+    }),
+  };
+}
+
+/** outlines traced from pixels are simplified this much (m): diagonals come out straight, corners stay put */
+const FINE_EPS = 0.09;
+
+/**
+ * Walls, building masses, boxes and ledges traced from the minimap's own pixels, so the 3D outlines sit
+ * exactly on the lines of the 2D map. The cell grid still decides what each thing is and how tall it is:
+ * every pixel takes the kind and height of its cell (or, for a line pixel at a cell border, of the solid
+ * cell next to it). Drawn lines become wall faces with lit tops, the transparent inside of a building
+ * becomes its hatched mass, as on the minimap.
+ */
+function fineLayers(m: MapModel, wall: [number, number, number][], core: [number, number, number][], cover: [number, number, number][], ledge: [number, number, number][]) {
+  const n = m.n;
+  const { w, cls } = m.fine!;
+  const px = m.side / w;
+  // per cell: its height band and layer (0 none, 1 solid, 2 cover, 3 ledge)
+  const y0 = new Float32Array(n * n);
+  const y1 = new Float32Array(n * n);
+  const layer = new Uint8Array(n * n);
+  const put = (list: [number, number, number][], L: number) => {
+    for (const [i, a, b] of list) {
+      y0[i] = a;
+      y1[i] = b;
+      layer[i] = L;
+    }
+  };
+  put(wall, 1);
+  put(core, 1);
+  put(cover, 2);
+  put(ledge, 3);
+  const fw: [number, number, number][] = [];
+  const fc: [number, number, number][] = [];
+  const fb: [number, number, number][] = [];
+  const fl: [number, number, number][] = [];
+  const foot = new Uint8Array(w * w);
+  // boxes: their outline pixels, then the floor-coloured fill those outlines enclose
+  const boxLine = new Uint8Array(w * w);
+  const boxSrc = new Int32Array(w * w).fill(-1);
+  // pixels within 0.3 m of an authored crate belong to that crate (its traced outline is not drawn twice)
+  const boxes = (m.config.detail?.boxes ?? []).map((b) => ({ b, r: Math.hypot(b.w, b.d) / 2 + 0.3, co: Math.cos(((b.rot ?? 0) * Math.PI) / 180), si: Math.sin(((b.rot ?? 0) * Math.PI) / 180) }));
+  const nearAuthored = (p: number) => {
+    if (!boxes.length) return false;
+    const x = ((p % w) + 0.5) * px;
+    const z = (((p / w) | 0) + 0.5) * px;
+    for (const { b, r, co, si } of boxes) {
+      const dx = x - b.c[0];
+      const dz = z - b.c[1];
+      if (Math.abs(dx) > r || Math.abs(dz) > r) continue;
+      if (Math.abs(dx * co + dz * si) <= b.w / 2 + 0.3 && Math.abs(-dx * si + dz * co) <= b.d / 2 + 0.3) return true;
+    }
+    return false;
+  };
+  const nearBox = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) {
+    if (layer[i] !== 2) continue;
+    const x = i % n;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const j = i + dy * n + dx;
+        if (j >= 0 && j < n * n && Math.abs((j % n) - x) <= 1) nearBox[j] = 1;
+      }
+  }
+  const near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  for (let py = 0; py < w; py++) {
+    const cy = Math.min(n - 1, Math.floor((py * n) / w));
+    for (let pxi = 0; pxi < w; pxi++) {
+      const p = py * w + pxi;
+      const k = cls[p];
+      const cx = Math.min(n - 1, Math.floor((pxi * n) / w));
+      const c = cy * n + cx;
+      // floor pixels are floor, except inside a box (its outline is drawn around a floor-coloured fill)
+      if (k === 1) continue;
+      // the pixel's own cell, else the nearest neighbour that is solid / a box / a ledge
+      let src = -1;
+      for (const [dx, dy] of near) {
+        const xx = cx + dx;
+        const yy = cy + dy;
+        if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+        const j = yy * n + xx;
+        if (layer[j] && (dx === 0 && dy === 0 ? true : k === 2 || layer[j] === 1)) {
+          src = j;
+          break;
+        }
+      }
+      if (src < 0) continue;
+      const L = layer[src];
+      if (L === 1) {
+        foot[p] = 1;
+        (k === 2 ? fw : fc).push([p, y0[src], y1[src]]);
+        // a wall line right next to a box cell is part of that box's outline (small walled pockets are boxes)
+        if (k === 2 && nearBox[c]) boxLine[p] = 2;
+      } else if (L === 2) {
+        boxLine[p] = 1;
+        boxSrc[p] = src;
+      }
+      else if (k === 2) fl.push([p, y0[src], y1[src]]);
+    }
+  }
+  {
+    // flood the outside of every box outline; what the flood cannot reach is inside a box. The outlines
+    // are faint and antialiased, so they are thickened by a pixel first (closing small gaps) and the
+    // filled shapes thinned by the same pixel afterwards.
+    const grow = (src: Uint8Array, on: number) => {
+      const o = new Uint8Array(src);
+      for (let i = 0; i < w * w; i++) {
+        if (src[i] === on) continue;
+        const x = i % w;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w, x > 0 ? i - w - 1 : -1, x < w - 1 ? i - w + 1 : -1, x > 0 ? i + w - 1 : -1, x < w - 1 ? i + w + 1 : -1])
+          if (j >= 0 && j < w * w && src[j] === on) {
+            o[i] = on;
+            break;
+          }
+      }
+      return o;
+    };
+    const closed = grow(boxLine.map((v) => (v ? 1 : 0)), 1);
+    const out = new Uint8Array(w * w);
+    const q: number[] = [];
+    for (let i = 0; i < w; i++)
+      for (const j of [i, w * w - w + i, i * w, i * w + w - 1])
+        if (!closed[j] && !out[j]) {
+          out[j] = 1;
+          q.push(j);
+        }
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h];
+      const x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+        if (j >= 0 && j < w * w && !out[j] && !closed[j]) {
+          out[j] = 1;
+          q.push(j);
+        }
+    }
+    // thin back by a pixel: a pixel next to the outside is outside again
+    const inside = grow(out, 1);
+    for (let i = 0; i < w * w; i++) {
+      if (boxLine[i] === 2) continue; // drawn as wall already
+      if (inside[i] && !boxLine[i]) continue;
+      if (out[i]) continue;
+      let src = boxSrc[i];
+      if (src < 0) {
+        // inside: take the box of the cell this pixel is in, or of the nearest outline pixel to its left
+        const cy = Math.min(n - 1, Math.floor((((i / w) | 0) * n) / w));
+        const cx = Math.min(n - 1, Math.floor(((i % w) * n) / w));
+        src = layer[cy * n + cx] === 2 ? cy * n + cx : -1;
+        for (let x = i % w, j = i; src < 0 && x >= 0; x--, j--) if (boxSrc[j] >= 0) src = boxSrc[j];
+      }
+      if (src >= 0 && !nearAuthored(i)) fb.push([i, y0[src], y1[src]]);
+    }
+  }
+  // authored crates are drawn from their own exact (rotated) footprint, stacked ones on top of the one below
+  const exact: Prism[] = (m.config.detail?.boxes ?? []).map((b) => {
+    const r = ((b.rot ?? 0) * Math.PI) / 180;
+    const co = Math.cos(r);
+    const si = Math.sin(r);
+    const outer = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => {
+      const lx = (u * b.w) / 2;
+      const lz = (v * b.d) / 2;
+      return [b.c[0] + lx * co - lz * si, b.c[1] + lx * si + lz * co] as XZ;
+    });
+    const gx = Math.min(n - 1, Math.max(0, Math.floor(b.c[0] / m.cell)));
+    const gz = Math.min(n - 1, Math.max(0, Math.floor(b.c[1] / m.cell)));
+    const f = m.floor[gz * n + gx] + (b.y0 ?? 0);
+    return { poly: { outer, holes: [] }, y0: f, y1: f + b.h };
+  });
+  return {
+    wall: grouped(w, px, fw, FINE_EPS, 0.02),
+    core: grouped(w, px, fc, FINE_EPS * 1.5, 0.2),
+    footprint: polygons(foot, w, px, FINE_EPS * 1.5, 0.2),
+    cover: grouped(w, px, fb, FINE_EPS * 0.8, 0.05).concat(exact),
+    ledge: grouped(w, px, fl, FINE_EPS * 0.8, 0.02),
   };
 }
 
