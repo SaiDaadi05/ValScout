@@ -61,8 +61,12 @@ export interface StairSpec { rect: Rect; up: "n" | "s" | "e" | "w"; y0: number; 
 /** An opening along a wall: s0..s1 meters from `a`. Doorways reach the floor; windows have a sill. */
 export interface Opening { s0: number; s1: number; top: number; sill?: number; arch?: boolean }
 export interface WallSpec { name: string; a: XZ; b: XZ; t: number; h: number; y0?: number; openings?: Opening[]; conf: Confidence; note?: string }
-/** Cover drawn and collided as its real (rotated) footprint. y0 = height above the floor it stands on (stacked crates). */
-export interface BoxSpec { name?: string; c: XZ; w: number; d: number; rot?: number; h: number; y0?: number; kind?: "crate" | "box" | "machine" | "barrel" | "pillar"; conf: Confidence; note?: string }
+/**
+ * Cover drawn and collided as its real (rotated) footprint. y0 = height above the floor it stands on (stacked crates).
+ * profile = top height along the width (u 0..1 from the -w/2 end, h above its base), for shapes like a truck
+ * with a tall back and a low hood; h is then the tallest point.
+ */
+export interface BoxSpec { name?: string; c: XZ; w: number; d: number; rot?: number; h: number; y0?: number; profile?: [number, number][]; kind?: "crate" | "box" | "machine" | "barrel" | "pillar"; conf: Confidence; note?: string }
 export interface RoofSpec { name: string; rect: Rect; y: number; kind: "beams" | "planks" | "slab"; axis?: "x" | "z"; ridge?: number; conf: Confidence; note?: string }
 /** Map mechanics. shutter = vertical rolling bomb door; rotating = panel turning about its middle; auto = door that only opens from inside. */
 export interface DoorSpec { type: "shutter" | "rotating" | "auto"; name: string; a?: XZ; b?: XZ; pivot?: XZ; w?: number; t?: number; axis?: "x" | "z"; h: number; y0?: number; hp?: number; conf: Confidence; note?: string }
@@ -172,6 +176,8 @@ export interface MapModel {
   config: MapConfig3D;
   /** mechanics state the collision grid was built for */
   mech?: MechState;
+  /** per cell: the highest floor within ~6 m, which wall tops and section cuts are measured from (level beside ramps) */
+  wallBase?: Float32Array;
   /** 1 per cell drawn from the map detail (authored walls and doors) rather than traced */
   authored?: Uint8Array;
   /** the minimap at full resolution, per pixel 0 transparent / 1 floor / 2 line: the renderer traces

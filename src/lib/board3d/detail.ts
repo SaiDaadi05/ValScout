@@ -120,7 +120,18 @@ export function sealToWalls(kind: Uint8Array, n: number, cell: number, a: XZ, b:
 }
 
 /** Cells inside a rotated rectangle (centre c, size w x d, rotation deg clockwise on the map). */
-function boxCells(n: number, cell: number, c: XZ, w: number, d: number, rot: number, f: (i: number) => void) {
+/** Top height of a profiled box at u (0..1 along its width), linear between the profile points. */
+export function profileHeight(profile: [number, number][], u: number): number {
+  if (u <= profile[0][0]) return profile[0][1];
+  for (let k = 1; k < profile.length; k++) {
+    const [u0, h0] = profile[k - 1];
+    const [u1, h1] = profile[k];
+    if (u <= u1) return u1 > u0 ? h0 + ((h1 - h0) * (u - u0)) / (u1 - u0) : h1;
+  }
+  return profile[profile.length - 1][1];
+}
+
+export function boxCells(n: number, cell: number, c: XZ, w: number, d: number, rot: number, f: (i: number, lx: number) => void) {
   const r = (rot * Math.PI) / 180;
   const co = Math.cos(r);
   const si = Math.sin(r);
@@ -135,7 +146,7 @@ function boxCells(n: number, cell: number, c: XZ, w: number, d: number, rot: num
       const pz = (gz + 0.5) * cell - c[1];
       const lx = px * co + pz * si;
       const lz = -px * si + pz * co;
-      if (Math.abs(lx) <= w / 2 && Math.abs(lz) <= d / 2) f(gz * n + gx);
+      if (Math.abs(lx) <= w / 2 && Math.abs(lz) <= d / 2) f(gz * n + gx, lx);
     }
 }
 
@@ -264,10 +275,11 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
     });
   // 3. authored cover
   for (const b of d.boxes ?? [])
-    boxCells(n, cell, b.c, b.w, b.d, b.rot ?? 0, (i) => {
+    boxCells(n, cell, b.c, b.w, b.d, b.rot ?? 0, (i, lx) => {
       if (kind[i] === WALL) return;
       kind[i] = COVER;
-      above[i] = Math.max(Number.isNaN(above[i]) ? 0 : above[i], (b.y0 ?? 0) + b.h);
+      const h = b.profile ? profileHeight(b.profile, lx / b.w + 0.5) : b.h;
+      above[i] = Math.max(Number.isNaN(above[i]) ? 0 : above[i], (b.y0 ?? 0) + h);
     });
   // 4. auto boxes with a known height
   for (const bh of d.boxHeights ?? []) {
