@@ -13,7 +13,8 @@ import { MAP_BOX, UU_PER_METER, clampPan, dragTurn, fitZoom, screenToMap, turnTo
 import { useMapTransform } from "@/lib/useMapTransform";
 import { useMapMeta } from "@/lib/useData";
 import type { BoardTool } from "./board/Board3D";
-import { floorOutline, sight, useWalkGrid, type WalkGrid } from "@/lib/walk";
+import { wheelReader, wheelZoom } from "@/lib/wheel";
+import { floorOutline, sight, useWalkGrid, withDoorsShut, type WalkGrid } from "@/lib/walk";
 import { title } from "@/lib/format";
 import { AGENT_FOV, EMPTY, THEM_C, US_C, boardKey as key, loadBoard as load, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
 
@@ -23,13 +24,12 @@ function abilityTitle(name: string) {
   return s ? `${name}: ${z ? `${z.label} (${zoneLabel(z)})` : s.category}${s.cast.range ? `, range ${s.cast.range.v} m` : ""}` : `${name}: no data`;
 }
 
-function isFloor(g: WalkGrid | null, u: number, v: number) {
+/** Whether there is floor at a map point or within `pad` grid cells of it: the grid is coarse and thin floors sit next to wall lines. */
+function isFloor(g: WalkGrid | null, u: number, v: number, pad = 1) {
   if (!g) return true;
   const x = Math.floor(u * g.n);
   const y = Math.floor(v * g.n);
-  if (x < 0 || y < 0 || x >= g.n || y >= g.n) return false;
-  // a cell or its neighbours: the grid is coarse and thin floors sit next to wall lines
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (g.ok[Math.min(g.n - 1, Math.max(0, y + dy)) * g.n + Math.min(g.n - 1, Math.max(0, x + dx))]) return true;
+  for (let gy = Math.max(0, y - pad); gy <= Math.min(g.n - 1, y + pad); gy++) for (let gx = Math.max(0, x - pad); gx <= Math.min(g.n - 1, x + pad); gx++) if (g.ok[gy * g.n + gx]) return true;
   return false;
 }
 
@@ -67,7 +67,8 @@ const Board3D = dynamic(() => import("./board/Board3D"), {
 
 export function TacticsBoard({ map, theirComp, theirName }: { map: string; theirComp?: string[]; theirName: string }) {
   const icons = useIcons();
-  const grid = useWalkGrid(map);
+  const walk = useWalkGrid(map);
+  const grid = useMemo(() => (walk ? withDoorsShut(map, walk) : null), [map, walk]);
   const tf = useMapTransform(map);
   const { data: meta } = useMapMeta(map);
   const [view, setViewState] = useState<"2d" | "3d">(lastView);
@@ -97,6 +98,11 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
   const [sel, setSel] = useState<number | null>(null);
   const [armed, setArmed] = useState<Armed | null>(null);
   const [hover, setHover] = useState<Vec2 | null>(null);
+  /** Space held over the board: the left button turns the map and moves things, whatever tool is picked */
+  const [hold, setHold] = useState(false);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const actTool: BoardTool = hold ? "move" : tool;
+  const actArmed = hold ? null : armed;
   const [penColor, setPen] = useState("#F1F5F9");
   const [debug, setDebug] = useState(false);
   const [gridM, setGridM] = useState(10);
@@ -129,20 +135,46 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     ro.observe(el);
     return () => ro.disconnect();
   }, [view]);
-  // ctrl / cmd + wheel (and trackpad pinch) zooms about the cursor; plain wheel keeps scrolling the page
+  const zoomed = useCallback(
+    (v: Viewport, f: number, at: Vec2): Viewport => {
+      const fit = fitZoom(v.rotationDeg ?? 0, outline);
+      const next = zoomAt(v, f, at, fit);
+      // all the way out: the whole map, centred
+      const pan = (v.sizePx * (1 - fit)) / 2;
+      return next.zoom <= fit + 1e-6 ? { ...next, panX: pan, panY: pan } : next;
+    },
+    [outline],
+  );
+  const zoomBy = (f: number) => setVp((v) => zoomed(v, f, [v.sizePx / 2, v.sizePx / 2]));
+  const resetView = () => setVp((v) => ({ ...v, zoom: 1, panX: 0, panY: 0, rotationDeg: 0 }));
+  // the wheel or a pinch zooms about the cursor and a two-finger swipe slides, as in 3D; when there is
+  // nothing left to zoom out or slide, the page scrolls as usual
+  const vpNow = useRef(vp);
+  useEffect(() => {
+    vpNow.current = vp;
+  }, [vp]);
   useEffect(() => {
     const el = frameRef.current;
     if (!el) return;
+    const read = wheelReader();
+    let used = -Infinity;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      e.preventDefault();
+      const v = vpNow.current;
       const r = el.getBoundingClientRect();
-      setVp((v) => zoomAt(v, Math.exp(-e.deltaY * 0.002), [e.clientX - r.left, e.clientY - r.top], fitZoom(v.rotationDeg ?? 0, outline)));
+      const slide = read(e) === "slide";
+      const next = slide ? clampPan({ ...v, panX: v.panX - e.deltaX, panY: v.panY - e.deltaY }) : zoomed(v, wheelZoom(e), [e.clientX - r.left, e.clientY - r.top]);
+      const moved = Math.abs(next.zoom - v.zoom) > 1e-6 || Math.hypot(next.panX - v.panX, next.panY - v.panY) > 0.01;
+      if (moved) used = e.timeStamp;
+      // a sideways swipe or a pinch must never leave or zoom the page
+      else if (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY) && e.timeStamp - used > 400) return;
+      e.preventDefault();
+      if (!moved) return;
+      vpNow.current = next;
+      setVp(next);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [view, outline]);
-  const zoomBy = (f: number) => setVp((v) => zoomAt(v, f, [v.sizePx / 2, v.sizePx / 2], fitZoom(v.rotationDeg ?? 0, outline)));
+  }, [view, zoomed]);
 
   /** Pointer position in CSS pixels inside the frame. */
   const framePos = (e: { clientX: number; clientY: number }): Vec2 => {
@@ -151,6 +183,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
   };
   /** Pointer position in map units (0..1), through the zoomed and turned frame. */
   const pos = (e: { clientX: number; clientY: number }): Vec2 => screenToMap(vp, framePos(e));
+  /** Off the map: nothing to draw or place there, so a drag turns the map. */
+  const offMap = ([u, v]: Vec2) => !!grid && !isFloor(grid, u, v, Math.round((4 / (tf?.mapSideMeters() ?? 140)) * grid.n));
   const toWorld = (uv: Vec2): Vec2 => tf!.mapToWorld(uv);
   const headingYaw = (heading: number) => (tf ? tf.mapHeadingToYaw(heading) : 0);
   const defaultYaw = (t: Team) => headingYaw(t === "def" ? 180 : 0);
@@ -199,6 +233,34 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, tf]);
+
+  useEffect(() => {
+    const typing = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      return !!t && (t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || (t.tagName === "INPUT" && (t as HTMLInputElement).type !== "range"));
+    };
+    const down = (e: KeyboardEvent) => {
+      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.code === "Space" && boardRef.current?.matches(":hover")) {
+        e.preventDefault(); // no page scroll, no press of the last clicked button
+        setHold(true);
+      } else if (e.key.toLowerCase() === "r" && view === "2d") resetView();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space") return;
+      if (boardRef.current?.matches(":hover") && !typing(e)) e.preventDefault();
+      setHold(false);
+    };
+    const off = () => setHold(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", off);
+    };
+  }, [view]);
 
   const toggleRoster = (agentKey: string) =>
     update((s) => {
@@ -269,7 +331,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
       const spec = abilitySpec(selected.ability);
       if (spec) show(spec, selected, selected, "sel");
     }
-    if (armed?.kind === "ability" && hover) {
+    if (armed?.kind === "ability" && hover && !hold) {
       const spec = abilitySpec(armed.ability);
       if (spec) {
         const res = castFrom(armed, hover);
@@ -280,7 +342,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, armed, hover, st.items, tf, grid, vp.zoom, debug, st.us]);
+  }, [selected, armed, hold, hover, st.items, tf, grid, vp.zoom, debug, st.us]);
 
   const dragPayload = (it: Armed) => ({
     draggable: true,
@@ -446,6 +508,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         </div>
 
         {no3d && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] text-amber-300">{no3d} The 2D board still works as usual.</p>}
+        <div ref={boardRef}>
         {view === "3d" && tf && meta ? (
           <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-edge" data-testid="board-3d">
             <Board3D
@@ -456,6 +519,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
               selected={sel}
               armed={armed}
               tool={tool}
+              hold={hold}
               penColor={penColor}
               mapTurn={mapTurn}
               colorOf={color}
@@ -485,7 +549,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
             <MapCanvas map={map} callouts bare />
             <svg
               viewBox="0 0 1000 1000"
-              className={`absolute inset-0 h-full w-full touch-none overflow-visible ${tool !== "move" || armed ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
+              className={`absolute inset-0 h-full w-full touch-none overflow-visible ${actTool !== "move" || actArmed ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
               onContextMenu={(e) => e.preventDefault()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -501,38 +565,54 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                 if (!tf) return;
                 const uv = pos(e);
                 const w = toWorld(uv);
-                // right, middle or Shift + drag slides the map, whatever tool is picked
+                const turnMap = () => {
+                  (e.target as Element).setPointerCapture(e.pointerId);
+                  drag.current = { mode: "turn", sx: e.clientX, sy: e.clientY, last: framePos(e), moved: false };
+                };
+                // whatever tool is picked: a middle drag turns, a right or Shift + drag slides, and so
+                // does a drag that starts off the map turn (more than ~4 m from any floor, as in 3D)
+                if (e.button === 1) {
+                  e.preventDefault();
+                  turnMap();
+                  return;
+                }
                 if (e.button !== 0 || e.shiftKey) {
                   e.preventDefault();
                   (e.target as Element).setPointerCapture(e.pointerId);
                   drag.current = { mode: "pan", sx: e.clientX, sy: e.clientY, px: vp.panX, py: vp.panY, moved: false };
                   return;
                 }
-                if (armed) {
-                  place(armed, w);
+                if (actTool !== "measure" && offMap(uv)) {
+                  turnMap();
+                  return;
+                }
+                if (actArmed) {
+                  place(actArmed, w);
                   setArmed(null);
                   setHover(null);
                   return;
                 }
                 (e.target as Element).setPointerCapture(e.pointerId);
-                if (tool === "pen") {
+                if (actTool === "pen") {
                   drag.current = { mode: "draw" };
                   update((s) => ({ ...s, strokes: [...s.strokes, { c: penColor, pts: [w] }] }));
                   return;
                 }
-                if (tool === "measure") {
+                if (actTool === "measure") {
                   drag.current = { mode: "measure" };
                   setMeasure({ a: w, b: w });
                   return;
                 }
                 // anywhere empty: grab the map and turn it
-                drag.current = { mode: "turn", sx: e.clientX, sy: e.clientY, last: framePos(e), moved: false };
+                turnMap();
               }}
               onPointerMove={(e) => {
                 if (!tf) return;
-                const w = toWorld(pos(e));
+                const uv = pos(e);
+                const w = toWorld(uv);
                 if (armed || debug) setHover(w);
                 const d = drag.current;
+                if (!d) e.currentTarget.style.cursor = (actArmed || actTool === "pen") && offMap(uv) ? "grab" : "";
                 if (!d) return;
                 if (d.mode === "draw")
                   update((s) => {
@@ -603,9 +683,9 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                   return (
                     <g key={it.id}>
                       <g
-                        className={tool === "move" ? "cursor-move" : ""}
+                        className={actTool === "move" ? "cursor-move" : ""}
                         onPointerDown={(e) => {
-                          if (tool !== "move" || armed || e.button !== 0 || e.shiftKey) return;
+                          if (actTool !== "move" || actArmed || e.button !== 0 || e.shiftKey) return;
                           e.stopPropagation();
                           (e.target as Element).setPointerCapture(e.pointerId);
                           setSel(it.id);
@@ -621,7 +701,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                             strokeLinejoin="round"
                             className="cursor-grab"
                             onPointerDown={(e) => {
-                              if (armed || e.button !== 0 || e.shiftKey) return;
+                              if (actArmed || e.button !== 0 || e.shiftKey) return;
                               e.stopPropagation();
                               (e.target as Element).setPointerCapture(e.pointerId);
                               setSel(it.id);
@@ -659,7 +739,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
             <button onClick={() => zoomBy(1.5)} aria-label="Zoom in" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[16px] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">+</button>
             <button onClick={() => zoomBy(1 / 1.5)} aria-label="Zoom out" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[16px] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">−</button>
             {(mapTurn !== 0 || Math.abs(vp.zoom - minZoom) > 1e-6) && (
-              <button onClick={() => setVp((v) => ({ ...v, zoom: 1, panX: 0, panY: 0, rotationDeg: 0 }))} aria-label="Reset view" title="Back to the whole map, attackers at the bottom" className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-md bg-[#0B1120]/80 text-[#E2E8F0] hover:bg-[#0B1120]">
+              <button onClick={resetView} aria-label="Reset view" title="Back to the whole map, attackers at the bottom" className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-md bg-[#0B1120]/80 text-[#E2E8F0] hover:bg-[#0B1120]">
                 <Icon name="reset" size={14} />
               </button>
             )}
@@ -667,6 +747,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
           {tf && <ScaleBar tf={tf} vp={vp} />}
         </div>
         )}
+        </div>
+        <Controls busy={tool !== "move" || !!armed} />
         {!tf && <p className="text-[12.5px] text-slate-500">Waiting for this map&apos;s layout. Abilities are placed in game coordinates, so the board needs the map&apos;s transform first.</p>}
 
         {debug && tf && <ScaleCheck.Panel tf={tf} map={map} vp={vp} hover={hover} gridM={gridM} setGridM={setGridM} measure={measure} clearMeasure={() => setMeasure(null)} />}
@@ -705,15 +787,34 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         ) : (
           view === "3d" ? (
           <p className="text-[12.5px] text-slate-500">
-            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. Press anywhere empty and drag to turn the map and tilt the view. Slide over the map with a right drag or a two-finger swipe on a trackpad, and zoom toward the cursor with the wheel or a pinch; F focuses the selection, R resets the camera, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
+            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. F focuses the selection, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
           </p>
           ) : (
           <p className="text-[12.5px] text-slate-500">
-            Drag an agent or ability onto the map (or click it, then click the map). With the agent on the board, an ability shows its cast range and lands where that agent can cast it. Click something to move it, turn it by dragging the notch on its edge, with the Facing slider or the [ and ] keys, and remove it with the ×, a double-click, or Delete. Press anywhere empty on the map and drag to turn it. Zoom with the + and − buttons or Ctrl and the scroll wheel, and slide the map with a right drag or Shift and drag. Sizes come from the game wiki and are drawn to scale for this map. The board is saved per map in this browser.
+            Drag an agent or ability onto the map (or click it, then click the map). With the agent on the board, an ability shows its cast range and lands where that agent can cast it. Click something to move it, turn it by dragging the notch on its edge, with the Facing slider or the [ and ] keys, and remove it with the ×, a double-click, or Delete. Sizes come from the game wiki and are drawn to scale for this map. The board is saved per map in this browser.
           </p>
           )
         )}
       </div>
+    </div>
+  );
+}
+
+/** The map controls in one line: the same in 2D and 3D. `busy` = drawing or placing, when Space hands the mouse back to the map. */
+function Controls({ busy }: { busy: boolean }) {
+  const rows: [string, string][] = [
+    busy ? ["Hold Space + drag", "turn the map or move things"] : ["Drag", "turn the map"],
+    ["Right drag or two fingers", "slide"],
+    ["Wheel or pinch", "zoom"],
+    ["R", "reset"],
+  ];
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500" data-testid="board-controls">
+      {rows.map(([k, what]) => (
+        <span key={what}>
+          <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[11.5px] font-semibold text-slate-800">{k}</kbd> {what}
+        </span>
+      ))}
     </div>
   );
 }

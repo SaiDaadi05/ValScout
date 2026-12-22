@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { routeMask } from "@/lib/mapRoutes";
 import { mapImage, useMapMeta } from "@/lib/useData";
 
 export interface Pt {
@@ -139,8 +140,11 @@ export function MapCanvas({
   return (
     <div className={`relative aspect-square w-full ${bare ? "" : `overflow-hidden rounded-2xl border border-edge ${dark ? "bg-slate-900" : "map-glow"}`} ${className}`}>
       {!dark && !bare && <MapGlow />}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={mapImage(map)} alt={`${map} minimap`} className="absolute inset-0 h-full w-full select-none [filter:sepia(1)_hue-rotate(168deg)_saturate(2.2)_brightness(.8)_drop-shadow(0_0_10px_rgba(56,189,248,.35))]" draggable={false} />
+      {/* the colour and glow go on a wrapper, so they follow the picture after route lines are masked out */}
+      <span className="pointer-events-none absolute inset-0 [filter:sepia(1)_hue-rotate(168deg)_saturate(2.2)_brightness(.8)_drop-shadow(0_0_10px_rgba(56,189,248,.35))]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={mapImage(map)} alt={`${map} minimap`} className="absolute inset-0 h-full w-full select-none" style={{ maskImage: meta?.official ? routeMask(map) : undefined, maskSize: "100% 100%" }} draggable={false} />
+      </span>
       {error && <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-500">No map layout for {map}</div>}
       {layers
         .filter((l) => l.kind === "heat" && l.points.length)

@@ -35,6 +35,8 @@ export interface Board3DProps {
   selected: number | null;
   armed: Armed | null;
   tool: BoardTool;
+  /** Space is held: the left button turns and moves, whatever tool is picked or item is armed */
+  hold: boolean;
   penColor: string;
   /** how far the 2D map is turned (degrees clockwise): the camera shots start from the same side */
   mapTurn: number;
@@ -217,7 +219,7 @@ export default function Board3D(props: Board3DProps) {
             gl={{ antialias: settings.quality === "high", powerPreference: "high-performance", preserveDrawingBuffer: true }}
             camera={{ fov: 50, near: 0.1, far: frame.side * 6 }}
             onContextMenu={(e) => e.preventDefault()}
-            className={`!touch-none ${props.tool === "move" && !props.armed ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
+            className={`!touch-none ${props.hold || (props.tool === "move" && !props.armed) ? "cursor-grab active:cursor-grabbing" : "cursor-crosshair"}`}
             data-testid="board-3d-canvas"
           >
             <Scene {...props} model={model} frame={frame} settings={settings} setRig={setRig} initial={shot("reset")!} sites={sites} setDropPick={setDropPick} onSight={setSightReport} hideId={eyeOf !== null && eyeOf === props.selected ? eyeOf : null} />
@@ -320,8 +322,14 @@ function Scene({
     [camera, ray, model],
   );
 
-  /** A left press turns the view unless the board needs it: a tool, something to place, or a token under it. */
-  const canOrbit = useCallback((e: PointerEvent) => live.current.tool === "move" && !live.current.armed && !pickMarker(e), [pickMarker]);
+  /** A left press turns the view unless the board needs it: a token under it, or a tool or something to place over the map. */
+  const canOrbit = useCallback(
+    (e: PointerEvent) => {
+      const q = live.current;
+      return q.hold || (q.tool === "move" && !q.armed) ? !pickMarker(e) : !pickGround(e);
+    },
+    [pickMarker, pickGround],
+  );
 
   const world = (h: Hit): Vec2 => frame.sceneToWorld({ x: h.x, z: h.z });
 
@@ -359,14 +367,16 @@ function Scene({
     const down = (e: PointerEvent) => {
       const q = live.current;
       if (e.button !== 0 || e.shiftKey) return;
-      if (q.armed) {
+      const tool = q.hold ? "move" : q.tool;
+      if (q.armed && !q.hold) {
         const h = pickGround(e);
-        if (h) q.onPlace(q.armed, world(h), h.lift);
+        if (!h) return; // off the map: the camera turns, the item stays in hand
+        q.onPlace(q.armed, world(h), h.lift);
         q.onDisarm();
         setHover(null);
         return;
       }
-      if (q.tool === "sight") {
+      if (tool === "sight") {
         const m = pickMarker(e);
         const it = m ? q.state.items.find((i) => i.id === m.id) : null;
         let pt: [number, number, number] | null = null;
@@ -380,7 +390,7 @@ function Scene({
         if (pt) setSight((s) => (!s || s.b ? { a: pt!, b: null } : { a: s.a, b: pt }));
         return;
       }
-      if (q.tool === "pen") {
+      if (tool === "pen") {
         const h = pickGround(e);
         if (!h) return;
         el.setPointerCapture(e.pointerId);
@@ -400,11 +410,14 @@ function Scene({
     const move = (e: PointerEvent) => {
       const q = live.current;
       const d = drag.current;
-      if (q.armed && !d) {
-        setHover(pickGround(e));
+      if (!d) {
+        // off the map a drag turns the view with any tool: show it on the cursor
+        const busy = !q.hold && (q.armed || q.tool !== "move");
+        const h = busy && !e.buttons ? pickGround(e) : null;
+        el.style.cursor = busy && !e.buttons && !h ? "grab" : "";
+        if (q.armed && !e.buttons) setHover(h);
         return;
       }
-      if (!d) return;
       if (d.mode === "draw") {
         const h = pickGround(e);
         if (!h || !d.last) return;
@@ -459,7 +472,7 @@ function Scene({
 
   // ghost of what the armed item would do at the pointer
   let ghost: ReactNode = null;
-  if (p.armed && hover) {
+  if (p.armed && hover && !p.hold) {
     const at = world(hover);
     const place = p.resolve(p.armed, at);
     const spec = p.armed.kind === "ability" ? abilitySpec(p.armed.ability) : null;

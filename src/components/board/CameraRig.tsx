@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { wheelReader } from "@/lib/wheel";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 export interface CameraShot {
@@ -17,8 +18,8 @@ export interface RigApi {
 }
 
 /**
- * Orbit camera with smooth moves between shots. Mouse: dragging empty space orbits (as does Shift +
- * right drag anywhere), a right, middle or Shift + left drag slides over the map, the wheel zooms
+ * Orbit camera with smooth moves between shots. Mouse: dragging empty space (or a middle drag
+ * anywhere) orbits, a right or Shift + left drag slides over the map, the wheel zooms
  * toward the cursor. Trackpad: a two-finger swipe slides, a pinch zooms. `canOrbit` says whether
  * a left press is free for the camera; when the board needs it (select, drag, draw) it stays out. The scene only renders when something changes.
  */
@@ -31,7 +32,7 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
   useEffect(() => {
     const { camera, gl } = get();
     const c = new OrbitControls(camera, gl.domElement);
-    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
+    c.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
     c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
     c.screenSpacePanning = false;
     c.maxPolarAngle = Math.PI * 0.49;
@@ -57,12 +58,10 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
       c.touches.ONE = free ? THREE.TOUCH.ROTATE : null;
     };
     // two fingers on a trackpad slide the map; the rest (mouse wheel, pinch) is left to the controls to zoom
-    let last = { t: -Infinity, swipe: false };
+    const read = wheelReader();
     const wheel = (e: WheelEvent) => {
       tween.current = null;
-      const swipe = e.timeStamp - last.t < 200 ? last.swipe : isSwipe(e);
-      last = { t: e.timeStamp, swipe };
-      if (!swipe || e.ctrlKey || e.metaKey) return;
+      if (read(e) === "zoom") return;
       e.preventDefault();
       e.stopImmediatePropagation();
       c.pan(-e.deltaX, -e.deltaY);
@@ -110,17 +109,6 @@ export function CameraRig({ onReady, initial, side, canOrbit }: { onReady: (api:
     else tween.current = null;
   });
   return null;
-}
-
-/**
- * Whether a wheel event is a two-finger swipe rather than a mouse wheel. Browsers don't say, but a
- * swipe reports pixels with the old wheelDelta at exactly -3 times them, or moves sideways too;
- * wheel notches come in lines or in steps of 120. A pinch arrives with ctrlKey set.
- */
-export function isSwipe(e: { deltaX: number; deltaY: number; deltaMode: number; ctrlKey: boolean; wheelDeltaY?: number }): boolean {
-  if (e.ctrlKey || e.deltaMode !== 0) return false;
-  if (e.deltaX !== 0) return true;
-  return e.wheelDeltaY !== undefined && Math.abs(e.wheelDeltaY + 3 * e.deltaY) <= 3;
 }
 
 /** Shot looking at `target` from `dist` meters away, `polar` degrees from straight down, `azimuth` degrees (0 = from the bottom of the 2D map). */
