@@ -7,6 +7,7 @@
  * wall drawn as a staircase of cells becomes one straight edge; right-angle corners are kept.
  */
 import { COVER, FLOOR, LEDGE, VOID, WALL, type MapModel, type XZ } from "./types.ts";
+import { wallHeights } from "./detail.ts";
 
 export interface Poly {
   outer: XZ[];
@@ -285,6 +286,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   const slope = slopeCells(m);
   // cliff-edged maps: the band outside the outline is a parapet, not a wall
   const rimH = m.config.detail?.rim?.h;
+  const wallH = m.config.detail?.wallTops?.length ? wallHeights(m.config, n, m.cell) : null;
   for (let i = 0; i < N; i++) {
     const k = m.kind[i];
     const f = m.floor[i];
@@ -292,7 +294,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     if (k === WALL && m.authored?.[i]) continue;
     const into = rim[i] ? wall : core;
     if (k === WALL) into.push([i, f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight]);
-    else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallHeight)]);
+    else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallH?.[i] ?? wallHeight)]);
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);
   }

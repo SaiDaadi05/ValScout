@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { polygons, simplifyLoop, traceLoops, area } from "../src/lib/board3d/vector.ts";
-import { DEFAULT_MECH, detailHeight, rotatingDoorSegment, stampDetail } from "../src/lib/board3d/detail.ts";
-import { FLOOR, LEDGE, WALL, type MapDetail } from "../src/lib/board3d/types.ts";
+import { DEFAULT_MECH, detailHeight, rotatingDoorSegment, stampDetail, wallHeights } from "../src/lib/board3d/detail.ts";
+import { FLOOR, LEDGE, WALL, type MapConfig3D, type MapDetail } from "../src/lib/board3d/types.ts";
 
 test("a filled square traces to one 4-corner polygon", () => {
   const n = 8;
@@ -110,4 +110,17 @@ test("a closed door reaches the walls beside it, and the thin line it sits in is
   open[at(5, 0)] = WALL;
   stampDetail(open, n, cell, { doors: [{ type: "auto", name: "door", a: [5.1, 3.6], b: [5.1, 6], h: 3, conf: "medium" }], refs: [], open: [] }, DEFAULT_MECH);
   assert.equal(open[at(5, 2)], FLOOR);
+});
+
+test("measured wall heights apply near their points and blend between them; other walls keep the default", () => {
+  const cfg = (wallTops?: MapDetail["wallTops"]) => ({ wallHeight: { m: 5, accuracy: "estimated" }, detail: { wallTops } }) as unknown as MapConfig3D;
+  const n = 40;
+  const cell = 1;
+  const none = wallHeights(cfg(undefined), n, cell);
+  assert.ok(none.every((h) => h === 5));
+  const h = wallHeights(cfg([{ at: [5.5, 5.5], h: 10, r: 6, conf: "medium" }, { at: [11.5, 5.5], h: 6, r: 6, conf: "medium" }]), n, cell);
+  assert.ok(Math.abs(h[5 * n + 5] - 10) < 0.2, `at point ${h[5 * n + 5]}`);
+  assert.ok(Math.abs(h[5 * n + 11] - 6) < 0.2);
+  assert.ok(Math.abs(h[5 * n + 8] - 8) < 0.5 && h[5 * n + 8] < 10 && h[5 * n + 8] > 6, `between ${h[5 * n + 8]}`);
+  assert.equal(h[30 * n + 30], 5);
 });

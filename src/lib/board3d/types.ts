@@ -86,6 +86,11 @@ export interface MapDetail {
   anchors?: Record<string, XZ>;
   /** outer edge drawn as a low parapet of this height instead of full walls (cliff-edged maps) */
   rim?: { h: number; conf: Confidence; note?: string };
+  /**
+   * measured wall heights (metres above the floor at the wall): each outline or block wall within `r` metres
+   * (default 8) of a point takes the distance-weighted height of the points around it; other walls keep the default
+   */
+  wallTops?: { at: XZ; h: number; r?: number; conf: Confidence }[];
   /** walkable pieces (connected) under these points are not floor either */
   voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */
