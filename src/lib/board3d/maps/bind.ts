@@ -275,6 +275,13 @@ export const recon: MapRecon = {
         "note": "Video 1 69 s, video 2 55-72 s: the tower is a small walled room on a raised floor, entered by the ramp from the site or the corridor from defender spawn (sai, Dec 22). Height about 2.5 m, estimated."
       },
       {
+        "name": "A Tower platform",
+        "rect": [125.2, 41.0, 131.0, 44.8],
+        "y": 1.5,
+        "conf": "low",
+        "note": "ledge at about half the wall's height on the right of the funnel: players step out of the tower onto it and stay above the site (sai, Dec 22). Extent and height estimated."
+      },
+      {
         "name": "Lobby-Short corridor",
         "rect": [94.0, 86.4, 113.6, 93.6],
         "y": 1.2,
@@ -343,10 +350,10 @@ export const recon: MapRecon = {
         "h": 3.2,
         "openings": [
           { "s0": 8.0, "s1": 10.4, "top": 2.6 },
-          { "s0": 12.2, "s1": 16.0, "top": 2.4, "sill": 1.0 }
+          { "s0": 12.6, "s1": 14.6, "top": 2.6 }
         ],
         "conf": "medium",
-        "note": "tower room front: door at the top of the ramp (x 121.5-123.9) and a window over the site (video 2, 66-71 s)"
+        "note": "tower room front: door at the top of the ramp (x 121.5-123.9) and a door out onto the side platform (x 126.1-128.1) (video 2, 66-71 s; sai, Dec 22)"
       },
       {
         "name": "A Tower west wall",
@@ -371,17 +378,17 @@ export const recon: MapRecon = {
           62.6
         ],
         "t": 0.5,
-        "h": 4.2,
+        "h": 3.4,
         "openings": [
           {
             "s0": 2.5,
             "s1": 5.5,
-            "top": 3.2,
+            "top": 2.3,
             "sill": 1.0
           }
         ],
         "conf": "medium",
-        "note": "Review: thick window line on the grid at x 43.6-47.6, z 62.6; square-topped window with a ~1 m sill (video 3, 26-41 s and 138-140 s)"
+        "note": "Review: thick window line on the grid at x 43.6-47.6, z 62.6; a frame: solid wall with one square hole, sill ~1 m, top below the cutaway line so it reads as a box with a hole (video 3, 26-41 s and 138-140 s; sai, Dec 22)"
       }
     ],
     "boxes": [
@@ -394,10 +401,10 @@ export const recon: MapRecon = {
         "w": 8.4,
         "d": 2.7,
         "h": 2.6,
-        "profile": [[0, 1.3], [0.25, 1.3], [0.5, 2.6], [1, 2.6]],
+        "profile": [[0, 2.6], [0.5, 2.6], [0.75, 1.3], [1, 1.3]],
         "kind": "machine",
         "conf": "medium",
-        "note": "small truck: tall flat cargo back (east half), slopes down over a quarter, low flat hood (west end) (video 2 73-74 s; sai, Dec 22)"
+        "note": "small truck: tall flat cargo back (west half), slopes down over a quarter, low flat hood (east end) (video 2 73-74 s; sai, Dec 22)"
       },
       {
         "name": "A L-crate arm",
@@ -478,6 +485,9 @@ export const recon: MapRecon = {
         "conf": "low",
         "note": "Review: rect on the grid at x 47.5-49.8, z 67.8-70.5; stepped box in wiki B Window (stands on the 1.0 Hookah floor)"
       }
+    ],
+    "walkable": [
+      [125.2, 41.0, 131.0, 44.8]
     ],
     "remove": [
       [119.2, 69.0, 120.7, 70.4],

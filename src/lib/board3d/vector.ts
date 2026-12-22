@@ -9,6 +9,8 @@
 import { COVER, FLOOR, LEDGE, VOID, WALL, type MapModel, type XZ } from "./types.ts";
 import { wallHeights } from "./detail.ts";
 
+/** section cuts are measured from levels this far apart (m) */
+const CUT_STEP = 1.25;
 /** a cell with its height band, and for walls the level a section cut is measured from */
 type CellH = [number, number, number, number?];
 
@@ -298,7 +300,12 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     if (walk[i] && !slope[i] && Math.round(f / FLOOR_STEP) * FLOOR_STEP > base + FLOOR_STEP / 2) floorCells.push([i, base, f]);
     if (k === WALL && m.authored?.[i]) continue;
     const into = rim[i] ? wall : core;
-    if (k === WALL) into.push([i, f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight, m.wallBase ? Math.max(f, m.wallBase[i]) : f]);
+    if (k === WALL) {
+      // the section cut is measured from a coarse level (1.25 m steps), so small floor differences don't
+      // break a mass's cut top into layers; inside a mass the bottom is hidden, so it sits on the base
+      const lv = Math.round((m.wallBase ? Math.max(f, m.wallBase[i]) : f) / CUT_STEP) * CUT_STEP;
+      into.push([i, into === core ? base : f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight, lv]);
+    }
     else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallH?.[i] ?? wallHeight)]);
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);

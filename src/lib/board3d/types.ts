@@ -96,6 +96,8 @@ export interface MapDetail {
    * (default 8) of a point takes the distance-weighted height of the points around it; other walls keep the default
    */
   wallTops?: { at: XZ; h: number; r?: number; conf: Confidence }[];
+  /** solid on the minimap but walkable in game (ledges you can stand on): cleared to floor */
+  walkable?: Rect[];
   /** walkable pieces (connected) under these points are not floor either */
   voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */
