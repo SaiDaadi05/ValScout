@@ -680,7 +680,7 @@ function simpleSolid(m: MapModel, w: number, px: number, src: Uint8Array, cells:
   };
   const want = new Uint8Array(W);
   for (let i = 0; i < W; i++) {
-    if (out[i]) want[i] = d[i] <= bandPx ? 1 : 0;
+    if (out[i]) want[i] = d[i] <= bandPx || inSolid(i) ? 1 : 0;
     else if (!Number.isNaN(lv[i]) || inSolid(i)) want[i] = 1;
     else {
       // a transparent pixel inside the map is filled, unless the map made its cell walkable (detail.walkable)
