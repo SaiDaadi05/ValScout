@@ -247,8 +247,18 @@ function grouped(n: number, cell: number, cells: Iterable<CellH>, eps: number, m
 export function slopeCells(m: MapModel): Uint8Array {
   const n = m.n;
   const out = new Uint8Array(n * n);
+  // simplified maps: every gentle level change is a smooth surface (up to 30 cm a cell); only authored
+  // stairs keep their treads
+  const simplify = !!m.config.detail?.simplify;
+  const lim = simplify ? 0.3 : 0.15;
+  const treads = simplify ? (m.config.detail?.stairs ?? []).filter((s) => !s.ramp).map((s) => s.rect) : [];
   for (let i = 0; i < n * n; i++) {
     if (m.kind[i] !== FLOOR) continue;
+    if (treads.length) {
+      const x = ((i % n) + 0.5) * m.cell;
+      const z = (((i / n) | 0) + 0.5) * m.cell;
+      if (treads.some(([x0, z0, x1, z1]) => x >= x0 - 0.3 && x <= x1 + 0.3 && z >= z0 - 0.3 && z <= z1 + 0.3)) continue;
+    }
     const x = i % n;
     const y = (i / n) | 0;
     let hi = 0;
@@ -260,8 +270,20 @@ export function slopeCells(m: MapModel): Uint8Array {
       if (m.kind[j] !== FLOOR) continue;
       hi = Math.max(hi, Math.abs(m.floor[j] - m.floor[i]));
     }
-    if (hi > 0.004 && hi < 0.15) out[i] = 1;
+    if (hi > (simplify ? 1e-4 : 0.004) && hi < lim) out[i] = 1;
   }
+  // simplified maps: the smooth surface also runs two cells under the walls beside it, so where a wall's
+  // (pixel-traced) face stands inside a cell the slope shows there too, instead of cell steps
+  if (simplify)
+    for (let pass = 0; pass < 2; pass++) {
+      const add: number[] = [];
+      for (let i = 0; i < n * n; i++) {
+        if (out[i] || m.kind[i] !== WALL) continue;
+        const x = i % n;
+        if ((x > 0 && out[i - 1]) || (x < n - 1 && out[i + 1]) || (i >= n && out[i - n]) || (i < n * n - n && out[i + n])) add.push(i);
+      }
+      for (const i of add) out[i] = 1;
+    }
   return out;
 }
 
@@ -277,7 +299,8 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     }
   if (!Number.isFinite(base)) base = 0;
   base = q(base);
-  const slabMask = dilate(walk, n, 2);
+  // simplified maps: the ground reaches well under the masses, so no gap opens where a mass edge and the grid disagree
+  const slabMask = dilate(walk, n, m.config.detail?.simplify ? 6 : 2);
   const band = dilate(walk, n, Math.max(1, Math.round(1 / m.cell)));
   const floorCells: CellH[] = [];
   const wall: CellH[] = [];
@@ -323,19 +346,28 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   }
   // raised floors reach one cell under the walls beside them, so no strip of base floor shows where
   // the (thinner, pixel-traced) wall face stands inside a wall cell
-  for (let i = 0; i < N; i++) {
-    if (!solid[i]) continue;
-    const x = i % n;
-    const y = (i / n) | 0;
-    let hi = -Infinity;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const xx = x + dx;
-      const yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
-      const j = yy * n + xx;
-      if (walk[j] && !slope[j]) hi = Math.max(hi, Math.round(m.floor[j] / FLOOR_STEP) * FLOOR_STEP);
+  // (simplified maps: three cells, so a slanted wall face never shows the cell steps of the floor's edge)
+  {
+    let lvl = new Float32Array(N).fill(-Infinity);
+    for (let i = 0; i < N; i++) if (walk[i] && (simplify || !slope[i])) lvl[i] = Math.round(m.floor[i] / FLOOR_STEP) * FLOOR_STEP;
+    for (let pass = 0; pass < (simplify ? 3 : 1); pass++) {
+      const nx = new Float32Array(lvl);
+      for (let i = 0; i < N; i++) {
+        if (!solid[i] || (simplify && lvl[i] > -Infinity)) continue;
+        const x = i % n;
+        const y = (i / n) | 0;
+        let hi = lvl[i];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+          hi = Math.max(hi, lvl[yy * n + xx]);
+        }
+        nx[i] = hi;
+      }
+      lvl = nx;
     }
-    if (hi > base + FLOOR_STEP / 2) floorCells.push([i, base, hi]);
+    for (let i = 0; i < N; i++) if (solid[i] && !slope[i] && lvl[i] > base + FLOOR_STEP / 2) floorCells.push([i, base, lvl[i]]);
   }
   const fine = m.fine ? fineLayers(m, wall, core, cover, ledge) : null;
   // simplified maps: what the minimap only hints at is left out: tiny stubs, rails against a wall, and thin
@@ -364,7 +396,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   return {
     base,
     slab: polygons(slabMask, n, m.cell, 0.3, 1),
-    floor: grouped(n, m.cell, floorCells, 0.2, 0.1, FLOOR_STEP),
+    floor: grouped(n, m.cell, floorCells, simplify ? 0.5 : 0.2, simplify ? 1.5 : 0.1, FLOOR_STEP),
     ...(fine ?? {
       wall: grouped(n, m.cell, wall, 0.3, 0.2),
       core: grouped(n, m.cell, core, 0.3, 0.5),
@@ -542,14 +574,194 @@ function fineLayers(m: MapModel, wall: CellH[], core: CellH[], cover: CellH[], l
     const f = m.floor[gz * n + gx] + (b.y0 ?? 0);
     return { poly: { outer, holes: [] }, y0: f, y1: f + b.h };
   });
+  if (m.config.detail?.simplify) {
+    const solid = simpleSolid(m, w, px, cls, fw.concat(fc));
+    return {
+      wall: [],
+      core: solid,
+      // the ground under the masses is exactly their outline
+      footprint: solid.filter((p) => p.cb === undefined).map((p) => p.poly),
+      cover: grouped(w, px, fb, 0.25, 0.3).concat(exact),
+      ledge: grouped(w, px, fl, 0.25, 0.02),
+    };
+  }
   return {
     wall: grouped(w, px, fw, FINE_EPS, 0.02),
-    // simplified maps: mass interiors and the outer band get straighter outlines (no cell staircase)
-    core: grouped(w, px, fc, m.config.detail?.simplify ? 0.45 : FINE_EPS * 1.5, 0.2),
+    core: grouped(w, px, fc, FINE_EPS * 1.5, 0.2),
     footprint: polygons(foot, w, px, FINE_EPS * 1.5, 0.2),
     cover: grouped(w, px, fb, FINE_EPS * 0.8, 0.05).concat(exact),
     ledge: grouped(w, px, fl, FINE_EPS * 0.8, 0.02),
   };
+}
+
+/**
+ * Simplified maps: every wall and filler mass is one solid with one flat top, traced once from the minimap.
+ * Holes the minimap leaves inside a mass are filled. The section cut keeps a few coarse levels (so walls by
+ * raised ground are cut higher); each level is smoothed (no saw-tooth edge) and drawn as a prism nested in
+ * the one below it, so neighbouring levels never leave a gap between them.
+ */
+function simpleSolid(m: MapModel, w: number, px: number, src: Uint8Array, cells: CellH[]): Prism[] {
+  const W = w * w;
+  // lines the map clears (teleporter routes) are not floor: they count as transparent here
+  const cls = new Uint8Array(src);
+  for (let i = 0; i < W; i++) {
+    if (cls[i] === 0) continue;
+    const c = Math.min(m.n - 1, Math.floor((((i / w) | 0) * px) / m.cell)) * m.n + Math.min(m.n - 1, Math.floor(((i % w) * px) / m.cell));
+    if (m.kind[c] === VOID) cls[i] = 0;
+  }
+  const lv = new Float32Array(W).fill(NaN);
+  let base = Infinity;
+  let top = -Infinity;
+  for (const [p, a, b, c] of cells) {
+    lv[p] = Math.round((c ?? a) / CUT_STEP) * CUT_STEP;
+    base = Math.min(base, a);
+    top = Math.max(top, b);
+  }
+  if (!Number.isFinite(base)) return [];
+  const T = Math.round((m.config.detail?.solidTop ?? top) * 2) / 2;
+  // the outside: transparent pixels the image border reaches. Every other transparent pixel is inside a
+  // mass (filled), and the outside within 1 m of the map is the band behind the outer walls, measured in
+  // pixels (round, not in cell steps)
+  const out = new Uint8Array(W);
+  const q: number[] = [];
+  for (let i = 0; i < w; i++)
+    for (const j of [i, W - w + i, i * w, i * w + w - 1])
+      if (cls[j] === 0 && !out[j]) {
+        out[j] = 1;
+        q.push(j);
+      }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    const x = i % w;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+      if (j >= 0 && j < W && !out[j] && cls[j] === 0) {
+        out[j] = 1;
+        q.push(j);
+      }
+  }
+  // chamfer distance (in pixels) from the map, over the outside
+  const d = new Float32Array(W);
+  for (let i = 0; i < W; i++) d[i] = out[i] ? 1e9 : 0;
+  const D1 = 1;
+  const D2 = Math.SQRT2;
+  for (let y = 0; y < w; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!d[i]) continue;
+      let v = d[i];
+      if (x > 0) v = Math.min(v, d[i - 1] + D1);
+      if (y > 0) {
+        v = Math.min(v, d[i - w] + D1);
+        if (x > 0) v = Math.min(v, d[i - w - 1] + D2);
+        if (x < w - 1) v = Math.min(v, d[i - w + 1] + D2);
+      }
+      d[i] = v;
+    }
+  for (let y = w - 1; y >= 0; y--)
+    for (let x = w - 1; x >= 0; x--) {
+      const i = y * w + x;
+      if (!d[i]) continue;
+      let v = d[i];
+      if (x < w - 1) v = Math.min(v, d[i + 1] + D1);
+      if (y < w - 1) {
+        v = Math.min(v, d[i + w] + D1);
+        if (x < w - 1) v = Math.min(v, d[i + w + 1] + D2);
+        if (x > 0) v = Math.min(v, d[i + w - 1] + D2);
+      }
+      d[i] = v;
+    }
+  const bandPx = 1 / px;
+  const want = new Uint8Array(W);
+  for (let i = 0; i < W; i++) {
+    if (out[i]) want[i] = d[i] <= bandPx ? 1 : 0;
+    else if (!Number.isNaN(lv[i])) want[i] = 1;
+    else {
+      // a transparent pixel inside the map is filled, unless the map made its cell walkable (detail.walkable)
+      const c = Math.min(m.n - 1, Math.floor((((i / w) | 0) * px) / m.cell)) * m.n + Math.min(m.n - 1, Math.floor(((i % w) * px) / m.cell));
+      want[i] = cls[i] === 0 && m.kind[c] !== FLOOR && m.kind[c] !== COVER && m.kind[c] !== LEDGE ? 1 : 0;
+    }
+    if (!want[i]) lv[i] = NaN;
+  }
+  // new pixels take the level of the nearest solid pixel
+  const fr: number[] = [];
+  for (let i = 0; i < W; i++) if (!Number.isNaN(lv[i])) fr.push(i);
+  for (let h = 0; h < fr.length; h++) {
+    const i = fr[h];
+    const x = i % w;
+    for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+      if (j >= 0 && j < W && want[j] && Number.isNaN(lv[j])) {
+        lv[j] = lv[i];
+        fr.push(j);
+      }
+  }
+  const solid = new Uint8Array(W);
+  for (let i = 0; i < W; i++) solid[i] = Number.isNaN(lv[i]) ? 0 : 1;
+  // each separate mass is cut at its most common level, so its cut top is one flat surface
+  {
+    const comp = new Int32Array(W).fill(-1);
+    for (let s0 = 0; s0 < W; s0++) {
+      if (!solid[s0] || comp[s0] >= 0) continue;
+      const list = [s0];
+      comp[s0] = s0;
+      const count = new Map<number, number>();
+      for (let h = 0; h < list.length; h++) {
+        const i = list[h];
+        count.set(lv[i], (count.get(lv[i]) ?? 0) + 1);
+        const x = i % w;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
+          if (j >= 0 && j < W && solid[j] && comp[j] < 0) {
+            comp[j] = s0;
+            list.push(j);
+          }
+      }
+      let mode = lv[s0];
+      for (const [v, c] of count) if (c > (count.get(mode) ?? 0)) mode = v;
+      for (const i of list) lv[i] = mode;
+    }
+  }
+  const levels = [...new Set(Array.from(lv).filter((v) => !Number.isNaN(v)))].sort((a, b) => a - b);
+  const r = Math.max(1, Math.round(2.5 / px));
+  const res: Prism[] = [];
+  let prev: Uint8Array = solid;
+  levels.forEach((L, k) => {
+    let mask: Uint8Array;
+    if (k === 0) mask = solid;
+    else {
+      // majority over a 3 m square: level edges come out straight, small islands of a level go
+      const raw = new Uint8Array(W);
+      for (let i = 0; i < W; i++) raw[i] = lv[i] >= L - 1e-6 ? 1 : 0;
+      const sm = boxMean(raw, w, r);
+      mask = new Uint8Array(W);
+      for (let i = 0; i < W; i++) mask[i] = prev[i] && sm[i] > 0.5 ? 1 : 0;
+    }
+    for (const poly of polygons(mask, w, px, 0.45, k === 0 ? 0.5 : 25)) res.push({ poly, y0: base, y1: T, ...(L !== base ? { cb: L } : {}) });
+    prev = mask;
+  });
+  return res;
+}
+
+/** mean of a 0/1 mask over a (2r+1) square around each pixel (summed-area table) */
+function boxMean(mask: Uint8Array, w: number, r: number): Float32Array {
+  const S = new Float64Array((w + 1) * (w + 1));
+  for (let y = 0; y < w; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += mask[y * w + x];
+      S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row;
+    }
+  }
+  const o = new Float32Array(w * w);
+  for (let y = 0; y < w; y++) {
+    const y0 = Math.max(0, y - r);
+    const y1 = Math.min(w, y + r + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(w, x + r + 1);
+      const s = S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0];
+      o[y * w + x] = s / ((y1 - y0) * (x1 - x0));
+    }
+  }
+  return o;
 }
 
 function dilate(mask: Uint8Array, n: number, r: number): Uint8Array {

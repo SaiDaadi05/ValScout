@@ -93,6 +93,8 @@ export interface MapDetail {
   rim?: { h: number; conf: Confidence; note?: string };
   /** draw the map simply: level rails, no tiny stubs, walls in whole runs (maps checked against footage) */
   simplify?: boolean;
+  /** simplified maps: one flat top for every wall and filler mass (m); default the highest wall top */
+  solidTop?: number;
   /**
    * measured wall heights (metres above the floor at the wall): each outline or block wall within `r` metres
    * (default 8) of a point takes the distance-weighted height of the points around it; other walls keep the default
