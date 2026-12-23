@@ -350,6 +350,15 @@ export const recon: MapRecon = {
         "note": "three low steps up from the spawn corridor into B Link (sai, Dec 23)"
       },
       {
+        "rect": [50.0, 72.6, 65.0, 89.5],
+        "up": "n",
+        "y0": 0.0,
+        "y1": 0.6,
+        "ramp": true,
+        "conf": "low",
+        "note": "B Short rises smoothly up to the B Window (Hookah) floor (sai, Dec 23)"
+      },
+      {
         "rect": [54.6, 90.0, 60.6, 96.9],
         "up": "s",
         "y0": 0.0,
@@ -421,6 +430,11 @@ export const recon: MapRecon = {
       }
     ],
     "boxes": [
+      {"name": "A Lobby corner box", "c": [126.05, 94.8], "w": 2.1, "d": 2.1, "h": 1.8, "kind": "box", "conf": "low", "note": "L-shaped box in the wall corner: the shape is right, the arm toward the lobby is a step lower (sai, Dec 23)"},
+      {"name": "A Lobby corner box step", "c": [125.55, 96.45], "w": 1.1, "d": 1.3, "h": 1.0, "kind": "box", "conf": "low"},
+      {"name": "A Short recess platform", "c": [111.05, 87.25], "w": 7.1, "d": 1.9, "h": 1.6, "kind": "box", "conf": "low", "note": "the L-shaped recess above the lobby stairs: the long side is a platform at half height, the short side a quarter-height step up to it (sai, Dec 23; place and heights estimated)"},
+      {"name": "A Short recess step", "c": [113.75, 89.1], "w": 1.7, "d": 1.8, "h": 0.8, "kind": "box", "conf": "low"},
+      {"name": "B Fountain wall box", "c": [48.05, 110.7], "w": 1.9, "d": 2.2, "h": 2.6, "kind": "box", "conf": "low", "note": "plain box against the wall by the fountain, as tall as the cut wall top (sai, Dec 23)"},
       {"name": "B Fountain rim", "c": [36.75, 105.0], "w": 2.64, "d": 0.35, "rot": 90.0, "h": 0.5, "kind": "box", "conf": "low", "note": "fountain rebuilt: octagon rim at half the old height, a closed eight-point star inside, a small flower-shaped spout in the middle (sai, Dec 23)"},
       {"name": "B Fountain rim", "c": [35.89, 107.09], "w": 2.64, "d": 0.35, "rot": 135.0, "h": 0.5, "kind": "box", "conf": "low"},
       {"name": "B Fountain rim", "c": [33.8, 107.95], "w": 2.64, "d": 0.35, "rot": 180.0, "h": 0.5, "kind": "box", "conf": "low"},
@@ -585,6 +599,9 @@ export const recon: MapRecon = {
     ],
     "simplify": true,
     "solidTop": 6.5,
+    "solid": [
+      [136.6, 79.6, 138.6, 84.6]
+    ],
     "walkable": [
       [125.2, 41.0, 131.0, 44.8]
     ],
@@ -601,11 +618,13 @@ export const recon: MapRecon = {
       [98.6, 74.3, 101.6, 80.3],
       [77.4, 85.8, 80.4, 89.1],
       [25.2, 58.4, 28.2, 63.2],
-      [30.3, 101.5, 37.3, 108.5]
+      [30.3, 101.5, 37.3, 108.5],
+      [124.6, 93.4, 127.5, 97.4],
+      [107.2, 86.0, 114.8, 90.2],
+      [46.7, 109.4, 49.4, 112.1]
     ],
     "boxHeights": [
-      { "at": [112.5, 67.4], "h": 0.6, "conf": "low" },
-      { "at": [111.5, 87.7], "h": 1.0, "conf": "low" }
+      { "at": [112.5, 67.4], "h": 0.6, "conf": "low" }
     ],
     "wallTops": [
       { "at": [64.4, 38.7], "h": 9.0, "r": 6, "conf": "low" },

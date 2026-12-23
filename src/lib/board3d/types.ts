@@ -102,6 +102,8 @@ export interface MapDetail {
   wallTops?: { at: XZ; h: number; r?: number; conf: Confidence }[];
   /** solid on the minimap but walkable in game (ledges you can stand on): cleared to floor */
   walkable?: Rect[];
+  /** areas drawn as floor on the minimap that are solid (a passage narrower than drawn) */
+  solid?: Rect[];
   /** walkable pieces (connected) under these points are not floor either */
   voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */

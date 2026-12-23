@@ -671,10 +671,17 @@ function simpleSolid(m: MapModel, w: number, px: number, src: Uint8Array, cells:
       d[i] = v;
     }
   const bandPx = 1 / px;
+  const solidRects = m.config.detail?.solid ?? [];
+  const inSolid = (i: number) => {
+    if (!solidRects.length) return false;
+    const x = ((i % w) + 0.5) * px;
+    const z = (((i / w) | 0) + 0.5) * px;
+    return solidRects.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  };
   const want = new Uint8Array(W);
   for (let i = 0; i < W; i++) {
     if (out[i]) want[i] = d[i] <= bandPx ? 1 : 0;
-    else if (!Number.isNaN(lv[i])) want[i] = 1;
+    else if (!Number.isNaN(lv[i]) || inSolid(i)) want[i] = 1;
     else {
       // a transparent pixel inside the map is filled, unless the map made its cell walkable (detail.walkable)
       const c = Math.min(m.n - 1, Math.floor((((i / w) | 0) * px) / m.cell)) * m.n + Math.min(m.n - 1, Math.floor(((i % w) * px) / m.cell));
