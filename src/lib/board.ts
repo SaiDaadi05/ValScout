@@ -59,6 +59,14 @@ interface LegacyItem {
 
 export type Armed = Pick<Item, "kind" | "team" | "agent" | "ability">;
 
+/**
+ * Sets a team's lineup. Agents left out of it come off the board too, with every ability they had
+ * placed; the other team, even when it plays the same agent, and the drawings stay as they are.
+ */
+export function withLineup(s: BoardState, team: Team, agents: string[]): BoardState {
+  return { ...s, rosters: { ...s.rosters, [team]: agents }, items: s.items.filter((i) => i.team !== team || agents.includes(i.agent)) };
+}
+
 export const US_C = "#38BDF8";
 export const THEM_C = "#FB7185";
 export const EMPTY: BoardState = { v: 2, items: [], strokes: [], rosters: { atk: [], def: [] }, us: "def" };

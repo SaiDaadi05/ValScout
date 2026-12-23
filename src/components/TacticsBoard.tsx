@@ -16,7 +16,7 @@ import type { BoardTool } from "./board/Board3D";
 import { wheelReader, wheelZoom } from "@/lib/wheel";
 import { floorOutline, sight, useWalkGrid, withDoorsShut, type WalkGrid } from "@/lib/walk";
 import { title } from "@/lib/format";
-import { AGENT_FOV, EMPTY, THEM_C, US_C, boardKey as key, loadBoard as load, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
+import { AGENT_FOV, EMPTY, THEM_C, US_C, boardKey as key, loadBoard as load, withLineup, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
 
 function abilityTitle(name: string) {
   const s = abilitySpec(name);
@@ -215,8 +215,13 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     setSel(id);
   };
   const setItem = (id: number, f: (i: Item) => Item) => update((s) => ({ ...s, items: s.items.map((i) => (i.id === id ? f(i) : i)) }));
-  const dropFromLineup = (t: Team, agentKey: string) =>
-    update((s) => ({ ...s, rosters: { ...s.rosters, [t]: s.rosters[t].filter((a) => a !== agentKey) } }));
+  /** Changes a lineup; whoever is left out also leaves the board, the selection and the cursor. */
+  const setLineup = (t: Team, agents: string[]) => {
+    update((s) => withLineup(s, t, agents));
+    if (selected?.team === t && !agents.includes(selected.agent)) setSel(null);
+    if (armed?.team === t && !agents.includes(armed.agent)) setArmed(null);
+  };
+  const dropFromLineup = (t: Team, agentKey: string) => setLineup(t, st.rosters[t].filter((a) => a !== agentKey));
   const remove = (id: number) => {
     update((s) => ({ ...s, items: s.items.filter((i) => i.id !== id) }));
     setSel(null);
@@ -262,12 +267,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     };
   }, [view]);
 
-  const toggleRoster = (agentKey: string) =>
-    update((s) => {
-      const r = s.rosters[team];
-      const next = r.includes(agentKey) ? r.filter((a) => a !== agentKey) : [...r, agentKey];
-      return { ...s, rosters: { ...s.rosters, [team]: next } };
-    });
+  const toggleRoster = (agentKey: string) => (roster.includes(agentKey) ? dropFromLineup(team, agentKey) : update((s) => ({ ...s, rosters: { ...s.rosters, [team]: [...s.rosters[team], agentKey] } })));
 
   const shapes = useMemo(() => {
     const out: ReactNode[] = [];
@@ -398,7 +398,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
             <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">{team === "atk" ? "Attack" : "Defense"} lineup · {roster.length}</span>
             <span className="sr-only">Click an agent to add it, or drag it straight onto the map.</span>
             {team !== st.us && theirComp && theirComp.length === 5 && (
-              <button onClick={() => update((s) => ({ ...s, rosters: { ...s.rosters, [team]: theirComp.map((a) => a.toLowerCase()) } }))} className="text-[12px] font-medium text-sky-300 hover:underline">
+              <button onClick={() => setLineup(team, theirComp.map((a) => a.toLowerCase()))} className="text-[12px] font-medium text-sky-300 hover:underline">
                 Use {theirName}&apos;s comp
               </button>
             )}
@@ -412,7 +412,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("text/plain", JSON.stringify({ kind: "agent", team, agent: a.key }))}
                   onClick={() => toggleRoster(a.key)}
-                  title={`${a.name}: click to add to the lineup, or drag onto the map`}
+                  title={on ? `${a.name}: click to take out of the lineup and off the map` : `${a.name}: click to add to the lineup, or drag onto the map`}
                   className={`aspect-square cursor-grab overflow-hidden rounded-md ${on ? "" : "opacity-50 grayscale hover:opacity-100 hover:grayscale-0"}`} style={{ boxShadow: on ? `inset 0 0 0 2px ${color(team)}` : undefined }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={a.src} alt={a.name} className="h-full w-full" />
@@ -449,7 +449,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                     );
                   })}
                 </div>
-                <button onClick={() => dropFromLineup(team, k)} title={`Take ${a.name} out of the lineup`} aria-label={`Take ${a.name} out of the lineup`} className="ml-auto flex h-7 w-7 flex-none items-center justify-center rounded-md text-[16px] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-900">
+                <button onClick={() => dropFromLineup(team, k)} title={`Take ${a.name} out of the lineup and off the map`} aria-label={`Take ${a.name} out of the lineup`} className="ml-auto flex h-7 w-7 flex-none items-center justify-center rounded-md text-[16px] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-900">
                   ×
                 </button>
               </div>
@@ -670,12 +670,12 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                 st.items.map((it) => {
                   const isSel = it.id === sel;
                   const src = it.kind === "agent" ? icons.agent(it.agent) : icons.ability(it.ability)?.src;
-                  const r = (it.kind === "agent" ? 19 : 15) * mk;
+                  const r = (it.kind === "agent" ? 13 : 10) * mk;
                   const [x, y] = tf.worldToBox([it.x, it.y]);
                   const a = (tf.yawToMapHeading(it.yaw) * Math.PI) / 180;
                   // facing notch: a small chevron on the ring's edge, pointing the way they face
-                  const R = r + 3 * mk;
-                  const tip = R + (isSel ? 13 : 10) * mk;
+                  const R = r + 2 * mk;
+                  const tip = R + (isSel ? 10 : 7) * mk;
                   const half = 0.42;
                   const pt = (ang: number, d: number) => `${x + Math.sin(ang) * d},${y - Math.cos(ang) * d}`;
                   const notch = `${pt(a - half, R - mk)} ${pt(a, tip)} ${pt(a + half, R - mk)}`;
@@ -697,7 +697,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                             points={notch}
                             fill={isSel ? "#F8FAFC" : color(it.team)}
                             stroke="#0B1120"
-                            strokeWidth={1.5 * mk}
+                            strokeWidth={mk}
                             strokeLinejoin="round"
                             className="cursor-grab"
                             onPointerDown={(e) => {
@@ -711,7 +711,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                             <title>Drag to turn</title>
                           </polygon>
                         )}
-                        <circle cx={x} cy={y} r={r + 3 * mk} fill="#0B1120" stroke={color(it.team)} strokeWidth={(isSel ? 5 : 3) * mk} onDoubleClick={() => remove(it.id)} />
+                        <circle cx={x} cy={y} r={R} fill="#0B1120" stroke={color(it.team)} strokeWidth={(isSel ? 3.5 : 2) * mk} onDoubleClick={() => remove(it.id)} />
                         {src && <image className="map-upright" href={src} x={x - r * (it.kind === "agent" ? 1 : 0.75)} y={y - r * (it.kind === "agent" ? 1 : 0.75)} width={r * (it.kind === "agent" ? 2 : 1.5)} height={r * (it.kind === "agent" ? 2 : 1.5)} clipPath={it.kind === "agent" ? "url(#tb-circle)" : undefined} style={{ pointerEvents: "none" }} />}
                       </g>
                       {isSel && (
@@ -724,8 +724,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                           }}
                         >
                           <title>Remove</title>
-                          <circle cx={x + r + 6 * mk} cy={y - r - 6 * mk} r={11 * mk} fill="#F1F5F9" stroke="#0B1120" strokeWidth={2 * mk} />
-                          <path d={`M${x + r + 2 * mk} ${y - r - 10 * mk}l${8 * mk} ${8 * mk}M${x + r + 10 * mk} ${y - r - 10 * mk}l${-8 * mk} ${8 * mk}`} stroke="#0B1120" strokeWidth={2.5 * mk} strokeLinecap="round" />
+                          <circle cx={x + r + 6 * mk} cy={y - r - 6 * mk} r={8 * mk} fill="#F1F5F9" stroke="#0B1120" strokeWidth={1.5 * mk} />
+                          <path d={`M${x + r + 3 * mk} ${y - r - 9 * mk}l${6 * mk} ${6 * mk}M${x + r + 9 * mk} ${y - r - 9 * mk}l${-6 * mk} ${6 * mk}`} stroke="#0B1120" strokeWidth={2 * mk} strokeLinecap="round" />
                         </g>
                       )}
                     </g>
