@@ -170,6 +170,10 @@ export function stampDetail(kind: Uint8Array, n: number, cell: number, d: MapDet
   const above = new Float32Array(n * n).fill(NaN);
   /** 1 = cell belongs to an authored wall or door: the renderer draws those itself (arches, lintels, door states) */
   const own = new Uint8Array(n * n);
+  // 0a. solid minimap areas that are really walkable (ledges): floor
+  for (const r of d.walkable ?? [])
+    for (let gz = Math.max(0, Math.floor(r[1] / cell)); gz < Math.min(n, Math.ceil(r[3] / cell)); gz++)
+      for (let gx = Math.max(0, Math.floor(r[0] / cell)); gx < Math.min(n, Math.ceil(r[2] / cell)); gx++) if (kind[gz * n + gx] === WALL || kind[gz * n + gx] === VOID) kind[gz * n + gx] = FLOOR;
   // 0. minimap drawings that aren't floor (route lines and their arrows): cleared, then the walls and
   // rails that only existed because of them go too
   if (d.voids?.length || d.voidAt?.length) {
