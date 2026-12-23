@@ -45,7 +45,7 @@ export function ItemMarker({
   const tex = useMemo(() => tokenTexture(src, color, { selected, ability: !agent, invalid }, () => invalidate()), [src, color, selected, agent, invalid, invalidate]);
   const lbl = useMemo(() => (label ? labelTexture(label, { color: "#F1F5F9", size: 28, weight: 700 }) : null), [label]);
   const stemH = agent ? 2.3 : 1.2;
-  const tokenSize = agent ? 0.05 : 0.036;
+  const tokenSize = agent ? 0.031 : 0.025;
   const ringR = agent ? 0.55 : 0.4;
   const col = invalid ? "#F87171" : color;
   return (
@@ -84,7 +84,7 @@ export function ItemMarker({
         <spriteMaterial map={tex} sizeAttenuation={false} depthTest={false} transparent />
       </sprite>
       {lbl && (
-        <sprite position-y={stemH + 0.2} center={new THREE.Vector2(0.5, -1.1)} scale={[0.022 * lbl.aspect, 0.022, 1]} renderOrder={9}>
+        <sprite position-y={stemH + 0.2} center={new THREE.Vector2(0.5, -0.75)} scale={[0.022 * lbl.aspect, 0.022, 1]} renderOrder={9}>
           <spriteMaterial map={lbl.tex} sizeAttenuation={false} depthTest={false} transparent />
         </sprite>
       )}
