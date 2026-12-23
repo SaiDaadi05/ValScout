@@ -91,6 +91,8 @@ export interface MapDetail {
   anchors?: Record<string, XZ>;
   /** outer edge drawn as a low parapet of this height instead of full walls (cliff-edged maps) */
   rim?: { h: number; conf: Confidence; note?: string };
+  /** draw the map simply: level rails, no tiny stubs, walls in whole runs (maps checked against footage) */
+  simplify?: boolean;
   /**
    * measured wall heights (metres above the floor at the wall): each outline or block wall within `r` metres
    * (default 8) of a point takes the distance-weighted height of the points around it; other walls keep the default

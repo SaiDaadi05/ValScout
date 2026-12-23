@@ -293,6 +293,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   const slope = slopeCells(m);
   // cliff-edged maps: the band outside the outline is a parapet, not a wall
   const rimH = m.config.detail?.rim?.h;
+  const simplify = !!m.config.detail?.simplify;
   const wallH = m.config.detail?.wallTops?.length ? wallHeights(m.config, n, m.cell) : null;
   for (let i = 0; i < N; i++) {
     const k = m.kind[i];
@@ -304,9 +305,19 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
       // the section cut is measured from a coarse level (1.25 m steps), so small floor differences don't
       // break a mass's cut top into layers; inside a mass the bottom is hidden, so it sits on the base
       const lv = Math.round((m.wallBase ? Math.max(f, m.wallBase[i]) : f) / CUT_STEP) * CUT_STEP;
-      into.push([i, into === core ? base : f, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight, lv]);
+      // simplified maps: walls reach down to the base (the part below a floor is hidden by that floor), so a
+      // wall run is one piece instead of many thin height bands
+      const y0 = into === core || simplify ? base : f;
+      into.push([i, y0, Number.isFinite(m.top[i]) ? m.top[i] : f + wallHeight, lv]);
     }
-    else if (k === VOID && band[i]) into.push([i, base, base + (rimH ?? wallH?.[i] ?? wallHeight)]);
+    else if (k === VOID && band[i]) {
+      // the band outside the outline matches the wall it backs (same top, same cut level), so an outer wall
+      // doesn't read as two layers beside raised ground
+      const wb = m.wallBase?.[i];
+      const lv = rimH === undefined && wb !== undefined && Number.isFinite(wb) ? Math.max(base, wb) : base;
+      const t = rimH !== undefined ? base + rimH : Math.round((lv + (wallH?.[i] ?? wallHeight)) * 2) / 2;
+      into.push([i, base, t, Math.round(lv / CUT_STEP) * CUT_STEP]);
+    }
     else if (k === COVER) cover.push([i, f, m.top[i]]);
     else if (k === LEDGE) ledge.push([i, f, m.top[i]]);
   }
@@ -327,6 +338,29 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
     if (hi > base + FLOOR_STEP / 2) floorCells.push([i, base, hi]);
   }
   const fine = m.fine ? fineLayers(m, wall, core, cover, ledge) : null;
+  // simplified maps: what the minimap only hints at is left out: tiny stubs, rails against a wall, and thin
+  // panels or small bits of box outline stuck to a wall (authored crates are kept as authored)
+  if (fine && simplify) {
+    const touchesWall = (p: Prism) => {
+      const xs = p.poly.outer.map((q) => q[0]);
+      const zs = p.poly.outer.map((q) => q[1]);
+      const r = 0.4;
+      const x0 = Math.max(0, Math.floor((Math.min(...xs) - r) / m.cell));
+      const x1 = Math.min(n - 1, Math.floor((Math.max(...xs) + r) / m.cell));
+      const z0 = Math.max(0, Math.floor((Math.min(...zs) - r) / m.cell));
+      const z1 = Math.min(n - 1, Math.floor((Math.max(...zs) + r) / m.cell));
+      for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (m.kind[z * n + x] === WALL) return true;
+      return false;
+    };
+    const thin = (p: Prism) => {
+      const xs = p.poly.outer.map((q) => q[0]);
+      const zs = p.poly.outer.map((q) => q[1]);
+      return Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) < 0.8;
+    };
+    const authoredBox = new Set(fine.cover.slice(fine.cover.length - (m.config.detail?.boxes ?? []).filter((b) => !b.profile).length));
+    fine.ledge = fine.ledge.filter((p) => Math.abs(area(p.poly.outer)) >= 1 && !touchesWall(p));
+    fine.cover = fine.cover.filter((p) => authoredBox.has(p) || (Math.abs(area(p.poly.outer)) >= 0.6 && !(touchesWall(p) && (thin(p) || Math.abs(area(p.poly.outer)) < 1.5))));
+  }
   return {
     base,
     slab: polygons(slabMask, n, m.cell, 0.3, 1),
@@ -510,7 +544,8 @@ function fineLayers(m: MapModel, wall: CellH[], core: CellH[], cover: CellH[], l
   });
   return {
     wall: grouped(w, px, fw, FINE_EPS, 0.02),
-    core: grouped(w, px, fc, FINE_EPS * 1.5, 0.2),
+    // simplified maps: mass interiors and the outer band get straighter outlines (no cell staircase)
+    core: grouped(w, px, fc, m.config.detail?.simplify ? 0.45 : FINE_EPS * 1.5, 0.2),
     footprint: polygons(foot, w, px, FINE_EPS * 1.5, 0.2),
     cover: grouped(w, px, fb, FINE_EPS * 0.8, 0.05).concat(exact),
     ledge: grouped(w, px, fl, FINE_EPS * 0.8, 0.02),
