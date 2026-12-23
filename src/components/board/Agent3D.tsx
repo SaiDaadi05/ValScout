@@ -24,6 +24,7 @@ export function ItemMarker({
   selected,
   invalid,
   directional,
+  mounted = false,
   label,
 }: {
   id: number;
@@ -38,6 +39,8 @@ export function ItemMarker({
   selected: boolean;
   invalid?: boolean;
   directional: boolean;
+  /** fixed to a wall: a small body there instead of a ring on the ground */
+  mounted?: boolean;
   label?: string | null;
 }) {
   const invalidate = useThree((s) => s.invalidate);
@@ -50,15 +53,25 @@ export function ItemMarker({
   const col = invalid ? "#F87171" : color;
   return (
     <group position={[x, y, z]}>
+      {mounted && (
+        <mesh userData={{ pick: { id } }} renderOrder={6}>
+          <sphereGeometry args={[selected ? 0.26 : 0.2, 18, 14]} />
+          <meshBasicMaterial color={selected ? "#F8FAFC" : col} />
+        </mesh>
+      )}
       {/* ground ring */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.06} userData={{ pick: { id } }} renderOrder={3}>
-        <ringGeometry args={[ringR, ringR + (selected ? 0.24 : 0.16), 40]} />
-        <meshBasicMaterial color={selected ? "#F8FAFC" : col} transparent opacity={0.95} depthWrite={false} polygonOffset polygonOffsetFactor={-4} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.05} renderOrder={2}>
-        <circleGeometry args={[ringR, 32]} />
-        <meshBasicMaterial color={col} transparent opacity={0.28} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
-      </mesh>
+      {!mounted && (
+        <>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.06} userData={{ pick: { id } }} renderOrder={3}>
+            <ringGeometry args={[ringR, ringR + (selected ? 0.24 : 0.16), 40]} />
+            <meshBasicMaterial color={selected ? "#F8FAFC" : col} transparent opacity={0.95} depthWrite={false} polygonOffset polygonOffsetFactor={-4} />
+          </mesh>
+          <mesh rotation-x={-Math.PI / 2} position-y={0.05} renderOrder={2}>
+            <circleGeometry args={[ringR, 32]} />
+            <meshBasicMaterial color={col} transparent opacity={0.28} depthWrite={false} polygonOffset polygonOffsetFactor={-3} />
+          </mesh>
+        </>
+      )}
       {directional && (
         <group rotation-y={rotY}>
           {/* facing wedge on the ground, pointing along -Z of this group = the facing */}

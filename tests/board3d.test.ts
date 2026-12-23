@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { MapTransform, UU_PER_METER, type Vec2 } from "../src/lib/mapTransform.ts";
 import { sceneFrame, dirToHeading } from "../src/lib/board3d/coordinates.ts";
 import { buildModel, rasterToCells, type RasterImage } from "../src/lib/board3d/geometry.ts";
-import { deckAt, floorAt, inDeck, lineOfSight, snapToFloor, standable, rayToSolid } from "../src/lib/board3d/collision.ts";
+import { deckAt, floorAt, inDeck, lineOfSight, mountOnWall, snapToFloor, standable, rayToSolid, wireSpan, wireThrough } from "../src/lib/board3d/collision.ts";
 import { viewshed, visibleShare } from "../src/lib/board3d/visibility.ts";
 import { anchoredCallouts, mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
 import { pointInPoly } from "../src/lib/board3d/detail.ts";
@@ -309,4 +309,43 @@ test("3D wall faces follow the minimap's drawn lines to the pixel, not to the 25
   assert.ok(Math.abs(face - 4.3) < 0.07, `wall face at ${face}`);
   const onFloor = v.wall.some((p) => pointInPoly(p.poly.outer, 4.45, 25) && !p.poly.holes.some((h) => pointInPoly(h, 4.45, 25)));
   assert.ok(!onFloor, "no wall over the floor next to the line");
+});
+
+// ---------- things on walls ----------
+
+test("a wall-mounted item sits on the open side of the wall it was dropped on, facing out", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  // the outer wall on the left: clicked on its face, on its top, and on the floor beside it
+  const face = mountOnWall(m, 5.5, 25, [1, 0])!;
+  const top = mountOnWall(m, 5.1, 25)!;
+  const floor = mountOnWall(m, 8, 25)!;
+  for (const p of [face, top, floor]) {
+    assert.ok(p, "found the wall");
+    assert.ok(standable(m, p.x, p.z), "on the open side");
+    assert.ok(!standable(m, p.x - 0.15, p.z), "right against the wall");
+    close(p.out[0], 1, 1e-6);
+    close(p.out[1], 0, 1e-6);
+    close(p.top, cfg.wallHeight.m, 1e-6, "knows the wall's top");
+  }
+  assert.equal(mountOnWall(m, 12, 25, null, 2), null, "no wall within reach");
+});
+
+test("a tripwire runs from one solid to the next, and is refused when it can't", () => {
+  const m = buildModel(synthetic(), 50, cfg);
+  const at = mountOnWall(m, 8, 25)!;
+  // left wall to the block in the middle of the map
+  const w = wireSpan(m, at.x, 0.5, at.z, 1, 0, 15);
+  assert.ok(w.ok);
+  for (const [x, z] of [w.a, w.b]) assert.ok(!standable(m, x, z), "both ends touch something solid");
+  for (let t = 0.05; t < 0.96; t += 0.05) assert.ok(standable(m, w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1]), "open all the way between");
+  // the same wire from a spot in the middle of the gap finds both walls too
+  const mid = wireSpan(m, 12, 0.5, at.z, 1, 0, 15);
+  assert.ok(mid.ok);
+  close(mid.a[0], w.a[0], 0.02);
+  close(mid.b[0], w.b[0], 0.02);
+  assert.equal(wireSpan(m, at.x, 0.5, at.z, 1, 0, 5).ok, false, "too short to reach");
+  const across = wireThrough(m, 12, 0.5, at.z, 15)!;
+  close(Math.abs(across.dir[0]), 1, 1e-6, "a click on the floor strings it straight across the gap");
+  assert.ok(wireSpan(m, across.x, 0.5, across.z, across.dir[0], across.dir[1], 15).ok);
+  assert.equal(wireSpan(m, at.x, 9, at.z, 1, 0, 15).ok, false, "above every wall: nothing to hold it");
 });

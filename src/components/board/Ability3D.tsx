@@ -5,10 +5,10 @@ import * as THREE from "three";
 import type { AbilitySpec, Category, Zone } from "@/lib/abilityData";
 import { abilityPrims, type Placement, type RayCast } from "@/lib/abilityGeometry";
 import { UU_PER_METER, type Vec2 } from "@/lib/mapTransform";
-import { floorAt, rayToSolid } from "@/lib/board3d/collision";
+import { floorAt, rayToSolid, wireSpan, type WireSpan } from "@/lib/board3d/collision";
 import { dirToHeading, type SceneFrame } from "@/lib/board3d/coordinates";
 import type { MapModel } from "@/lib/board3d/types";
-import { viewshed } from "@/lib/board3d/visibility";
+import { EYE_HEIGHT_M, viewshed } from "@/lib/board3d/visibility";
 import { ribbonGeometry, viewshedGeometry, wallStrip } from "./meshes";
 
 export type Variant3D = "placed" | "ghost" | "invalid";
@@ -21,6 +21,8 @@ export type Variant3D = "placed" | "ghost" | "invalid";
 export const ABILITY_HEIGHT_ESTIMATES = {
   wall: 4,
   smokeDome: "radius",
+  cage: 4,
+  wire: 0.5,
   lanes: 4,
   cross: 3,
   mapLine: 6,
@@ -33,6 +35,16 @@ export function modelRay(model: MapModel, frame: SceneFrame): RayCast {
     const [dx, dz] = frame.yawToDir(yaw);
     return rayToSolid(model, s[0], s[2], dx, dz, max / UU_PER_METER, 1.2) * UU_PER_METER;
   };
+}
+
+/** The wire of a tripwire at this spot, as absolute scene points; null when the ability is no wire. */
+export function wireOf(spec: AbilitySpec, place: Placement & { lift?: number }, model: MapModel, frame: SceneFrame): (WireSpan & { y: number }) | null {
+  const g = spec.zones.find((z) => z.geo.type === "wall" && z.geo.wire)?.geo;
+  if (g?.type !== "wall" || !g.length) return null;
+  const s = frame.worldToScene([place.x, place.y]);
+  const [dx, dz] = frame.yawToDir(place.yaw);
+  const y = floorAt(model, s[0], s[2]) + (place.lift ?? ABILITY_HEIGHT_ESTIMATES.wire);
+  return { ...wireSpan(model, s[0], y, s[2], dx, dz, g.length.v), y };
 }
 
 /** A disc lying on the floor: its rim follows ramps and steps instead of floating flat. */
@@ -82,12 +94,27 @@ interface Part {
   type: "mesh" | "line" | "dashed";
   opacity: number;
   color?: string;
+  /** drawn solid instead of as a see-through volume */
+  solid?: boolean;
 }
 
 const VOLUME: Partial<Record<Category, boolean>> = { smoke: true };
 const GROUND: Partial<Record<Category, boolean>> = { molly: true, damage: true, debuff: true, heal: true, buff: true, trap: true };
 
-function zoneParts(z: Zone, spec: AbilitySpec, place: Placement, model: MapModel, frame: SceneFrame, idx: number): Part[] {
+function zoneParts(z: Zone, spec: AbilitySpec, place: Placement & { lift?: number }, model: MapModel, frame: SceneFrame, idx: number): Part[] {
+  if (z.geo.type === "wall" && z.geo.wire) {
+    const w = wireOf(spec, place, model, frame);
+    if (!w) return [];
+    const a = new THREE.Vector3(w.a[0], w.y, w.a[1]);
+    const b = new THREE.Vector3(w.b[0], w.y, w.b[1]);
+    const end = (p: THREE.Vector3) => new THREE.SphereGeometry(0.13, 14, 10).translate(p.x, p.y, p.z);
+    return [
+      { key: `${idx}-t`, geo: new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, 0.035, 6, false), type: "mesh", opacity: 1, solid: true },
+      { key: `${idx}-l`, geo: new THREE.BufferGeometry().setFromPoints([a, b]), type: "line", opacity: 1 },
+      { key: `${idx}-a`, geo: end(a), type: "mesh", opacity: 1, solid: true },
+      { key: `${idx}-b`, geo: end(b), type: "mesh", opacity: 1, solid: true },
+    ];
+  }
   const ray = modelRay(model, frame);
   const [zp] = abilityPrims({ ...spec, zones: [z] }, place, { ray, mapSideUU: frame.side * UU_PER_METER });
   const out: Part[] = [];
@@ -103,6 +130,26 @@ function zoneParts(z: Zone, spec: AbilitySpec, place: Placement, model: MapModel
       const r = p.r / UU_PER_METER;
       if (r <= 0) return;
       const g0 = floorAt(model, cx, cz);
+      const body = z.geo.type === "circle" ? z.geo.body : undefined;
+      if (body === "cylinder") {
+        // open at the top: a ring of wall standing on the floor, nothing over it
+        const rim = Array.from({ length: 65 }, (_, i) => [cx + Math.cos((i / 64) * Math.PI * 2) * r, cz + Math.sin((i / 64) * Math.PI * 2) * r] as [number, number]);
+        const base = place.lift ? g0 + place.lift : Math.min(g0, ...rim.map(([x, zz]) => floorAt(model, x, zz)));
+        const top = g0 + (place.lift ?? 0) + ABILITY_HEIGHT_ESTIMATES.cage;
+        out.push({ key: key + "v", geo: wallStrip(rim.map(([x, zz]) => [x, base, zz]), top - base), type: "mesh", opacity: 0.42 });
+        out.push({ key: key + "t", geo: new THREE.BufferGeometry().setFromPoints(rim.map(([x, zz]) => new THREE.Vector3(x, top, zz))), type: "line", opacity: 0.95 });
+        out.push({ key: key + "r", geo: place.lift ? new THREE.BufferGeometry().setFromPoints(rim.map(([x, zz]) => new THREE.Vector3(x, base + 0.05, zz))) : drapedRing(model, cx, cz, r, 0.1), type: "line", opacity: 0.95 });
+        return;
+      }
+      if (body === "dome") {
+        // a see-through bubble, much fainter than a smoke because you can see through it in game
+        const dome = new THREE.SphereGeometry(r, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+        dome.translate(cx, g0, cz);
+        out.push({ key: key + "v", geo: dome, type: "mesh", opacity: 0.12 });
+        out.push({ key: key + "d", geo: drapedDisc(model, cx, cz, r, 0.1), type: "mesh", opacity: 0.12 });
+        out.push({ key: key + "r", geo: drapedRing(model, cx, cz, r, 0.13), type: "line", opacity: 0.95 });
+        return;
+      }
       if (role === "area" && VOLUME[spec.category]) {
         // smoke: a dome whose base is exactly the table's footprint (shape above it is simplified)
         const dome = new THREE.SphereGeometry(r, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -150,7 +197,22 @@ function zoneParts(z: Zone, spec: AbilitySpec, place: Placement, model: MapModel
           for (const q of [a, b, c]) tri.push(q[0], floorAt(model, q[0], q[1]) + 0.1, q[1]);
         }
         g.setAttribute("position", new THREE.Float32BufferAttribute(tri, 3));
-        out.push({ key: key + "f", geo: g, type: "mesh", opacity: 0.25 });
+        const tube = z.geo.type === "rect" && z.geo.body === "tube";
+        out.push({ key: key + "f", geo: g, type: "mesh", opacity: tube ? 0.14 : 0.25 });
+        if (tube) {
+          // a lying cylinder as wide as the strip, centred on the height it is fired from
+          const mid = (i: number, j: number) => [(pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2];
+          const [p0, p1] = [mid(0, 3), mid(1, 2)];
+          const rad = Math.hypot(pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]) / 2;
+          const s0 = S([place.x, place.y]);
+          const y = floorAt(model, s0[0], s0[1]) + (place.lift ?? 0) + (spec.mount && place.lift ? 0 : EYE_HEIGHT_M);
+          const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+          const c = new THREE.CylinderGeometry(rad, rad, len, 40, 1, true);
+          c.rotateX(Math.PI / 2);
+          c.rotateY(Math.atan2(p1[0] - p0[0], p1[1] - p0[1]));
+          c.translate((p0[0] + p1[0]) / 2, y, (p0[1] + p1[1]) / 2);
+          out.push({ key: key + "c", geo: c, type: "mesh", opacity: 0.16 });
+        }
         out.push({ key: key + "o", geo: new THREE.BufferGeometry().setFromPoints([...v, v[0]].map((q) => new THREE.Vector3(...q))), type: "line", opacity: 0.95 });
       }
       return;
@@ -171,7 +233,7 @@ function zoneParts(z: Zone, spec: AbilitySpec, place: Placement, model: MapModel
     if (p.kind === "sight") {
       const [cx, cz] = S(p.c);
       const [dx, dz] = frame.yawToDir(p.yaw);
-      const v = viewshed(model, cx, cz, { heading: dirToHeading(dx, dz), fov: p.fov, range: p.r === null ? null : p.r / UU_PER_METER });
+      const v = viewshed(model, cx, cz, { heading: dirToHeading(dx, dz), fov: p.fov, range: p.r === null ? null : p.r / UU_PER_METER, eyeY: spec.mount && place.lift ? floorAt(model, cx, cz) + place.lift : undefined });
       out.push({ key: key + "s", geo: viewshedGeometry(model, v, p.fov >= 360), type: "mesh", opacity: role === "vision" ? 0.1 : 0.16 });
     }
   });
@@ -179,7 +241,7 @@ function zoneParts(z: Zone, spec: AbilitySpec, place: Placement, model: MapModel
 }
 
 /** Everything one ability covers, in 3D, at the table's sizes. */
-export function AbilityFootprint3D({ spec, place, model, frame, color, variant = "placed" }: { spec: AbilitySpec; place: Placement; model: MapModel; frame: SceneFrame; color: string; variant?: Variant3D }) {
+export function AbilityFootprint3D({ spec, place, model, frame, color, variant = "placed" }: { spec: AbilitySpec; place: Placement & { lift?: number }; model: MapModel; frame: SceneFrame; color: string; variant?: Variant3D }) {
   const parts = useMemo(() => spec.zones.flatMap((z, i) => zoneParts(z, spec, place, model, frame, i)), [spec, place, model, frame]);
   useEffect(() => () => parts.forEach((p) => p.geo.dispose()), [parts]);
   const col = variant === "invalid" ? "#F87171" : color;
@@ -189,7 +251,7 @@ export function AbilityFootprint3D({ spec, place, model, frame, color, variant =
       {parts.map((p) =>
         p.type === "mesh" ? (
           <mesh key={p.key} geometry={p.geo} renderOrder={4}>
-            <meshBasicMaterial color={p.color ?? col} transparent opacity={p.opacity * k} depthWrite={false} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} />
+            <meshBasicMaterial color={p.color ?? col} transparent opacity={p.opacity * k} depthWrite={!!p.solid} side={THREE.DoubleSide} polygonOffset polygonOffsetFactor={-2} />
           </mesh>
         ) : (
           <DashLine key={p.key} geo={p.geo} color={p.color ?? col} opacity={p.opacity * k} dashed={p.type === "dashed"} />

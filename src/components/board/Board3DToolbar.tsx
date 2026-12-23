@@ -193,7 +193,7 @@ export function Board3DToolbar({
               {cfg.notes.map((n) => (
                 <li key={n}>{n}</li>
               ))}
-              <li>Ability footprints on the ground are the exact sizes from the ability table. Heights of ability walls ({"4 m unless the table has one"}) and smoke domes are illustrative.</li>
+              <li>Ability footprints on the ground are the exact sizes from the ability table. Heights of ability walls ({"4 m unless the table has one"}) and of the cage, and smoke domes, are illustrative.</li>
               <li>Line of sight uses a 1.6 m eye height and a 1.5 m target height (estimates).</li>
             </ul>
             {d && (

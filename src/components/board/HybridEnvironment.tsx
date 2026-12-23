@@ -235,7 +235,7 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
         <lineBasicMaterial color={HYBRID.elevEdges} transparent opacity={0.7} depthWrite={false} />
       </lineSegments>
       <mesh geometry={walls} material={wallMats} castShadow={settings.shadows && !seeThrough} receiveShadow name="wall" renderOrder={seeThrough ? 2 : 0} />
-      <mesh geometry={core} material={[mats.side, cut !== null ? mats.poche : mats.top]} receiveShadow />
+      <mesh geometry={core} material={[mats.side, cut !== null ? mats.poche : mats.top]} receiveShadow name="core" />
       <mesh geometry={footprint} material={[mats.ground, mats.ground]} />
       <mesh geometry={cover} material={[mats.box, mats.box]} castShadow={settings.shadows} receiveShadow name="cover" />
       <lineSegments geometry={coverLines} renderOrder={1}>

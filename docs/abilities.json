@@ -732,7 +732,7 @@
     "penetratesWalls": null,
     "terrainCollision": null,
     "placementRestrictions": [
-      "On a wall with enough verticality"
+      "On a wall with enough verticality, up to its top"
     ],
     "abilityPhases": [
       "view"
@@ -2697,7 +2697,7 @@
     "diameterMeters": null,
     "widthMeters": 1.5,
     "lengthMeters": 10.4,
-    "heightMeters": null,
+    "heightMeters": 2,
     "castRangeMeters": 15,
     "placementRangeMeters": 15,
     "detectionRadiusMeters": null,
