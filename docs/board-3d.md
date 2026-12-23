@@ -54,7 +54,8 @@ Everything is merged into a few meshes (floor, walls, boxes, ledges, outlines), 
 | Floor heights | **Estimated on Haven only** (A Sewer lower; A Tower, C Garage, Defender Spawn and Mid Window raised). **Missing on every other map** (flat). |
 | Stacked floors (tunnels, bridges), doors, windows | **Not modelled.** One floor per spot; a wall either blocks or isn't there. |
 | Ability footprints on the ground | **Exact table sizes** (`abilityData.ts`), the same as 2D. |
-| Smoke domes, ability wall heights | **Illustrative.** Smokes are drawn as a dome whose base is the true footprint; ability walls use the table's height where it has one, else 4 m. |
+| Ability shapes | **As the game wiki describes them.** Cyber Cage is an open-topped cylinder; Lockdown and M-pulse are see-through spheres; Aftershock, Undercut, Paranoia, Annihilation and Hunter's Fury are lying cylinders; Trapwire is one line between two solids (red when it can't reach both). |
+| Smoke domes, ability wall heights | **Illustrative.** Smokes are drawn as a dome whose base is the true footprint; ability walls use the table's height where it has one, else 4 m. Cage (4 m), Sage's wall (2 m) and the default wire height (0.5 m) are not published. |
 | Line of sight | Exact over the model above, with an estimated 1.6 m eye and 1.5 m target height. Not accurate where the model isn't (doors, windows, heights). |
 
 The **Accuracy** button in the 3D view says the same thing for the map you are on.
@@ -76,7 +77,10 @@ A map with no entry still works: it gets the default colours and flat floors.
 
 ## Controls
 
-Left click selects, places and draws. Drag a token to move it, drag the white ball in front of a
+Left click selects, places and draws. Things that go on a wall in game (`mount` in `abilityData.ts`: Spycam, Trapwire,
+Sonic Sensor, Shear, Aftershock) snap to the wall you click, at the height you click (Shear stands on the ground), and
+turn to face out of it; clicking a wall top puts them at its top edge, clicking the floor uses the closest wall
+(a Trapwire is strung across the clicked spot, wall to wall). Drag a token to move it, drag the white ball in front of a
 selected one to turn it. The map controls are the same in 2D and 3D and work
 with every tool: drag empty map to turn (3D also tilts), right drag or swipe with two fingers to slide, wheel
 or pinch to zoom toward the cursor. While drawing or placing, hold Space to turn the map or move things, or

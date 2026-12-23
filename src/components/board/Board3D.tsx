@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { abilitySpec, type AbilitySpec } from "@/lib/abilityData";
 import type { Placement } from "@/lib/abilityGeometry";
 import { AGENT_FOV, type Armed, type BoardState, type Item, type Team } from "@/lib/board";
-import { cellOf, floorAt, lineOfSight, snapToFloor, standable, type SightResult } from "@/lib/board3d/collision";
+import { cellOf, floorAt, lineOfSight, mountOnWall, snapToFloor, standable, wireThrough, type SightResult } from "@/lib/board3d/collision";
 import { dirToHeading, sceneFrame, type SceneFrame } from "@/lib/board3d/coordinates";
 import { MAPS_WITH_ELEVATION, anchoredCallouts } from "@/lib/board3d/mapRegistry";
 import { COVER, FLOOR, type MapModel } from "@/lib/board3d/types";
@@ -14,7 +14,7 @@ import { EYE_HEIGHT_M } from "@/lib/board3d/visibility";
 import { title } from "@/lib/format";
 import { UU_PER_METER, type MapTransform, type Vec2 } from "@/lib/mapTransform";
 import type { MapMeta } from "@/lib/types";
-import { AbilityFootprint3D, CastGuides } from "./Ability3D";
+import { ABILITY_HEIGHT_ESTIMATES, AbilityFootprint3D, CastGuides, wireOf } from "./Ability3D";
 import { ItemMarker } from "./Agent3D";
 import { Board3DToolbar, loadSettings, saveSettings, type Board3DSettings, type CameraPreset } from "./Board3DToolbar";
 import { CameraRig, orbitShot, type CameraShot, type RigApi } from "./CameraRig";
@@ -47,8 +47,9 @@ export interface Board3DProps {
   resolve: (it: Armed, at: Vec2) => Placement;
   casterFor: (it: { team: Team; agent: string }) => Item | null;
   onSelect: (id: number | null) => void;
-  onPlace: (it: Armed, at: Vec2, lift?: number) => void;
-  onMove: (id: number, at: Vec2, lift?: number) => void;
+  /** yaw is given for things fixed to a wall: they face the way the wall does */
+  onPlace: (it: Armed, at: Vec2, lift?: number, yaw?: number) => void;
+  onMove: (id: number, at: Vec2, lift?: number, yaw?: number) => void;
   onYaw: (id: number, yaw: number) => void;
   onStrokeStart: (at: Vec2) => void;
   onStrokeAdd: (at: Vec2) => void;
@@ -64,12 +65,18 @@ export interface SightReport {
   blockedAt: number | null;
 }
 
-/** Ground spot under the pointer: scene x, z plus how far above the floor (standing on a box). */
+/** Spot under the pointer: scene x, z plus how far above the floor (standing on a box, or up a wall). */
 interface Hit {
   x: number;
   z: number;
   lift?: number;
+  /** world yaw, for things fixed to a wall */
+  yaw?: number;
 }
+type DropPick = (clientX: number, clientY: number, it: Armed) => { at: Vec2; lift?: number; yaw?: number } | null;
+
+/** Default heights (m) for wall-mounted things when the floor beside a wall is clicked instead of the wall. */
+const MOUNT_HEIGHT_M = 2.5;
 
 function webglAvailable(): boolean {
   try {
@@ -109,8 +116,8 @@ export default function Board3D(props: Board3DProps) {
   /** item whose eyes the camera is looking through: its own marker is hidden so it doesn't fill the view */
   const [eyeOf, setEyeOf] = useState<number | null>(null);
   const rig = useRef<RigApi | null>(null);
-  const dropPick = useRef<((clientX: number, clientY: number) => Vec2 | null) | null>(null);
-  const setDropPick = useCallback((f: ((clientX: number, clientY: number) => Vec2 | null) | null) => {
+  const dropPick = useRef<DropPick | null>(null);
+  const setDropPick = useCallback((f: DropPick | null) => {
     dropPick.current = f;
   }, []);
   const setRig = useCallback((r: RigApi | null) => {
@@ -156,7 +163,7 @@ export default function Board3D(props: Board3DProps) {
       if (p === "focus") return orbitShot([s[0], y, s[2]], 22, 45, mapTurn);
       if (p === "agent") {
         const [dx, dz] = frame.yawToDir(sel.yaw);
-        const eye = y + EYE_HEIGHT_M;
+        const eye = y + (sel.lift && abilitySpec(sel.ability)?.mount ? 0 : EYE_HEIGHT_M);
         return { pos: [s[0] - dx * 0.4, eye, s[2] - dz * 0.4], target: [s[0] + dx * 6, eye, s[2] + dz * 6] };
       }
       return null;
@@ -203,8 +210,8 @@ export default function Board3D(props: Board3DProps) {
         e.preventDefault();
         try {
           const it = JSON.parse(e.dataTransfer.getData("text/plain")) as Armed;
-          const at = dropPick.current?.(e.clientX, e.clientY);
-          if (at && it?.kind) props.onPlace(it, at);
+          const d = it?.kind ? dropPick.current?.(e.clientX, e.clientY, it) : null;
+          if (d) props.onPlace(it, d.at, d.lift, d.yaw);
         } catch {}
       }}
     >
@@ -251,7 +258,7 @@ function Scene({
   setRig: (r: RigApi | null) => void;
   initial: CameraShot;
   sites: { name: string; x: number; z: number; r: number }[];
-  setDropPick: (f: ((clientX: number, clientY: number) => Vec2 | null) | null) => void;
+  setDropPick: (f: DropPick | null) => void;
   onSight: (r: SightReport | null) => void;
   hideId: number | null;
 }) {
@@ -322,6 +329,52 @@ function Scene({
     [camera, ray, model],
   );
 
+  /**
+   * Spot for something that goes on a wall (camera, sensor, tripwire). Clicking a wall puts it there
+   * at the height clicked, clicking the top of a wall puts it at the top edge, and clicking the
+   * floor puts it on the closest wall. With no wall near it falls back to the floor spot.
+   */
+  const pickMount = useCallback(
+    (e: PointerEvent, spec: AbilitySpec): Hit | null => {
+      const mount = spec.mount!;
+      ray.setFromCamera(ndc(e), camera);
+      const g = env.current;
+      const targets = g ? (["floor", "cover", "deck", "wall", "ledge", "core"].map((n) => g.getObjectByName(n)).filter(Boolean) as THREE.Object3D[]) : [];
+      const hit = ray.intersectObjects(targets, false)[0];
+      if (!hit) return pickGround(e);
+      const n = hit.face ? hit.face.normal.clone() : new THREE.Vector3(0, 1, 0);
+      if (n.dot(ray.ray.direction) > 0) n.negate();
+      const flat = Math.hypot(n.x, n.z);
+      const onFloor = hit.object.name === "floor" || hit.object.name === "deck";
+      const side = !onFloor && flat > 0.7;
+      const wire = spec.zones.map((z) => z.geo).find((g) => g.type === "wall" && g.wire);
+      if (onFloor && wire?.type === "wall" && wire.length) {
+        // a wire clicked on open floor runs across that spot, wall to wall
+        const w = wireThrough(model, hit.point.x, floorAt(model, hit.point.x, hit.point.z) + ABILITY_HEIGHT_ESTIMATES.wire, hit.point.z, wire.length.v);
+        if (w) return { x: w.x, z: w.z, lift: ABILITY_HEIGHT_ESTIMATES.wire, yaw: frame.dirToYaw(w.dir[0], w.dir[1]) };
+      }
+      const at = mountOnWall(model, hit.point.x, hit.point.z, side ? [n.x / flat, n.z / flat] : null);
+      if (!at) return pickGround(e);
+      const ground = floorAt(model, at.x, at.z);
+      let y = onFloor ? ground + (wire ? ABILITY_HEIGHT_ESTIMATES.wire : MOUNT_HEIGHT_M) : hit.point.y;
+      // a wire has to touch the wall, so it stays just under the top; everything else may sit on it
+      y = Math.min(y, wire ? at.top - 0.15 : at.top);
+      const lift = mount.height === "ground" ? undefined : Math.max(0.1, Math.round((y - ground) * 100) / 100);
+      const s = mount.faces === "out" ? 1 : -1;
+      return { x: at.x, z: at.z, lift, yaw: frame.dirToYaw(at.out[0] * s, at.out[1] * s) };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [camera, ray, model, frame, pickGround],
+  );
+  /** Where an item would go at the pointer: on a wall for what goes on walls, else on the floor or a box. */
+  const pickFor = useCallback(
+    (e: PointerEvent, it: Pick<Item, "kind" | "ability"> | undefined): Hit | null => {
+      const spec = it?.kind === "ability" ? abilitySpec(it.ability) : null;
+      return spec?.mount ? pickMount(e, spec) : pickGround(e);
+    },
+    [pickMount, pickGround],
+  );
+
   /** A left press turns the view unless the board needs it: a token under it, or a tool or something to place over the map. */
   const canOrbit = useCallback(
     (e: PointerEvent) => {
@@ -355,12 +408,12 @@ function Scene({
     };
   }, [frame, model, camera, gl]);
   useEffect(() => {
-    setDropPick((clientX, clientY) => {
-      const h = pickGround({ clientX, clientY } as PointerEvent);
-      return h ? frame.sceneToWorld({ x: h.x, z: h.z }) : null;
+    setDropPick((clientX, clientY, it) => {
+      const h = pickFor({ clientX, clientY } as PointerEvent, it);
+      return h ? { at: frame.sceneToWorld({ x: h.x, z: h.z }), lift: h.lift, yaw: h.yaw } : null;
     });
     return () => setDropPick(null);
-  }, [setDropPick, pickGround, frame]);
+  }, [setDropPick, pickFor, frame]);
 
   useEffect(() => {
     const el = gl.domElement;
@@ -369,9 +422,9 @@ function Scene({
       if (e.button !== 0 || e.shiftKey) return;
       const tool = q.hold ? "move" : q.tool;
       if (q.armed && !q.hold) {
-        const h = pickGround(e);
+        const h = pickFor(e, q.armed);
         if (!h) return; // off the map: the camera turns, the item stays in hand
-        q.onPlace(q.armed, world(h), h.lift);
+        q.onPlace(q.armed, world(h), h.lift, h.yaw);
         q.onDisarm();
         setHover(null);
         return;
@@ -413,7 +466,7 @@ function Scene({
       if (!d) {
         // off the map a drag turns the view with any tool: show it on the cursor
         const busy = !q.hold && (q.armed || q.tool !== "move");
-        const h = busy && !e.buttons ? pickGround(e) : null;
+        const h = busy && !e.buttons ? pickFor(e, q.armed ?? undefined) : null;
         el.style.cursor = busy && !e.buttons && !h ? "grab" : "";
         if (q.armed && !e.buttons) setHover(h);
         return;
@@ -427,8 +480,8 @@ function Scene({
         q.onStrokeAdd(world(h));
       } else if (d.mode === "move" && d.id !== undefined) {
         if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 3) return;
-        const h = pickGround(e);
-        if (h) q.onMove(d.id, world(h), h.lift);
+        const h = pickFor(e, q.state.items.find((i) => i.id === d.id));
+        if (h) q.onMove(d.id, world(h), h.lift, h.yaw);
       } else if (d.mode === "rotate" && d.id !== undefined) {
         const it = q.state.items.find((i) => i.id === d.id);
         const h = pickGround(e);
@@ -458,7 +511,7 @@ function Scene({
       el.removeEventListener("pointerleave", leave);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl, pickGround, pickMarker, frame, model]);
+  }, [gl, pickGround, pickFor, pickMarker, frame, model]);
 
   // any change to the plan or the view settings redraws once
   useEffect(() => invalidate(), [p.state, p.selected, p.armed, hover, sight, settings, invalidate]);
@@ -474,7 +527,8 @@ function Scene({
   let ghost: ReactNode = null;
   if (p.armed && hover && !p.hold) {
     const at = world(hover);
-    const place = p.resolve(p.armed, at);
+    const cast = p.resolve(p.armed, at);
+    const place = { ...cast, yaw: hover.yaw ?? cast.yaw, lift: cast.x === at[0] && cast.y === at[1] ? hover.lift : undefined };
     const spec = p.armed.kind === "ability" ? abilitySpec(p.armed.ability) : null;
     const caster = p.casterFor(p.armed);
     const bad = spec ? issues3D(spec, place, caster, model, frame).length > 0 : !standable(model, hover.x, hover.z) && !hover.lift;
@@ -576,6 +630,7 @@ function Scene({
               src={it.kind === "agent" ? p.agentIcon(it.agent) : p.abilityIcon(it.ability)}
               kind={it.kind}
               selected={it.id === p.selected}
+              mounted={!!spec?.mount && spec.mount.height === "any" && !!it.lift}
               invalid={spec ? issues3D(spec, it, p.casterFor(it), model, frame).length > 0 : false}
               directional={directional}
               label={settings.agentLabels && it.kind === "agent" ? title(it.agent) : null}
@@ -624,12 +679,14 @@ function SightLine({ a, b, res }: { a: [number, number, number]; b: [number, num
 }
 
 /** Why a placement can't happen, on the 3D model (range from the caster, needs floor to land on). */
-export function issues3D(spec: AbilitySpec, place: { x: number; y: number }, caster: Item | null, model: MapModel, frame: SceneFrame): string[] {
+export function issues3D(spec: AbilitySpec, place: Placement & { lift?: number }, caster: Item | null, model: MapModel, frame: SceneFrame): string[] {
   const out: string[] = [];
   if (caster && spec.cast.range) {
     const d = Math.hypot(place.x - caster.x, place.y - caster.y) / UU_PER_METER;
     if (d > spec.cast.range.v + 1e-6) out.push(`${d.toFixed(1)} m from ${title(caster.agent)}, beyond its ${spec.cast.range.v} m range`);
   }
+  const wire = wireOf(spec, place, model, frame);
+  if (wire && !wire.ok) out.push("Needs something solid at both ends, close enough for the wire to reach");
   if (spec.cast.surface === "horizontal") {
     const s = frame.worldToScene([place.x, place.y]);
     const c = cellOf(model, s[0], s[2]);

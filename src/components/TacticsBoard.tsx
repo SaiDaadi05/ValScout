@@ -199,7 +199,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
     return resolveCast(spec, caster ? { x: caster.x, y: caster.y, yaw: caster.yaw } : null, at, defaultYaw(it.team));
   };
 
-  const place = (it: Armed, at: Vec2, lift?: number) => {
+  const place = (it: Armed, at: Vec2, lift?: number, yaw?: number) => {
     if (!tf) return;
     const id = st.items.reduce((m, i) => Math.max(m, i.id), 0) + 1;
     const { place: p } = castFrom(it, at);
@@ -207,7 +207,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
       // an agent dragged straight from the palette joins that side's lineup, so its abilities show up
       const r = s.rosters[it.team];
       const rosters = it.kind === "agent" && !r.includes(it.agent) ? { ...s.rosters, [it.team]: [...r, it.agent] } : s.rosters;
-      const item: Item = { ...it, id, x: p.x, y: p.y, yaw: it.kind === "agent" ? defaultYaw(it.team) : p.yaw, vision: it.kind === "agent" ? false : true };
+      const item: Item = { ...it, id, x: p.x, y: p.y, yaw: it.kind === "agent" ? defaultYaw(it.team) : (yaw ?? p.yaw), vision: it.kind === "agent" ? false : true };
       // standing on a box (3D only); an ability cast from its agent lands on the floor
       if (lift && (it.kind === "agent" || (p.x === at[0] && p.y === at[1]))) item.lift = lift;
       return { ...s, rosters, items: [...s.items, item] };
@@ -528,8 +528,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
               resolve={(it, at) => castFrom(it, at).place}
               casterFor={(it) => casterFor(it)}
               onSelect={setSel}
-              onPlace={(it, at, lift) => place(it, at, lift)}
-              onMove={(id, [x, y], lift) => setItem(id, (i) => ({ ...i, x, y, lift }))}
+              onPlace={place}
+              onMove={(id, [x, y], lift, yaw) => setItem(id, (i) => ({ ...i, x, y, lift, yaw: yaw ?? i.yaw }))}
               onYaw={(id, yaw) => setItem(id, (i) => ({ ...i, yaw }))}
               onStrokeStart={(w) => update((s) => ({ ...s, strokes: [...s.strokes, { c: penColor, pts: [w] }] }))}
               onStrokeAdd={(w) =>
@@ -787,7 +787,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         ) : (
           view === "3d" ? (
           <p className="text-[12.5px] text-slate-500">
-            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Drag a token to move it and the white ball in front of a selected one to turn it. F focuses the selection, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
+            Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Cameras, sensors and tripwires go on the wall you click, at that height, up to its top. Drag a token to move it and the white ball in front of a selected one to turn it. F focuses the selection, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
           </p>
           ) : (
           <p className="text-[12.5px] text-slate-500">

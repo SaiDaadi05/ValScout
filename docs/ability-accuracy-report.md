@@ -930,6 +930,7 @@ No figures.
 - duration: 40 (game-files)
 - wall length: 10.4 (game-files), 4 x 2.6 m
 - wall thickness: 1.5 (game-files)
+- wall height: 2 (unverified), not published; set by eye
 - line of sight needed: true, goes through walls: unknown
 - drawing limits: Turn it with the facing control; in game it rotates freely before placing.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: yes

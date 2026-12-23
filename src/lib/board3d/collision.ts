@@ -2,7 +2,7 @@
  * Queries against a MapModel: floor height, standable spots, snapping and line of sight.
  * Everything works on the model's grid (0.25 m cells), so a query costs a few hundred array reads.
  */
-import { COVER, FLOOR, type MapModel, type Vec3Like, type XZ } from "./types.ts";
+import { COVER, FLOOR, VOID, type MapModel, type Vec3Like, type XZ } from "./types.ts";
 import { pointInPoly, zonePoly } from "./detail.ts";
 import { nearestCell } from "./geometry.ts";
 
@@ -140,4 +140,141 @@ export function rayToSolid(m: MapModel, x: number, z: number, dirX: number, dirZ
     d += step;
   }
   return Math.min(max, d + step);
+}
+
+// ---------- things that go on walls (cameras, sensors, tripwires) ----------
+
+const solidAt = (m: MapModel, x: number, z: number) => {
+  const i = cellOf(m, x, z);
+  return i !== null && m.kind[i] !== FLOOR && m.kind[i] !== VOID;
+};
+
+/** Unit direction pointing away from the solids within 1 m of a floor spot, squared up when nearly straight. */
+function awayFromSolids(m: MapModel, x: number, z: number): [number, number] | null {
+  let sx = 0;
+  let sz = 0;
+  const k = Math.ceil(1 / m.cell);
+  for (let j = -k; j <= k; j++)
+    for (let i = -k; i <= k; i++) {
+      const d = Math.hypot(i, j) * m.cell;
+      if (!d || d > 1 || !solidAt(m, x + i * m.cell, z + j * m.cell)) continue;
+      sx -= (i * m.cell) / (d * d * d);
+      sz -= (j * m.cell) / (d * d * d);
+    }
+  const l = Math.hypot(sx, sz);
+  if (l < 1e-6) return null;
+  sx /= l;
+  sz /= l;
+  if (Math.abs(sx) < 0.25) return [0, Math.sign(sz)];
+  if (Math.abs(sz) < 0.25) return [Math.sign(sx), 0];
+  return [sx, sz];
+}
+
+export interface Mount {
+  x: number;
+  z: number;
+  /** direction out of the wall, into the open */
+  out: [number, number];
+  /** top of the solid it is on, absolute height */
+  top: number;
+}
+
+/**
+ * Where something fixed to a wall sits for a click at (x, z): the open spot right against the wall,
+ * and the way out of it. `face` is the clicked wall face's direction when a face was clicked;
+ * without it (a wall top, or the floor beside a wall) the nearest wall edge within `maxM` is used.
+ */
+export function mountOnWall(m: MapModel, x: number, z: number, face: [number, number] | null = null, maxM = 6): Mount | null {
+  let px = x;
+  let pz = z;
+  const step = m.cell / 5;
+  if (face) {
+    let d = 0;
+    while (d <= 1 && !standable(m, x + face[0] * d, z + face[1] * d)) d += step;
+    if (d > 1) face = null;
+    else {
+      px = x + face[0] * d;
+      pz = z + face[1] * d;
+    }
+  }
+  if (!face) {
+    // the closest wall edge in a straight line: from the floor up to a wall, from a wall top out to the floor
+    const inOpen = standable(m, x, z);
+    let best: [number, number, number] | null = null;
+    for (let a = 0; a < 72; a++) {
+      const dx = Math.cos((a * Math.PI) / 36);
+      const dz = Math.sin((a * Math.PI) / 36);
+      let d = 0;
+      while (d < maxM && standable(m, x + dx * d, z + dz * d) === inOpen) d += step;
+      const ends = inOpen ? solidAt(m, x + dx * d, z + dz * d) : true;
+      if (d < maxM && ends && (!best || d < best[0])) best = [d, dx, dz];
+    }
+    if (!best) return null;
+    const d = inOpen ? best[0] - step : best[0];
+    px = x + best[1] * d;
+    pz = z + best[2] * d;
+  }
+  const out = face ?? awayFromSolids(m, px, pz);
+  if (!out) return null;
+  // sit right against the wall, and read the height of what it is on
+  let d = 0;
+  while (d < 1 && standable(m, px - out[0] * (d + step), pz - out[1] * (d + step))) d += step;
+  px -= out[0] * d;
+  pz -= out[1] * d;
+  let top = -Infinity;
+  for (let k = 1; k <= 8; k++) if (solidAt(m, px - out[0] * step * k, pz - out[1] * step * k)) top = Math.max(top, solidTopAt(m, px - out[0] * step * k, pz - out[1] * step * k));
+  return Number.isFinite(top) ? { x: px, z: pz, out, top } : null;
+}
+
+export interface WireSpan {
+  a: [number, number];
+  b: [number, number];
+  /** true when both ends touch something solid at the wire's height and it is no longer than `max` */
+  ok: boolean;
+}
+
+/** A level wire through (x, z) at height y along a ground direction: out both ways until something solid. */
+export function wireSpan(m: MapModel, x: number, y: number, z: number, dirX: number, dirZ: number, max: number): WireSpan {
+  const l = Math.hypot(dirX, dirZ) || 1;
+  const ux = dirX / l;
+  const uz = dirZ / l;
+  const step = m.cell / 5;
+  const blocked = (d: number) => solidTopAt(m, x + ux * d, z + uz * d) > y;
+  // a spot saved just inside the wall it is on starts from the open side
+  let s = 0;
+  while (s < 1 && blocked(s)) s += step;
+  const reach = (sign: 1 | -1): [number, boolean] => {
+    for (let d = step; d <= max + step; d += step) {
+      const at = s + sign * d;
+      const i = cellOf(m, x + ux * at, z + uz * at);
+      if (i === null || m.kind[i] === VOID) return [at, false]; // off the map: nothing to hold it
+      if (blocked(at)) return [at, true];
+    }
+    return [s + sign * max, false];
+  };
+  const [back, backHit] = reach(-1);
+  const [ahead, aheadHit] = reach(1);
+  const ok = !blocked(s) && backHit && aheadHit && ahead - back <= max + 2 * step;
+  const from = backHit ? back : s;
+  const to = ok ? ahead : Math.min(ahead, from + max);
+  return { a: [x + ux * from, z + uz * from], b: [x + ux * to, z + uz * to], ok };
+}
+
+/** The shortest wire across a floor spot that both ends can hold: straight across the map's axes first, then its diagonals. */
+export function wireThrough(m: MapModel, x: number, y: number, z: number, max: number): { x: number; z: number; dir: [number, number] } | null {
+  for (const turn of [0, Math.PI / 4]) {
+    let best: { len: number; w: WireSpan; dir: [number, number] } | null = null;
+    for (const a of [turn, turn + Math.PI / 2]) {
+      const dir: [number, number] = [Math.cos(a), Math.sin(a)];
+      const w = wireSpan(m, x, y, z, dir[0], dir[1], max);
+      const len = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
+      if (w.ok && (!best || len < best.len)) best = { len, w, dir };
+    }
+    if (best) {
+      // sit just off the first wall, on open floor
+      const s = m.cell / 5;
+      return { x: best.w.a[0] + best.dir[0] * s, z: best.w.a[1] + best.dir[1] * s, dir: best.dir };
+    }
+  }
+  return null;
 }
