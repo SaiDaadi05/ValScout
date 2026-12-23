@@ -6,7 +6,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { floorAt } from "@/lib/board3d/collision";
 import { rotatingDoorSegment } from "@/lib/board3d/detail";
 import { slopeCells, vectorize } from "@/lib/board3d/vector";
-import type { DoorSpec, LinkSpec, MapModel, MechState, PanelSpec, PropSpec } from "@/lib/board3d/types";
+import { COVER, FLOOR, type DoorSpec, type LinkSpec, type MapModel, type MechState, type PanelSpec, type PropSpec } from "@/lib/board3d/types";
 import { gridGeometry, type SiteTint } from "./meshes";
 import { HYBRID, TriBuilder, floorShadeTexture, hybridMaterial, hybridUniforms, levelEdges, linesOf, roofGeometry, wallGeometry } from "./hybridMeshes";
 import { CalloutLabel } from "./MapEnvironment";
@@ -73,13 +73,15 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     const slope = slopeCells(model);
     const n = model.n;
     const cs = model.cell;
-    const V = (cx: number, cz: number) => new THREE.Vector3(cx * cs, model.corner[cz * (n + 1) + cx], cz * cs);
+    // simplified maps: the surface also runs under the walls beside a slope, so its corners count those cells
+    const corner = model.config.detail?.simplify ? slopeCorners(model, slope) : model.corner;
+    const V = (cx: number, cz: number) => new THREE.Vector3(cx * cs, corner[cz * (n + 1) + cx], cz * cs);
     for (let i = 0; i < n * n; i++) {
       if (!slope[i]) continue;
       const x = i % n;
       const z = (i / n) | 0;
-      const f = model.floor[i];
       const p00 = V(x, z), p10 = V(x + 1, z), p01 = V(x, z + 1), p11 = V(x + 1, z + 1);
+      const f = corner === model.corner ? model.floor[i] : (p00.y + p10.y + p01.y + p11.y) / 4;
       b.slopeTri(p00, p01, p11, c(f), f);
       b.slopeTri(p00, p11, p10, c(f), f);
     }
@@ -231,9 +233,12 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
   return (
     <group>
       <mesh geometry={floor} material={[mats.riser, mats.floor]} receiveShadow castShadow={settings.shadows} name="floor" />
-      <lineSegments geometry={elev} renderOrder={2}>
-        <lineBasicMaterial color={HYBRID.elevEdges} transparent opacity={0.7} depthWrite={false} />
-      </lineSegments>
+      {/* simplified maps draw no outline along raised floors: the level change reads from the shading */}
+      {!model.config.detail?.simplify && (
+        <lineSegments geometry={elev} renderOrder={2}>
+          <lineBasicMaterial color={HYBRID.elevEdges} transparent opacity={0.7} depthWrite={false} />
+        </lineSegments>
+      )}
       <mesh geometry={walls} material={wallMats} castShadow={settings.shadows && !seeThrough} receiveShadow name="wall" renderOrder={seeThrough ? 2 : 0} />
       <mesh geometry={core} material={[mats.side, cut !== null ? mats.poche : mats.top]} receiveShadow name="core" />
       <mesh geometry={footprint} material={[mats.ground, mats.ground]} />
@@ -462,4 +467,49 @@ function Mechanics({ model, mech, doors, panels, links, props }: { model: MapMod
     [group],
   );
   return <primitive object={group} />;
+}
+
+/** grid-corner heights of the smooth surface, averaged over the walkable and sloped cells around each corner */
+function slopeCorners(m: MapModel, slope: Uint8Array): Float32Array {
+  const n = m.n;
+  const out = new Float32Array((n + 1) * (n + 1));
+  // a wall cell under the surface takes the height of the walkable cells next to it (its own floor value
+  // belongs to the mass and can be far off)
+  const f = new Float32Array(m.floor);
+  const known = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) if (m.kind[i] === FLOOR || m.kind[i] === COVER) known[i] = 1;
+  for (let pass = 0; pass < 3; pass++) {
+    const set: [number, number][] = [];
+    for (let i = 0; i < n * n; i++) {
+      if (known[i] || !slope[i]) continue;
+      const x = i % n;
+      let s = 0;
+      let c = 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n])
+        if (j >= 0 && j < n * n && known[j]) {
+          s += f[j];
+          c++;
+        }
+      if (c) set.push([i, s / c]);
+    }
+    for (const [i, v] of set) {
+      f[i] = v;
+      known[i] = 1;
+    }
+  }
+  for (let cy = 0; cy <= n; cy++)
+    for (let cx = 0; cx <= n; cx++) {
+      let s = 0;
+      let c = 0;
+      for (const [x, y] of [[cx - 1, cy - 1], [cx, cy - 1], [cx - 1, cy], [cx, cy]]) {
+        if (x < 0 || y < 0 || x >= n || y >= n) continue;
+        const i = y * n + x;
+        if (known[i]) {
+          s += f[i];
+          c++;
+        }
+      }
+      out[cy * (n + 1) + cx] = c ? s / c : m.corner[cy * (n + 1) + cx];
+    }
+  return out;
 }

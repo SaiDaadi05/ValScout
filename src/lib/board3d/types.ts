@@ -91,6 +91,10 @@ export interface MapDetail {
   anchors?: Record<string, XZ>;
   /** outer edge drawn as a low parapet of this height instead of full walls (cliff-edged maps) */
   rim?: { h: number; conf: Confidence; note?: string };
+  /** draw the map simply: level rails, no tiny stubs, walls in whole runs (maps checked against footage) */
+  simplify?: boolean;
+  /** simplified maps: one flat top for every wall and filler mass (m); default the highest wall top */
+  solidTop?: number;
   /**
    * measured wall heights (metres above the floor at the wall): each outline or block wall within `r` metres
    * (default 8) of a point takes the distance-weighted height of the points around it; other walls keep the default
@@ -98,6 +102,8 @@ export interface MapDetail {
   wallTops?: { at: XZ; h: number; r?: number; conf: Confidence }[];
   /** solid on the minimap but walkable in game (ledges you can stand on): cleared to floor */
   walkable?: Rect[];
+  /** areas drawn as floor on the minimap that are solid (a passage narrower than drawn) */
+  solid?: Rect[];
   /** walkable pieces (connected) under these points are not floor either */
   voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */

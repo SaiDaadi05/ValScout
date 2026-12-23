@@ -396,35 +396,39 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
   // authored solids keep their own height above the floor they stand on
   if (stamped) for (let i = 0; i < N; i++) if (!Number.isNaN(stamped.above[i])) top[i] = floor[i] + stamped.above[i];
 
-  // each box stands level: one base (its lowest floor) and, unless it is a shaped (profiled) piece, one flat top,
+  // each box (and on simplified maps each rail) stands level: one base (its lowest floor) and, unless it is a shaped (profiled) piece, one flat top,
   // so boxes on a slope are not drawn as a stack of thin steps
   {
+    const simplify = !!config.detail?.simplify;
     const shaped = new Uint8Array(N);
     for (const b of config.detail?.boxes ?? []) if (b.profile) boxCells(n, cell, b.c, b.w, b.d, b.rot ?? 0, (i) => (shaped[i] = 1));
     const seen = new Uint8Array(N);
     for (let s0 = 0; s0 < N; s0++) {
-      if (seen[s0] || kind[s0] !== COVER) continue;
+      if (seen[s0] || !(kind[s0] === COVER || (simplify && kind[s0] === LEDGE))) continue;
       const comp = [s0];
       seen[s0] = 1;
       let base = Infinity;
       let rel = 0;
       let shapedComp = false;
+      let hiTop = -Infinity;
       for (let k = 0; k < comp.length; k++) {
         const c = comp[k];
         base = Math.min(base, floor[c]);
         rel = Math.max(rel, top[c] - floor[c]);
+        hiTop = Math.max(hiTop, top[c]);
         if (shaped[c]) shapedComp = true;
         neighbours4(c, n, (j) => {
-          if (!seen[j] && kind[j] === COVER) {
+          if (!seen[j] && kind[j] === kind[s0]) {
             seen[j] = 1;
             comp.push(j);
           }
         });
       }
       for (const c of comp) {
-        const r = shapedComp ? top[c] - floor[c] : rel;
+        // a rail on a slope runs level at its highest point, so it never sinks into the upper floor
+        const t = shapedComp ? top[c] : kind[s0] === LEDGE ? hiTop : base + rel;
         floor[c] = base;
-        top[c] = base + r;
+        top[c] = t;
       }
     }
   }

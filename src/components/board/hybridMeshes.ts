@@ -269,12 +269,36 @@ export function floorShadeTexture(m: MapModel, sites: { x: number; z: number; r:
   const n = m.n;
   const data = new Uint8Array(n * n * 4);
   const site = new THREE.Color(siteColor);
+  // simplified maps: the shading next to walls is blurred over ~1 m, so a slanted wall's foot shows a soft
+  // gradient instead of the grid's cell steps
+  let ao = m.ao;
+  if (m.config.detail?.simplify) {
+    const r = 4;
+    const blur = (src: ArrayLike<number>, dx: number, dy: number) => {
+      const o = new Float32Array(n * n);
+      for (let gz = 0; gz < n; gz++)
+        for (let gx = 0; gx < n; gx++) {
+          let sum = 0;
+          let c = 0;
+          for (let k = -r; k <= r; k++) {
+            const x = gx + k * dx;
+            const z = gz + k * dy;
+            if (x < 0 || z < 0 || x >= n || z >= n) continue;
+            sum += src[z * n + x] ?? 0;
+            c++;
+          }
+          o[gz * n + gx] = sum / c;
+        }
+      return o;
+    };
+    ao = blur(blur(m.ao, 1, 0), 0, 1);
+  }
   for (let gz = 0; gz < n; gz++)
     for (let gx = 0; gx < n; gx++) {
       const i = gz * n + gx;
       const x = (gx + 0.5) * m.cell;
       const z = (gz + 0.5) * m.cell;
-      const shade = 1 - 0.6 * Math.min(1, (m.ao[i] ?? 0) * 1.5);
+      const shade = 1 - 0.6 * Math.min(1, (ao[i] ?? 0) * 1.5);
       let inSite = 0;
       for (const s of sites) {
         const d = Math.hypot(x - s.x, z - s.z) / s.r;

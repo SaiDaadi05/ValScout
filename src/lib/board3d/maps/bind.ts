@@ -21,7 +21,7 @@ export const recon: MapRecon = {
       "note": "corridor from defender spawn; the tower itself is the 3 m zone in detail"
     },
     "A Lamps": {
-      "y": 0.8,
+      "y": 0.0,
       "conf": "low",
       "note": "wiki A Site: ~5 steps at the back of the site rise west toward the Lamps side"
     },
@@ -256,6 +256,13 @@ export const recon: MapRecon = {
     ],
     "zones": [
       {
+        "name": "B Link",
+        "rect": [48.0, 96.9, 62.0, 104.4],
+        "y": 0.45,
+        "conf": "low",
+        "note": "a little above the spawn corridor: three low steps up from it (sai, Dec 23)"
+      },
+      {
         "name": "Hookah floor",
         "rect": [
           41.6,
@@ -287,13 +294,6 @@ export const recon: MapRecon = {
         "y": 1.2,
         "conf": "low",
         "note": "top of the stairs from A Lobby; the floor at the cubby is above the lobby (video 2, 7-20 s). Height estimated."
-      },
-      {
-        "name": "Bath exit corner",
-        "rect": [124.6, 65.4, 131.2, 70.1],
-        "y": 0.6,
-        "conf": "low",
-        "note": "small jump-up on the right when leaving A Bath toward the site (video 1, 55-60 s; sai, Dec 22). Height estimated."
       }
     ],
     "stairs": [
@@ -311,6 +311,7 @@ export const recon: MapRecon = {
         "up": "e",
         "y0": 1.0,
         "y1": 2.5,
+        "ramp": true,
         "conf": "low",
         "note": "Tower from the defender-spawn corridor (video 2, 44-57 s); where the corridor climbs is estimated"
       },
@@ -339,6 +340,32 @@ export const recon: MapRecon = {
         "ramp": true,
         "conf": "low",
         "note": "A Short eases down north toward the site: the small level change past the cubby (estimated)"
+      },
+      {
+        "rect": [62.0, 98.3, 64.4, 104.2],
+        "up": "w",
+        "y0": 0.0,
+        "y1": 0.45,
+        "conf": "low",
+        "note": "three low steps up from the spawn corridor into B Link (sai, Dec 23)"
+      },
+      {
+        "rect": [50.0, 72.6, 65.0, 89.5],
+        "up": "n",
+        "y0": 0.0,
+        "y1": 0.6,
+        "ramp": true,
+        "conf": "low",
+        "note": "B Short rises smoothly up to the B Window (Hookah) floor (sai, Dec 23)"
+      },
+      {
+        "rect": [54.6, 90.0, 60.6, 96.9],
+        "up": "s",
+        "y0": 0.0,
+        "y1": 0.45,
+        "ramp": true,
+        "conf": "low",
+        "note": "B Short eases up into B Link (estimated)"
       }
     ],
     "walls": [
@@ -347,13 +374,12 @@ export const recon: MapRecon = {
         "a": [113.5, 41.0],
         "b": [131.0, 41.0],
         "t": 0.4,
-        "h": 3.2,
+        "h": 1.6,
         "openings": [
-          { "s0": 8.0, "s1": 10.4, "top": 2.6 },
-          { "s0": 12.6, "s1": 14.6, "top": 2.6 }
+          { "s0": 7.8, "s1": 14.8, "top": 1.6 }
         ],
         "conf": "medium",
-        "note": "tower room front: door at the top of the ramp (x 121.5-123.9) and a door out onto the side platform (x 126.1-128.1) (video 2, 66-71 s; sai, Dec 22)"
+        "note": "tower front: the wall from the left runs all the way across at half height, with one plain rectangular opening at the top of the ramp that also leads out onto the side platform (sai, Dec 23)"
       },
       {
         "name": "A Tower west wall",
@@ -366,6 +392,18 @@ export const recon: MapRecon = {
         ],
         "conf": "low",
         "note": "tower room side toward the defender-spawn corridor, door where video 2 walks in (50-55 s)"
+      },
+      {
+        "name": "B Link to B Short doorway",
+        "a": [57.2, 97.4],
+        "b": [62.3, 97.4],
+        "t": 0.9,
+        "h": 4.5,
+        "openings": [
+          { "s0": 1.4, "s1": 3.7, "top": 3.0 }
+        ],
+        "conf": "low",
+        "note": "the gap from B Link into B Short is narrower than the open minimap gap, with a plain rectangular arch and a short piece in from each side (sai, Dec 23)"
       },
       {
         "name": "Hookah window wall",
@@ -392,6 +430,79 @@ export const recon: MapRecon = {
       }
     ],
     "boxes": [
+      {"name": "A Lobby corner box", "c": [126.05, 94.8], "w": 2.1, "d": 2.1, "h": 1.8, "kind": "box", "conf": "low", "note": "L-shaped box in the wall corner: the shape is right, the arm toward the lobby is a step lower (sai, Dec 23)"},
+      {"name": "A Lobby corner box step", "c": [125.55, 96.45], "w": 1.1, "d": 1.3, "h": 1.0, "kind": "box", "conf": "low"},
+      {"name": "A Short recess platform", "c": [111.05, 87.25], "w": 7.1, "d": 1.9, "h": 1.6, "kind": "box", "conf": "low", "note": "the L-shaped recess above the lobby stairs: the long side is a platform at half height, the short side a quarter-height step up to it (sai, Dec 23; place and heights estimated)"},
+      {"name": "A Short recess step", "c": [113.75, 89.1], "w": 1.7, "d": 1.8, "h": 0.8, "kind": "box", "conf": "low"},
+      {"name": "B Fountain wall box", "c": [48.05, 110.7], "w": 1.9, "d": 2.2, "h": 2.6, "kind": "box", "conf": "low", "note": "plain box against the wall by the fountain, as tall as the cut wall top (sai, Dec 23)"},
+      {"name": "B Fountain rim", "c": [36.75, 105.0], "w": 2.64, "d": 0.35, "rot": 90.0, "h": 0.5, "kind": "box", "conf": "low", "note": "fountain rebuilt: octagon rim at half the old height, a closed eight-point star inside, a small flower-shaped spout in the middle (sai, Dec 23)"},
+      {"name": "B Fountain rim", "c": [35.89, 107.09], "w": 2.64, "d": 0.35, "rot": 135.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [33.8, 107.95], "w": 2.64, "d": 0.35, "rot": 180.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [31.71, 107.09], "w": 2.64, "d": 0.35, "rot": 225.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [30.85, 105.0], "w": 2.64, "d": 0.35, "rot": 270.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [31.71, 102.91], "w": 2.64, "d": 0.35, "rot": 315.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [33.8, 102.05], "w": 2.64, "d": 0.35, "rot": 0.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain rim", "c": [35.89, 102.91], "w": 2.64, "d": 0.35, "rot": 45.0, "h": 0.5, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [35.4, 105.0], "w": 3.5, "d": 0.3, "rot": 90.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [33.8, 106.6], "w": 3.5, "d": 0.3, "rot": 180.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [32.2, 105.0], "w": 3.5, "d": 0.3, "rot": 270.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [33.8, 103.4], "w": 3.5, "d": 0.3, "rot": 0.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [34.93, 106.13], "w": 3.5, "d": 0.3, "rot": 135.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [32.67, 106.13], "w": 3.5, "d": 0.3, "rot": 225.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [32.67, 103.87], "w": 3.5, "d": 0.3, "rot": 315.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain star", "c": [34.93, 103.87], "w": 3.5, "d": 0.3, "rot": 45.0, "h": 0.45, "kind": "box", "conf": "low"},
+      {"name": "B Fountain spout", "c": [33.8, 105.0], "w": 0.7, "d": 0.7, "rot": 0, "h": 0.9, "kind": "pillar", "conf": "low"},
+      {"name": "B Fountain spout", "c": [33.8, 105.0], "w": 0.7, "d": 0.7, "rot": 45, "h": 0.9, "kind": "pillar", "conf": "low"},
+      {
+        "name": "A Bath corner box",
+        "c": [129.1, 68.3],
+        "w": 2.0,
+        "d": 2.2,
+        "h": 1.8,
+        "kind": "box",
+        "conf": "low",
+        "note": "a square box in the wall corner by the Bath exit, on the floor (sai, Dec 23: half of the old long box, no platform under it)"
+      },
+      {
+        "name": "A Short box",
+        "c": [100.05, 77.25],
+        "w": 2.1,
+        "d": 4.9,
+        "h": 2.0,
+        "kind": "box",
+        "conf": "low",
+        "note": "the box against the wall between A Short and A Cubby, flat on every side (sai, Dec 23)"
+      },
+      {
+        "name": "A Short step box",
+        "c": [100.05, 80.4],
+        "w": 2.1,
+        "d": 1.4,
+        "h": 1.0,
+        "kind": "box",
+        "conf": "low",
+        "note": "a smaller box at half the height in front of it, toward A Short, to jump up (sai, Dec 23)"
+      },
+      {
+        "name": "A Link corner box",
+        "c": [78.8, 86.9],
+        "w": 1.4,
+        "d": 1.4,
+        "h": 0.9,
+        "kind": "box",
+        "conf": "low",
+        "note": "a small low box tucked into the corner, in place of the round pillar on the minimap (sai, Dec 23)"
+      },
+      {
+        "name": "B Garden exit box",
+        "c": [26.7, 59.8],
+        "w": 2.1,
+        "d": 2.0,
+        "h": 1.8,
+        "kind": "box",
+        "conf": "low",
+        "note": "half the size of the minimap box (sai, Dec 23)"
+      },
       {
         "name": "A truck",
         "c": [
@@ -466,7 +577,7 @@ export const recon: MapRecon = {
         ],
         "w": 2.2,
         "d": 1.9,
-        "h": 2.3,
+        "h": 1.4,
         "kind": "crate",
         "conf": "low",
         "note": "Review: small rect on the grid at x 43.6-45.8, z 45.4-47.3; 2-high green crates in wiki B Site"
@@ -486,17 +597,34 @@ export const recon: MapRecon = {
         "note": "Review: rect on the grid at x 47.5-49.8, z 67.8-70.5; stepped box in wiki B Window (stands on the 1.0 Hookah floor)"
       }
     ],
+    "simplify": true,
+    "solidTop": 6.5,
+    "solid": [
+      [136.6, 79.6, 138.6, 84.6]
+    ],
     "walkable": [
       [125.2, 41.0, 131.0, 44.8]
     ],
     "remove": [
       [119.2, 69.0, 120.7, 70.4],
       [101.1, 58.4, 101.9, 59.2],
-      [119.5, 44.4, 130.0, 45.8]
+      [119.5, 44.4, 130.0, 45.8],
+      [129.0, 50.3, 130.3, 51.6],
+      [100.6, 51.4, 104.4, 53.0],
+      [112.6, 32.8, 114.4, 38.9],
+      [123.6, 68.9, 130.4, 70.2],
+      [41.5, 62.0, 50.2, 63.5],
+      [125.6, 66.6, 130.6, 70.2],
+      [98.6, 74.3, 101.6, 80.3],
+      [77.4, 85.8, 80.4, 89.1],
+      [25.2, 58.4, 28.2, 63.2],
+      [30.3, 101.5, 37.3, 108.5],
+      [124.6, 93.4, 127.5, 97.4],
+      [107.2, 86.0, 114.8, 90.2],
+      [46.7, 109.4, 49.4, 112.1]
     ],
     "boxHeights": [
-      { "at": [112.5, 67.4], "h": 2.6, "conf": "low" },
-      { "at": [111.5, 87.7], "h": 1.0, "conf": "low" }
+      { "at": [112.5, 67.4], "h": 0.6, "conf": "low" }
     ],
     "wallTops": [
       { "at": [64.4, 38.7], "h": 9.0, "r": 6, "conf": "low" },
