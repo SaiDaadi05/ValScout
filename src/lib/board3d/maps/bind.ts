@@ -256,6 +256,13 @@ export const recon: MapRecon = {
     ],
     "zones": [
       {
+        "name": "A Short platform",
+        "rect": [110.0, 93.6, 113.6, 99.6],
+        "y": 1.2,
+        "conf": "low",
+        "note": "the narrow strip right of the lobby stairs is a flat platform at A Short height out to the wall, not a second flight (sai, Dec 23)"
+      },
+      {
         "name": "B Link",
         "rect": [48.0, 96.9, 62.0, 104.4],
         "y": 0.45,
@@ -316,7 +323,7 @@ export const recon: MapRecon = {
         "note": "Tower from the defender-spawn corridor (video 2, 44-57 s); where the corridor climbs is estimated"
       },
       {
-        "rect": [104.0, 93.6, 113.6, 100.2],
+        "rect": [104.0, 93.6, 110.0, 100.2],
         "up": "n",
         "y0": 0.0,
         "y1": 1.2,
@@ -395,15 +402,27 @@ export const recon: MapRecon = {
       },
       {
         "name": "B Link to B Short doorway",
-        "a": [57.2, 97.4],
-        "b": [62.3, 97.4],
-        "t": 0.9,
-        "h": 4.5,
+        "a": [56.2, 97.4],
+        "b": [61.2, 97.4],
+        "t": 1.0,
+        "h": 6.5,
         "openings": [
-          { "s0": 1.4, "s1": 3.7, "top": 3.0 }
+          { "s0": 0.5, "s1": 4.5, "top": 2.2 }
         ],
         "conf": "low",
         "note": "the gap from B Link into B Short is narrower than the open minimap gap, with a plain rectangular arch and a short piece in from each side (sai, Dec 23)"
+      },
+      {
+        "name": "A Bath entrance arch",
+        "a": [131.9, 85.5],
+        "b": [136.1, 85.5],
+        "t": 0.8,
+        "h": 6.5,
+        "openings": [
+          { "s0": 0.5, "s1": 3.7, "top": 2.2 }
+        ],
+        "conf": "low",
+        "note": "the short hallway from A Lobby into A Bath: a wall piece from each side and a plain arch over the narrow gap (minimap lines at z 85.5; sai, Dec 23)"
       },
       {
         "name": "Hookah window wall",
@@ -600,19 +619,23 @@ export const recon: MapRecon = {
     "simplify": true,
     "solidTop": 6.5,
     "solid": [
-      [136.6, 79.6, 138.6, 84.6]
+      [117.3, 69.3, 120.3, 70.1],
+      [124.2, 69.3, 130.6, 70.1],
+      [130.3, 85.1, 132.6, 85.9],
+      [135.4, 85.1, 141.2, 85.9],
+      [138.3, 79.3, 141.4, 85.9],
+      [54.2, 96.9, 56.9, 97.9],
+      [60.5, 96.9, 63.2, 97.9]
     ],
     "walkable": [
       [125.2, 41.0, 131.0, 44.8]
     ],
     "remove": [
-      [119.2, 69.0, 120.7, 70.4],
       [101.1, 58.4, 101.9, 59.2],
       [119.5, 44.4, 130.0, 45.8],
       [129.0, 50.3, 130.3, 51.6],
       [100.6, 51.4, 104.4, 53.0],
       [112.6, 32.8, 114.4, 38.9],
-      [123.6, 68.9, 130.4, 70.2],
       [41.5, 62.0, 50.2, 63.5],
       [125.6, 66.6, 130.6, 70.2],
       [98.6, 74.3, 101.6, 80.3],

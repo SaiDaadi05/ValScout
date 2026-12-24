@@ -104,6 +104,8 @@ export interface MapDetail {
   walkable?: Rect[];
   /** areas drawn as floor on the minimap that are solid (a passage narrower than drawn) */
   solid?: Rect[];
+  /** open drops (a chasm, a pit): transparent minimap inside these rects stays open instead of filled */
+  pits?: Rect[];
   /** walkable pieces (connected) under these points are not floor either */
   voidAt?: XZ[];
   /** auto-detected boxes and ledges whose centre lies in one of these are replaced by authored geometry */

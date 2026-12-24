@@ -115,195 +115,116 @@ export const recon: MapRecon = {
     }
   },
   "detail": {
+    "simplify": true,
     "remove": [
-      [
-        14.3,
-        30.4,
-        16.2,
-        41.1
-      ],
-      [
-        32.4,
-        30.4,
-        38.3,
-        45.3
-      ],
-      [
-        46.6,
-        34.9,
-        51.8,
-        42.9
-      ],
-      [
-        21.8,
-        35.2,
-        25.6,
-        41.0
-      ],
-      [
-        30.6,
-        42.2,
-        32.9,
-        45.2
-      ]
+      [73.5, 81.5, 75.5, 83.5],
+      [14.3, 30.4, 16.2, 41.1],
+      [32.4, 30.4, 38.3, 45.3],
+      [46.6, 34.9, 51.8, 42.9],
+      [21.8, 35.2, 25.6, 41.0],
+      [30.6, 42.2, 32.9, 45.2]
     ],
     "zones": [
       {
         "name": "A Site front (A Main level)",
-        "rect": [
-          104.5,
-          48.5,
-          126.3,
-          58.6
-        ],
+        "rect": [101.5, 48.5, 126.3, 58.6],
         "y": 0.0,
         "conf": "medium",
-        "note": "below the six steps: the platform edge is the ledge line at z 48.5 on the minimap"
+        "note": "below the six steps: the platform edge is the ledge line at z 48.5 on the minimap; extended west over the A Link doorway (x 101.5) so the doorway does not blend into a slope"
       },
       {
         "name": "Toolshed platform",
-        "rect": [
-          33.1,
-          31.1,
-          37.6,
-          44.7
-        ],
+        "rect": [33.1, 31.1, 37.6, 44.7],
         "y": 0.3,
         "conf": "medium",
         "note": "raised plank and cobble floor with the door switch table in the middle (ValoGuessr Lever)"
       },
       {
         "name": "Toolshed step",
-        "rect": [
-          37.6,
-          35.4,
-          38.05,
-          41.6
-        ],
+        "rect": [37.6, 35.4, 38.05, 41.6],
         "y": 0.15,
         "conf": "medium",
         "note": "curved step in front of the open side (bracket on the minimap)"
       },
       {
         "name": "A Site platform",
-        "rect": [
-          106.4,
-          35.3,
-          126.3,
-          48.5
-        ],
+        "rect": [106.4, 35.3, 126.3, 48.5],
         "y": 1.1,
         "conf": "medium",
         "note": "about 6 steps up (wiki A Site); outline traced on the grid"
       },
       {
         "name": "A Window room",
-        "rect": [
-          93.4,
-          29.5,
-          105.6,
-          34.7
-        ],
+        "rect": [93.4, 29.5, 105.6, 34.7],
         "y": 3.6,
         "conf": "low",
         "note": "same wooden floor as Rafters (wiki Window and Rafters pictures); height estimated"
       },
       {
         "name": "Catwalk",
-        "rect": [
-          71.7,
-          76.0,
-          76.7,
-          88.4
-        ],
+        "rect": [71.7, 76.0, 76.7, 88.4],
         "y": 1.6,
         "conf": "medium",
         "note": "raised walk with stairs to the grass (wiki Catwalk screenshot, ValoGuessr Cat)"
       },
       {
         "name": "Catwalk north",
-        "rect": [
-          71.7,
-          59.2,
-          76.7,
-          66.6
-        ],
+        "rect": [71.7, 59.2, 76.7, 66.6],
         "y": 1.6,
         "conf": "low"
       },
       {
         "name": "B door platform",
-        "rect": [
-          46.8,
-          36.9,
-          51.6,
-          42.4
-        ],
+        "rect": [46.8, 36.9, 51.6, 42.4],
         "y": 1.3,
         "conf": "medium",
-        "note": "Review: Platform outline traced on the grid at x 46.8-51.6, z 35.1-42.4 (the current zone at x 42.8-49.6 is about 3-4 m too far west). Height of ~7 steps from the wiki B Bomb Door picture. The north part of the outline is the\u2026"
+        "note": "Review: Platform outline traced on the grid at x 46.8-51.6, z 35.1-42.4 (the current zone at x 42.8-49.6 is about 3-4 m too far west). Height of ~7 steps from the wiki B Bomb Door picture. The north part of the outline is the…"
       },
       {
         "name": "Market",
         "poly": [
-          [
-            52.6,
-            34.8
-          ],
-          [
-            63.5,
-            34.8
-          ],
-          [
-            63.5,
-            42.0
-          ],
-          [
-            60.2,
-            46.5
-          ],
-          [
-            52.6,
-            46.5
-          ]
+          [52.6, 34.8],
+          [63.5, 34.8],
+          [63.5, 42.0],
+          [60.2, 46.5],
+          [52.6, 46.5]
         ],
         "y": 1.3,
         "conf": "medium",
-        "note": "Review: Room traced on the grid (west wall x 52.6, east wall x 63.5, diagonal SE corner). The floor is flush with the B door platform (wiki Market shows a flush threshold). Replaces the current rect at x 50.3-60.2, which is\u2026"
+        "note": "Review: Room traced on the grid (west wall x 52.6, east wall x 63.5, diagonal SE corner). The floor is flush with the B door platform (wiki Market shows a flush threshold). Replaces the current rect at x 50.3-60.2, which is…"
       },
       {
         "name": "A Hell (under Rafters)",
-        "rect": [
-          106.4,
-          29.7,
-          126.2,
-          35.3
-        ],
+        "rect": [106.4, 29.7, 126.2, 35.3],
         "y": 1.1,
         "conf": "low",
         "note": "open passage at site level under the Rafters deck (wiki A Site)"
+      },
+      {
+        "name": "Defender corridor to A Window (ground)",
+        "rect": [82.0, 15.0, 106.0, 24.2],
+        "y": 0.0,
+        "conf": "medium",
+        "note": "corridor from Defender Spawn to the foot of the Window stair; without it the A Window callout (3.6) blends this corridor into a slope and leaves a 3.6 m cliff at the stair foot (z 24.2)"
+      },
+      {
+        "name": "A Main to site front passage",
+        "rect": [104.5, 58.6, 119.0, 63.5],
+        "y": 0.0,
+        "conf": "medium",
+        "note": "flat passage from A Main to the foot of the site steps; without it the A Site callout (1.1) blends a ramp into it"
       }
     ],
     "stairs": [
       {
-        "rect": [
-          113.6,
-          48.5,
-          118.9,
-          52.5
-        ],
+        "rect": [113.6, 48.5, 118.9, 52.5],
         "up": "n",
         "y0": 0,
         "y1": 1.1,
         "conf": "medium"
       },
       {
-        "rect": [
-          101.0,
-          24.2,
-          105.6,
-          29.5
-        ],
+        "rect": [101.0, 24.2, 105.6, 29.5],
         "up": "s",
         "y0": 0,
         "y1": 3.6,
@@ -311,36 +232,21 @@ export const recon: MapRecon = {
         "note": "route from Rafters toward spawn: real stair position unknown"
       },
       {
-        "rect": [
-          71.7,
-          73.7,
-          76.7,
-          76.0
-        ],
+        "rect": [71.7, 73.7, 76.7, 76.0],
         "up": "s",
         "y0": 0,
         "y1": 1.6,
         "conf": "medium"
       },
       {
-        "rect": [
-          71.7,
-          66.6,
-          76.7,
-          68.9
-        ],
+        "rect": [71.7, 66.6, 76.7, 68.9],
         "up": "n",
         "y0": 0,
         "y1": 1.6,
         "conf": "low"
       },
       {
-        "rect": [
-          46.8,
-          35.1,
-          51.6,
-          36.9
-        ],
+        "rect": [46.8, 35.1, 51.6, 36.9],
         "up": "e",
         "y0": 0.0,
         "y1": 1.3,
@@ -351,14 +257,8 @@ export const recon: MapRecon = {
     "walls": [
       {
         "name": "Boathouse divider",
-        "a": [
-          15.2,
-          30.3
-        ],
-        "b": [
-          15.2,
-          41.2
-        ],
+        "a": [15.2, 30.3],
+        "b": [15.2, 41.2],
         "t": 0.7,
         "h": 6.0,
         "conf": "high",
@@ -380,14 +280,8 @@ export const recon: MapRecon = {
       },
       {
         "name": "Toolshed W",
-        "a": [
-          32.94,
-          30.9
-        ],
-        "b": [
-          32.94,
-          45.0
-        ],
+        "a": [32.94, 30.9],
+        "b": [32.94, 45.0],
         "t": 0.3,
         "h": 3.5,
         "conf": "high",
@@ -395,28 +289,16 @@ export const recon: MapRecon = {
       },
       {
         "name": "Toolshed N",
-        "a": [
-          32.8,
-          30.95
-        ],
-        "b": [
-          37.6,
-          30.95
-        ],
+        "a": [32.8, 30.95],
+        "b": [37.6, 30.95],
         "t": 0.3,
         "h": 3.5,
         "conf": "high"
       },
       {
         "name": "Toolshed E",
-        "a": [
-          37.55,
-          30.9
-        ],
-        "b": [
-          37.55,
-          45.0
-        ],
+        "a": [37.55, 30.9],
+        "b": [37.55, 45.0],
         "t": 0.25,
         "h": 3.5,
         "conf": "medium",
@@ -431,14 +313,8 @@ export const recon: MapRecon = {
       },
       {
         "name": "Toolshed S",
-        "a": [
-          32.8,
-          44.85
-        ],
-        "b": [
-          37.6,
-          44.85
-        ],
+        "a": [32.8, 44.85],
+        "b": [37.6, 44.85],
         "t": 0.3,
         "h": 3.5,
         "conf": "high"
@@ -447,10 +323,7 @@ export const recon: MapRecon = {
     "boxes": [
       {
         "name": "B crate",
-        "c": [
-          23.05,
-          36.5
-        ],
+        "c": [23.05, 36.5],
         "w": 1.9,
         "d": 1.9,
         "h": 1.15,
@@ -459,10 +332,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "B crate",
-        "c": [
-          23.45,
-          39.4
-        ],
+        "c": [23.45, 39.4],
         "w": 1.9,
         "d": 2.1,
         "h": 1.15,
@@ -471,10 +341,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "B stacked crate",
-        "c": [
-          23.95,
-          38.25
-        ],
+        "c": [23.95, 38.25],
         "w": 1.9,
         "d": 1.9,
         "rot": 45,
@@ -485,10 +352,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "Toolshed crates",
-        "c": [
-          31.75,
-          43.7
-        ],
+        "c": [31.75, 43.7],
         "w": 1.9,
         "d": 2.6,
         "h": 1.2,
@@ -497,10 +361,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "A generator",
-        "c": [
-          110.5,
-          42.5
-        ],
+        "c": [110.5, 42.5],
         "w": 2.1,
         "d": 5.8,
         "h": 2.3,
@@ -510,10 +371,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "A green crate",
-        "c": [
-          118.6,
-          41.5
-        ],
+        "c": [118.6, 41.5],
         "w": 1.9,
         "d": 1.9,
         "h": 1.15,
@@ -523,10 +381,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "A stone block",
-        "c": [
-          120.4,
-          42.1
-        ],
+        "c": [120.4, 42.1],
         "w": 1.9,
         "d": 1.9,
         "h": 1.15,
@@ -536,10 +391,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "A tall wood crate",
-        "c": [
-          125.4,
-          46.3
-        ],
+        "c": [125.4, 46.3],
         "w": 2.0,
         "d": 2.1,
         "h": 2.5,
@@ -549,10 +401,7 @@ export const recon: MapRecon = {
       },
       {
         "name": "Rafters crate",
-        "c": [
-          125.4,
-          33.5
-        ],
+        "c": [125.4, 33.5],
         "w": 2.0,
         "d": 2.0,
         "h": 2.5,
@@ -563,79 +412,17 @@ export const recon: MapRecon = {
     ],
     "boxHeights": [
       {
-        "at": [
-          26.5,
-          27.6
-        ],
+        "at": [26.5, 27.6],
         "h": 2.3,
         "conf": "medium"
-      }
-    ],
-    "roofs": [
-      {
-        "name": "Boathouse beams",
-        "rect": [
-          7.0,
-          28.5,
-          15.0,
-          41.3
-        ],
-        "y": 6.2,
-        "kind": "beams",
-        "axis": "x",
-        "conf": "medium"
-      },
-      {
-        "name": "Toolshed roof",
-        "rect": [
-          32.6,
-          30.6,
-          37.8,
-          45.2
-        ],
-        "y": 3.8,
-        "ridge": 0.7,
-        "kind": "planks",
-        "axis": "z",
-        "conf": "medium"
-      },
-      {
-        "name": "Market roof",
-        "rect": [
-          52.6,
-          34.8,
-          63.5,
-          46.5
-        ],
-        "y": 5.4,
-        "kind": "slab",
-        "conf": "low"
-      },
-      {
-        "name": "A Window room roof",
-        "rect": [
-          93.4,
-          29.5,
-          105.6,
-          34.7
-        ],
-        "y": 4.6,
-        "kind": "slab",
-        "conf": "low"
       }
     ],
     "doors": [
       {
         "type": "shutter",
         "name": "A bomb door (A Link)",
-        "a": [
-          103.9,
-          52.95
-        ],
-        "b": [
-          103.9,
-          55.4
-        ],
+        "a": [103.9, 52.95],
+        "b": [103.9, 55.4],
         "h": 3.2,
         "y0": 0,
         "conf": "high"
@@ -643,14 +430,8 @@ export const recon: MapRecon = {
       {
         "type": "shutter",
         "name": "B bomb door (Market)",
-        "a": [
-          52.1,
-          36.4
-        ],
-        "b": [
-          52.1,
-          39.7
-        ],
+        "a": [52.1, 36.4],
+        "b": [52.1, 39.7],
         "h": 3.2,
         "y0": 1.3,
         "conf": "high",
@@ -661,14 +442,8 @@ export const recon: MapRecon = {
       {
         "type": "panel",
         "name": "Link panel",
-        "a": [
-          55.25,
-          68.0
-        ],
-        "b": [
-          55.25,
-          70.6
-        ],
+        "a": [55.25, 68.0],
+        "b": [55.25, 70.6],
         "h": 3.0,
         "hp": 400,
         "conf": "medium"
@@ -676,43 +451,11 @@ export const recon: MapRecon = {
       {
         "type": "glass",
         "name": "A Window glass",
-        "a": [
-          95.3,
-          35.05
-        ],
-        "b": [
-          97.9,
-          35.05
-        ],
+        "a": [95.3, 35.05],
+        "b": [97.9, 35.05],
         "h": 1.4,
         "y0": 1.9,
         "conf": "medium"
-      }
-    ],
-    "props": [
-      {
-        "type": "boat",
-        "c": [
-          9.8,
-          35.5
-        ],
-        "len": 6.2,
-        "rot": 90,
-        "h": 5.4,
-        "conf": "low",
-        "note": "gondola hanging under the roof beams (ValoGuessr Boathouse)"
-      },
-      {
-        "type": "table",
-        "c": [
-          35.4,
-          38.2
-        ],
-        "w": 1.4,
-        "d": 2.6,
-        "h": 0.9,
-        "conf": "medium",
-        "note": "B door switch table in the middle of the shed (ValoGuessr Lever, wiki switch marker)"
       }
     ],
     "refs": [
@@ -723,7 +466,7 @@ export const recon: MapRecon = {
     ],
     "open": [
       "Exact Rafters deck height (2.3-2.7 m above the site): needs an in-game side view of the Rafters ledge with a player standing below.",
-      "How defenders reach Rafters/Window: the current stair at [101,24.2,105.6,29.5] is a guess. The Garden picture suggests stepped planters climbing toward a doorway near the Garden-Window gap (x\u2026",
+      "How defenders reach Rafters/Window: the current stair at [101, 24.2, 105.6, 29.5] is a guess. The Garden picture suggests stepped planters climbing toward a doorway near the Garden-Window gap (x…",
       "Extent of the walkable Hell space under Rafters (faint rect on the grid at about x 110.8-122.1, z 30.3-33.0).",
       "The B Site south strip (z 45.3-49.3, x 15.7-42): wiki B Site shows a curb and a short flight of steps, but not which side is higher. A ground-level picture from B Main into the site would settle it.",
       "The step between Market (1.3) and Mid (0): the east exit of the Market shows a sill. Its height is unknown.",
@@ -732,16 +475,22 @@ export const recon: MapRecon = {
     "decks": [
       {
         "name": "A Rafters (heaven)",
-        "rect": [
-          106.4,
-          29.7,
-          126.2,
-          35.3
-        ],
+        "rect": [106.4, 29.7, 126.2, 35.3],
         "y": 3.6,
         "t": 0.4,
         "conf": "low",
-        "note": "Review: Rafters strip traced on the grid (north wall z 29.7, open ledge to the site at z 35.3). wiki A Site shows a raised plank deck with an open passage (Hell) beneath it. Deck height about 2.5 m above the 1.1 m site floor;\u2026"
+        "note": "Review: Rafters strip traced on the grid (north wall z 29.7, open ledge to the site at z 35.3). wiki A Site shows a raised plank deck with an open passage (Hell) beneath it. Deck height about 2.5 m above the 1.1 m site floor;…"
+      }
+    ],
+    "props": [
+      {
+        "type": "table",
+        "c": [35.4, 38.2],
+        "w": 1.4,
+        "d": 2.6,
+        "h": 0.9,
+        "conf": "medium",
+        "note": "B door switch table in the middle of the shed (ValoGuessr Lever, wiki switch marker)"
       }
     ]
   }

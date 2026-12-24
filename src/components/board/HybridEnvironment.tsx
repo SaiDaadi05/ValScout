@@ -104,14 +104,17 @@ export function HybridEnvironment({ model, sites, callouts, settings }: { model:
     return b.build();
   }, [vec, detail, model, cut]);
   // poché: the inside of thick masses, filled at the section height (a plain roof when walls are full height)
+  const simplify = !!model.config.detail?.simplify;
   const core = useMemo(() => {
     const b = new TriBuilder();
     for (const p of vec.core) {
       const y = cut !== null ? Math.min(p.y1, (p.cb ?? p.y0) + cut) : p.y1;
       b.cap(p.poly, y - 0.01, col(HYBRID.massTop), p.y0);
+      // simplified maps draw no separate wall shells, so the mass carries its own sides
+      if (simplify) b.sidesOf(p.poly, p.y0, y - 0.01, col(HYBRID.wall), p.y0);
     }
     return b.build();
-  }, [vec, cut]);
+  }, [vec, cut, simplify]);
 
   // the same fill at ground level: where the x-ray fades a mass, or two masses meet at different
   // heights, you look down on its footprint instead of a black hole

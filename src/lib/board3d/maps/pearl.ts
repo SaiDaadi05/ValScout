@@ -69,9 +69,9 @@ export const recon: MapRecon = {
       "note": "thin ledge line on grid at z 65.3 (x 43.4..57.5) is a step, not a level"
     },
     "B Tower": {
-      "y": 3.0,
+      "y": 0.0,
       "conf": "medium",
-      "note": "BHeaven + Riot 07: upper room/parapet about one storey over B site (current 1.5 too low)"
+      "note": "BHeaven + Riot 07: upper room/parapet about one storey over B site (current 1.5 too low); now drawn as authored zones/stairs with hard edges (a callout height blends over its whole region and bends the walls around it)"
     },
     "B Tunnel": {
       "y": 0.0,
@@ -104,9 +104,9 @@ export const recon: MapRecon = {
       "note": "no step seen; current 0.5 unsupported"
     },
     "A Link": {
-      "y": 1.5,
+      "y": 0.0,
       "conf": "low",
-      "note": "top of the ArtCorner stairs (~8 steps)"
+      "note": "top of the ArtCorner stairs (~8 steps); now drawn as authored zones/stairs with hard edges (a callout height blends over its whole region and bends the walls around it)"
     },
     "A Main": {
       "y": 0.0,
@@ -124,14 +124,14 @@ export const recon: MapRecon = {
       "note": "ledge line x 116.3, z 36.3..45.1 is a low wall"
     },
     "A Flowers": {
-      "y": 1.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "ABackSite: ~6 steps up from site toward Flowers"
+      "note": "ABackSite: ~6 steps up from site toward Flowers; now drawn as authored zones/stairs with hard edges (a callout height blends over its whole region and bends the walls around it)"
     },
     "A Secret": {
-      "y": 1.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "continuous with A Flowers"
+      "note": "continuous with A Flowers; now drawn as authored zones/stairs with hard edges (a callout height blends over its whole region and bends the walls around it)"
     },
     "B Club": {
       "y": 0.0,
@@ -140,6 +140,7 @@ export const recon: MapRecon = {
     }
   },
   "detail": {
+    "simplify": true,
     "refs": [
       "sai references: Pearl Riot 00-09 and 18 ValoGuessr screenshots (A hall, back site, flowers, water)",
       "wiki map markers: none for this map",
@@ -149,49 +150,88 @@ export const recon: MapRecon = {
       "Whether Pearl has any genuinely stacked (underground) passage: none of these references shows one; covered corridors (BMidToArt, Water) are roofed at street level. A shot inside Mid Connector/B Link\u2026",
       "Footprint and stair position of the B heaven room.",
       "Whether B Ramp actually slopes (and which way) - a side view along B Ramp.",
-      "Exact location of the ArtCorner stairs and the A Flowers steps on the grid."
+      "Exact location of the ArtCorner stairs and the A Flowers steps on the grid.",
+      "Pearl elevations (Flowers/Secret level, A Link hall, B Tower stairs) are placed from photos without drawn stairs: a top-down or side view of A back site, the Art-A Link hall and the B Tower stair would settle them"
     ],
     "stairs": [
       {
         "rect": [
-          90.0,
-          70.0,
-          94.0,
-          74.0
+          36.2,
+          45.3,
+          41.4,
+          50.6
         ],
-        "up": "n",
+        "up": "s",
         "y0": 0.0,
-        "y1": 1.5,
+        "y1": 3.0,
         "conf": "low",
-        "note": "Review: ArtCorner stairs up into the hall; exact position near the box at x 90.1..92.2, z 69.2..71.0 not traced"
+        "note": "stairs up to the heaven room between the minimap lines at z 45.3 and 50.6 (thin side line toward B site at x 36.2); placement read from the minimap, rise from BHeaven"
       },
       {
         "rect": [
-          104.0,
-          36.0,
-          108.0,
-          40.0
+          82,
+          15.4,
+          86,
+          26.8
+        ],
+        "up": "e",
+        "y0": 0.0,
+        "y1": 1.0,
+        "ramp": true,
+        "conf": "low",
+        "note": "joins the raised Flowers corridor to defender spawn; position estimated"
+      },
+      {
+        "rect": [
+          113.3,
+          33.3,
+          122.5,
+          36.6
         ],
         "up": "n",
         "y0": 0.0,
         "y1": 1.0,
         "conf": "low",
-        "note": "Review: ABackSite steps toward A Flowers; position inferred"
-      }
-    ],
-    "decks": [
+        "note": "ABackSite steps behind the site kiosk, placed at the north end of A Dugout; position estimated"
+      },
       {
-        "name": "B Tower heaven room",
         "rect": [
-          36.2,
-          44.0,
-          41.5,
-          56.0
+          94,
+          26.8,
+          98.8,
+          30.4
         ],
-        "y": 3.0,
-        "t": 0.4,
+        "up": "n",
+        "y0": 0.0,
+        "y1": 1.0,
         "conf": "low",
-        "note": "Review: BHeaven / Riot 07; footprint guessed from the B Tower corridor x 36..42 on the grid. If B Tower corridor is itself the upper floor, use a zone instead"
+        "note": "top of the diagonal channel from Flowers down toward A Main; position estimated"
+      },
+      {
+        "rect": [
+          86.8,
+          58.2,
+          95.2,
+          61.4
+        ],
+        "up": "n",
+        "y0": 0.0,
+        "y1": 1.5,
+        "conf": "medium",
+        "note": "ArtCorner: arch with ~8 steps (~1.4-1.6 m) up from the Art courtyard; placed at the north exit of the courtyard (traced corridor x 86.8-95.2)"
+      },
+      {
+        "rect": [
+          86.8,
+          47.2,
+          95.2,
+          50.4
+        ],
+        "up": "s",
+        "y0": 0.0,
+        "y1": 1.5,
+        "conf": "low",
+        "note": "way back down to A Main level at the north end of the hall; estimate"
       }
     ],
     "boxes": [
@@ -300,6 +340,101 @@ export const recon: MapRecon = {
         "kind": "box",
         "conf": "low",
         "note": "Review: thin outline on grid x 94.3..95.1, z 78.3..87.3"
+      }
+    ],
+    "zones": [
+      {
+        "name": "B Tower heaven room",
+        "rect": [
+          36.2,
+          50.6,
+          41.4,
+          58.5
+        ],
+        "y": 3.0,
+        "conf": "medium",
+        "note": "lighter shading traced on the minimap (36.2-41.4, 42-58.5, lines across at z 45.3 and 50.6); BHeaven/Riot 07: about one storey over B site"
+      },
+      {
+        "name": "B Tower balcony over B site",
+        "rect": [
+          31.2,
+          52.4,
+          36.4,
+          54.7
+        ],
+        "y": 3.0,
+        "conf": "medium",
+        "note": "lighter strip traced on the minimap reaching toward B site; Riot 07: low parapet with a sign box ~3 m over the site"
+      },
+      {
+        "name": "A Flowers / A Secret upper level",
+        "poly": [
+          [
+            86,
+            15.4
+          ],
+          [
+            106.3,
+            15.4
+          ],
+          [
+            122.7,
+            32.0
+          ],
+          [
+            122.7,
+            33.3
+          ],
+          [
+            113.3,
+            33.3
+          ],
+          [
+            113.3,
+            31.6
+          ],
+          [
+            99,
+            26.8
+          ],
+          [
+            86,
+            26.8
+          ]
+        ],
+        "y": 1.0,
+        "conf": "low",
+        "note": "ABackSite: ~6 steps up from A site toward Flowers; the extent of the raised level is an estimate (no stairs are drawn on the minimap)"
+      },
+      {
+        "name": "A Link covered hall",
+        "rect": [
+          86.8,
+          50.4,
+          95.2,
+          58.2
+        ],
+        "y": 1.5,
+        "conf": "low",
+        "note": "ArtCorner: ~8 steps up from the Art courtyard into a covered hall; hall placed in the corridor north of Art; extent estimated"
+      }
+    ],
+    "walls": [
+      {
+        "name": "B Tower west wall (stair side, toward B site)",
+        "a": [
+          36.15,
+          45.0
+        ],
+        "b": [
+          36.15,
+          52.5
+        ],
+        "t": 0.35,
+        "h": 4.0,
+        "conf": "low",
+        "note": "thin line traced on the minimap at x 36.2 between the site and the tower stair; height estimated"
       }
     ]
   }
