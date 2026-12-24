@@ -59,9 +59,9 @@ export const recon: MapRecon = {
       "note": "Silent_Drop: pocket floor is wet site floor one storey below A Top"
     },
     "A Top": {
-      "y": 3.0,
+      "y": 0.0,
       "conf": "medium",
-      "note": "A_Site_Ascender: rope needed, lip ~2.8-3.2 m above site floor (current 1.5 is too low for a rope)"
+      "note": "A_Site_Ascender: rope needed, lip ~2.8-3.2 m above site floor (current 1.5 is too low for a rope); drawn as authored zones/ramps with hard edges instead of a callout height (callout heights blend over whole regions and bend the walls around them)"
     },
     "A Stairs": {
       "y": 0.0,
@@ -89,14 +89,14 @@ export const recon: MapRecon = {
       "note": "Pillars picture; steps at frame bottom suggest a small drop toward spawn, not measured"
     },
     "B Upper": {
-      "y": 2.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "stairs going up out of the B site NE arch (B_Site picture); rise not measurable"
+      "note": "stairs going up out of the B site NE arch (B_Site picture); rise not measurable; drawn as authored zones/ramps with hard edges instead of a callout height (callout heights blend over whole regions and bend the walls around them)"
     },
     "Defender Spawn": {
-      "y": 3.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "A Top floor runs into spawn on the grid with no stairs drawn; spawn therefore at A Top level. Inferred."
+      "note": "A Top floor runs into spawn on the grid with no stairs drawn; spawn therefore at A Top level. Inferred.; drawn as authored zones/ramps with hard edges instead of a callout height (callout heights blend over whole regions and bend the walls around them)"
     },
     "C Lobby": {
       "y": 0.0,
@@ -124,9 +124,9 @@ export const recon: MapRecon = {
       "note": "Bend: water floor with wooden steps up to deck"
     },
     "C Hall": {
-      "y": 0.6,
+      "y": 0.0,
       "conf": "low",
-      "note": "C_Hall: paved path slightly above wooden/water site floor"
+      "note": "C_Hall: paved path slightly above wooden/water site floor; drawn as authored zones/ramps with hard edges instead of a callout height (callout heights blend over whole regions and bend the walls around them)"
     },
     "C Link": {
       "y": 0.0,
@@ -139,12 +139,13 @@ export const recon: MapRecon = {
       "note": "no clear evidence for the current -0.5; keep flat until measured"
     },
     "C Gravel": {
-      "y": 1.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "between C Hall and defender spawn; inferred ramp toward spawn"
+      "note": "between C Hall and defender spawn; inferred ramp toward spawn; drawn as authored zones/ramps with hard edges instead of a callout height (callout heights blend over whole regions and bend the walls around them)"
     }
   },
   "detail": {
+    "simplify": true,
     "doors": [
       {
         "type": "rotating",
@@ -192,19 +193,6 @@ export const recon: MapRecon = {
     ],
     "links": [
       {
-        "type": "drop",
-        "name": "Silent drop",
-        "a": [
-          117.0,
-          25.1
-        ],
-        "conf": "high",
-        "b": [
-          120.0,
-          25.5
-        ]
-      },
-      {
         "type": "rope",
         "name": "Ascender",
         "a": [
@@ -239,9 +227,46 @@ export const recon: MapRecon = {
       "Footprint of the B site dais and the C site wooden deck: need a top-down in-game shot of B and C sites.",
       "Where the flight in A Stairs sits on the grid (west or east of the column at x 102.4..105).",
       "Whether C Waterfall/C Link are slightly sunken (current -0.5): need a side picture across the waterfall steps.",
-      "Breakable wall panel size: picture suggests a ~1.5-2 m panel, current h 3.0; after breaking the opening width/height."
+      "Breakable wall panel size: picture suggests a ~1.5-2 m panel, current h 3.0; after breaking the opening width/height.",
+      "A Hut: removed the authored wall at z 35.5 (the minimap shows open floor there; the hut is the U-shaped solid at 109.8-117.8, 37.5-44.5, open to the north between its two prongs)"
     ],
     "zones": [
+      {
+        "name": "Defender spawn plateau (east)",
+        "rect": [
+          72.3,
+          7,
+          95.5,
+          30.6
+        ],
+        "y": 3.0,
+        "conf": "low",
+        "note": "same level as A Top (no stairs drawn between them on the minimap); A Top is ~3 m above A site (ascender picture). Height inferred"
+      },
+      {
+        "name": "Defender spawn plateau (north)",
+        "rect": [
+          64.9,
+          7,
+          72.3,
+          21.9
+        ],
+        "y": 3.0,
+        "conf": "low",
+        "note": "same level as A Top (no stairs drawn between them on the minimap); A Top is ~3 m above A site (ascender picture). Height inferred"
+      },
+      {
+        "name": "Defender spawn plateau (west)",
+        "rect": [
+          46,
+          7,
+          64.9,
+          30.6
+        ],
+        "y": 3.0,
+        "conf": "low",
+        "note": "same level as A Top (no stairs drawn between them on the minimap); A Top is ~3 m above A site (ascender picture). Height inferred"
+      },
       {
         "name": "A Top walkway",
         "rect": [
@@ -287,7 +312,7 @@ export const recon: MapRecon = {
         "note": "Review: grid diagonal line (109.1,29.4)-(105.0,35.1) is the ascender lip; A_Site_Ascender"
       },
       {
-        "name": "C Mound sand heap",
+        "name": "C Mound sand heap (outer slope)",
         "poly": [
           [
             28.0,
@@ -318,9 +343,9 @@ export const recon: MapRecon = {
             82.0
           ]
         ],
-        "y": 0.9,
+        "y": 0.45,
         "conf": "medium",
-        "note": "Review: heptagon traced on grid; Mound picture shows a walkable heap ~1 m at crest. Should render as a soft slope, not a flat plateau"
+        "note": "outline traced on the minimap; Mound picture: crest ~0.8-1.2 m, players walk over it. Drawn as two levels so it reads as a heap"
       },
       {
         "name": "B site dais",
@@ -337,14 +362,98 @@ export const recon: MapRecon = {
       {
         "name": "C site wooden deck",
         "rect": [
-          11.0,
-          52.0,
-          15.5,
-          62.0
+          10.5,
+          50,
+          17.6,
+          63.2
         ],
         "y": 0.8,
+        "conf": "medium",
+        "note": "lighter shading traced on the minimap (10.5-17.6,50-63.2); C_Site/Bend pictures: raised wooden deck ~0.6-1.0 m"
+      },
+      {
+        "name": "B Upper corridor",
+        "rect": [
+          72.3,
+          30.6,
+          82.3,
+          40.2
+        ],
+        "y": 3.0,
         "conf": "low",
-        "note": "Review: C_Site / Bend / Riot 05 show a raised wooden deck with steps; footprint not traceable on the grid"
+        "note": "corridor from defender spawn toward B site; level with spawn (estimate)"
+      },
+      {
+        "name": "C Gravel west end",
+        "rect": [
+          25.5,
+          25,
+          30,
+          35.6
+        ],
+        "y": 0.6,
+        "conf": "low",
+        "note": "level with C Hall (estimate)"
+      },
+      {
+        "name": "C Hall walkway",
+        "rect": [
+          7.5,
+          35.5,
+          32.5,
+          43.6
+        ],
+        "y": 0.6,
+        "conf": "low",
+        "note": "C_Hall picture: paved path slightly above the wooden/water site floor; 0.6 estimated"
+      },
+      {
+        "name": "C Hall exit to C site",
+        "rect": [
+          9.8,
+          43.6,
+          15.6,
+          50
+        ],
+        "y": 0.6,
+        "conf": "low",
+        "note": "continues C Hall level to the wooden deck"
+      },
+      {
+        "name": "C Mound sand heap (crest)",
+        "poly": [
+          [
+            30.7,
+            78.38
+          ],
+          [
+            32.95,
+            76.79
+          ],
+          [
+            35.65,
+            77.45
+          ],
+          [
+            36.59,
+            78.88
+          ],
+          [
+            36.09,
+            80.58
+          ],
+          [
+            34.33,
+            81.68
+          ],
+          [
+            31.69,
+            80.75
+          ]
+        ],
+        "y": 0.9,
+        "conf": "medium",
+        "note": "inner half of the traced heap outline; crest height from the Mound picture (estimate)"
       }
     ],
     "stairs": [
@@ -373,25 +482,62 @@ export const recon: MapRecon = {
         "y1": 3.0,
         "conf": "low",
         "note": "Review: Lotus_Stairs: flight from A Stairs room up toward spawn; exact rect not on grid. Rise likely split with a ramp"
-      }
-    ],
-    "walls": [
+      },
       {
-        "name": "A Hut back + sides (open south face, roof on top)",
-        "a": [
-          110.7,
-          35.5
+        "rect": [
+          72.3,
+          40.2,
+          82.3,
+          47.6
         ],
-        "b": [
-          118.6,
-          35.5
-        ],
-        "t": 0.8,
-        "h": 3.2,
+        "up": "n",
+        "y0": 0.0,
+        "y1": 3.0,
         "conf": "low",
-        "note": "Review: grid black block x 110.7..118.6, z 33.6..39.6 is the hut; Hut picture shows a walkable roofed opening under it. The hut interior should be floor at site level with a roof slab ~3.2 m, not a solid void"
+        "note": "B Site picture: stairs go up beyond the NE arch of B site toward B Upper; placed in the N-S corridor, position and rise estimated"
+      },
+      {
+        "rect": [
+          46,
+          34.6,
+          51,
+          40.6
+        ],
+        "up": "n",
+        "y0": 0.0,
+        "y1": 3.0,
+        "conf": "low",
+        "note": "C Link (flat room) has to meet the C Gravel corridor at spawn level somewhere; stairs placed at its north end, estimate"
+      },
+      {
+        "rect": [
+          30,
+          25.4,
+          46,
+          34.6
+        ],
+        "up": "e",
+        "y0": 0.6,
+        "y1": 3.0,
+        "ramp": true,
+        "conf": "low",
+        "note": "C Gravel: slope from spawn level down to C Hall; position and rise estimated"
+      },
+      {
+        "rect": [
+          2.5,
+          55,
+          10.5,
+          61.3
+        ],
+        "up": "e",
+        "y0": 0.0,
+        "y1": 0.8,
+        "conf": "medium",
+        "note": "minimap draws a shading gradient here (deck fading into C Bend); Bend picture: wooden steps up onto the deck"
       }
     ],
+    "walls": [],
     "boxes": [
       {
         "name": "A Hut crate",
@@ -444,6 +590,19 @@ export const recon: MapRecon = {
         "kind": "pillar",
         "conf": "medium",
         "note": "Review: grid dots; Pillars picture (second at [58.9,88.1])"
+      },
+      {
+        "name": "B Pillars pillar (south)",
+        "c": [
+          58.9,
+          88.1
+        ],
+        "w": 0.6,
+        "d": 0.6,
+        "h": 4.0,
+        "kind": "pillar",
+        "conf": "medium",
+        "note": "second dot traced on the minimap (Pillars picture shows an arcade); height estimated like the north pillar"
       }
     ]
   }

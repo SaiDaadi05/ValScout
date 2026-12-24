@@ -109,9 +109,9 @@ export const recon: MapRecon = {
       "note": "guess"
     },
     "B Rafters": {
-      "y": 4.5,
-      "conf": "medium",
-      "note": "Split_B_Rafters / Tower_Ascender: tower floor ~3.5 m above site"
+      "y": 1.0,
+      "conf": "low",
+      "note": "callout dot sits on site floor west of the walkway; the raised walkway itself is the 'B Rafters walkway' zone (4.5). At 4.5 this dot lifted the east 6 m of B Site (x 22-30) to heaven height."
     },
     "B Tower": {
       "y": 4.5,
@@ -130,6 +130,36 @@ export const recon: MapRecon = {
     }
   },
   "detail": {
+    "simplify": true,
+    "solid": [
+      [102.6, 49.2, 104.3, 59.8],
+      [104.0, 49.3, 111.6, 56.3],
+      [111.5, 49.25, 112.0, 61.0],
+      [112.0, 49.63, 112.5, 61.0],
+      [112.5, 50.0, 113.0, 61.0],
+      [113.0, 50.38, 113.5, 61.0],
+      [113.5, 50.76, 114.0, 61.0],
+      [114.0, 51.13, 114.5, 61.0],
+      [114.5, 51.51, 115.0, 61.0],
+      [115.0, 51.89, 115.5, 61.0],
+      [115.5, 52.26, 116.0, 61.0],
+      [116.0, 52.64, 116.5, 61.0],
+      [116.5, 53.02, 117.0, 61.0],
+      [117.0, 53.39, 117.5, 61.0],
+      [117.5, 53.77, 118.0, 61.0],
+      [118.0, 54.15, 118.5, 61.0],
+      [118.5, 54.52, 119.0, 61.0],
+      [113.8, 55.0, 121.0, 61.0]
+    ],
+    "remove": [
+      [112.9, 40.5, 116.0, 44.6],
+      [94.0, 43.5, 95.6, 45.1]
+    ],
+    "boxHeights": [
+      { "at": [34.4, 80.6], "h": 1.0, "conf": "medium" },
+      { "at": [79.9, 39.4], "h": 1.2, "conf": "medium" },
+      { "at": [79.0, 55.8], "h": 1.2, "conf": "medium" }
+    ],
     "links": [
       {
         "type": "rope",
@@ -267,16 +297,25 @@ export const recon: MapRecon = {
         "note": "Review: Split_Mail, Split_B_Tower wood floor continuous"
       },
       {
-        "name": "B Rafters ledge",
-        "rect": [
-          30,
-          44,
-          36,
-          58
-        ],
+        "name": "B Rafters walkway",
+        "poly": [[29.7, 36.3], [31.7, 36.3], [31.7, 47.5], [36.0, 47.5], [36.0, 51.4], [29.7, 51.4]],
         "y": 4.5,
         "conf": "low",
-        "note": "Review: Split_B_Rafters"
+        "note": "Minimap: 2 m strip between the thin line at x 29.7 and the white block (x 31.7-39.8, z 35.8-47.5), joined to B Tower along z 47.5-51.4. Split_B_Rafters / BHeaven: narrow raised walkway with a crate. Height = B Tower (estimate)."
+      },
+      {
+        "name": "B Tower rope nook (site level)",
+        "rect": [29.7, 51.4, 35.9, 58.0],
+        "y": 1.0,
+        "conf": "medium",
+        "note": "Split_B_Tower_Ascender: the rope stands on site-level floor in a nook below the tower opening; minimap line at x 35.9 (z 51.4-58) is the tower edge"
+      },
+      {
+        "name": "Vent shaft floor",
+        "rect": [69.8, 44.0, 74.6, 56.0],
+        "y": 1.5,
+        "conf": "low",
+        "note": "Split_Vent_Mid/A_Ascenders: ropes rise from a lower floor at each end of this strip up into the vent (Mid Vent 5.5). Was 0 (unassigned). Level with Mid Top (estimate)."
       }
     ],
     "stairs": [
@@ -303,8 +342,9 @@ export const recon: MapRecon = {
         "up": "n",
         "y0": 1.5,
         "y1": 4.5,
-        "conf": "low",
-        "note": "Review: Split_Ramps: ramp rises toward A Tower door (north)"
+        "ramp": true,
+        "conf": "medium",
+        "note": "Split_Ramps: a smooth metal checker-plate ramp (not stairs) rising north to the A Tower door"
       },
       {
         "rect": [
@@ -344,6 +384,14 @@ export const recon: MapRecon = {
         "y1": 1.5,
         "conf": "low",
         "note": "Review: Split_Mid_Bottom wide stairs to Mid Top"
+      },
+      {
+        "rect": [73.7, 73.3, 76.9, 81.0],
+        "up": "n",
+        "y0": -2.5,
+        "y1": 0.0,
+        "conf": "low",
+        "note": "Sewer entry from Mid Bottom: the sewer's west arm (minimap x 73.7-76.9) opens onto Mid Bottom at z 73-80; steps down so the 2.5 m drop is walkable (was a sheer edge). Position from minimap, steps estimated."
       }
     ],
     "boxes": [
@@ -359,6 +407,16 @@ export const recon: MapRecon = {
         "kind": "machine",
         "conf": "medium",
         "note": "Review: Split_A_Site; minimap rect at (113-115,40-44)"
+      },
+      {
+        "name": "A Rafters planter",
+        "c": [94.8, 44.3],
+        "w": 2.0,
+        "d": 1.9,
+        "h": 1.1,
+        "kind": "box",
+        "conf": "medium",
+        "note": "minimap square outline at x 93.8-95.8, z 43.4-45.3 (was drawn as a hollow ring); Split_A_Rafters: planter ~1.1 m"
       },
       {
         "name": "Mid Top stacked crates",

@@ -9,9 +9,9 @@ import type { MapRecon } from "../types.ts";
 export const recon: MapRecon = {
   "elevations": {
     "Art": {
-      "y": 1.5,
+      "y": 0.0,
       "conf": "low",
-      "note": "Riot 05: about a 1.5 m stair between the gallery's two floors. Which half is the higher one relative to A Hall is not shown."
+      "note": "Riot 05 shows a ~1.5 m half-level inside the gallery, but no reference says which half is upper or where the stair is. As a 1.5 m callout blend it tilted the A Cave corridor (x 108-113) into a ramp and left sheer 1.5 m edges at the A Hall and droppable-wall doorways, so the room is drawn flat until a reference settles it."
     },
     "B Tower": {
       "y": 3.0,
@@ -19,9 +19,9 @@ export const recon: MapRecon = {
       "note": "Ascender at (25.3,31.1) and silent drop at (7.5,28.7) both border the strip x3-25, z27-32. That implies an upper walkway about rope height. Keep 3.0, but author it as a zone (see\u2026"
     },
     "B Drop": {
-      "y": 3.0,
+      "y": 0.0,
       "conf": "low",
-      "note": "Same upper walkway as B Tower (the silent drop is at its west end). Use the same value so the top is level."
+      "note": "The silent drop lands here at B Site level; the walkway it drops from is the B Tower zone. At 3.0 this dot raised a 5 x 9 m triangle of B Site (x 3-13, z 33-41) into a ramp."
     },
     "B Trophy": {
       "y": 0.0,
@@ -45,6 +45,11 @@ export const recon: MapRecon = {
     }
   },
   "detail": {
+    "simplify": true,
+    "remove": [
+      [98.5, 54.4, 101.5, 56.4],
+      [9.2, 45.6, 13.8, 50.8]
+    ],
     "doors": [
       {
         "type": "shutter",
@@ -109,7 +114,8 @@ export const recon: MapRecon = {
           25.3,
           31.1
         ],
-        "h": 4.0,
+        "h": 3.0,
+        "note": "rise set to the walkway height (estimate)",
         "conf": "high"
       },
       {
@@ -142,15 +148,10 @@ export const recon: MapRecon = {
     "zones": [
       {
         "name": "B Tower / B Drop upper walkway",
-        "rect": [
-          3,
-          27,
-          25.5,
-          31.5
-        ],
+        "poly": [[3.0, 26.7], [24.6, 26.7], [24.6, 31.5], [19.0, 31.5], [19.0, 32.0], [13.0, 32.0], [13.0, 30.6], [7.2, 30.6], [7.2, 31.5], [3.0, 31.5]],
         "y": 3.0,
         "conf": "low",
-        "note": "Review: The grid strip north of the inner blocks at z31-34 joins the ascender top (25.3,31.1) and the silent drop (7.5,28.7). Its edge to B Site should be a sheer drop, not a ramp."
+        "note": "Outline traced on the minimap: north outer wall z 26.7, south edge = the inner blocks (x 7.2-13, z 30.6-33.7 and x 19-27.5, z 31.5-33.9) and the B droppable wall line (x 13-19, z ~32-33.7); east end = the thin minimap line at x 24.6, so the ascender (25.3, 31.1) stands on the floor below it. Height is an estimate (rope + silent drop imply an upper walkway)."
       }
     ],
     "boxes": [
@@ -166,6 +167,39 @@ export const recon: MapRecon = {
         "kind": "pillar",
         "conf": "medium",
         "note": "Review: Circle on the grid at (65.5,78), d~3 m. Riot 19 shows a ~0.9 m round basin."
+      },
+      {
+        "name": "B Site rotated crate (north)",
+        "c": [12.1, 47.25],
+        "w": 2.05,
+        "d": 2.1,
+        "rot": -24,
+        "h": 1.8,
+        "kind": "crate",
+        "conf": "medium",
+        "note": "Traced on the minimap (pair of rotated squares on B Site); replaces an auto outline that rendered as a hollow ring. Height kept at the map default (no reference)."
+      },
+      {
+        "name": "B Site rotated crate (south)",
+        "c": [10.7, 49.1],
+        "w": 1.8,
+        "d": 2.0,
+        "rot": -23,
+        "h": 1.8,
+        "kind": "crate",
+        "conf": "medium",
+        "note": "Traced on the minimap, second of the pair. Height = map default."
+      },
+      {
+        "name": "A Garden angled cover",
+        "c": [99.95, 55.4],
+        "w": 3.8,
+        "d": 1.9,
+        "rot": -21,
+        "h": 2.0,
+        "kind": "box",
+        "conf": "low",
+        "note": "Rotated rectangle traced on the minimap (corners ~(97.8,55.2) (101.3,53.8) (102.1,55.6) (98.5,57.0)); was a low ledge. Riot 02/16 show tall angled cover in the A Garden courtyard (leaning panel / statue base); height a guess."
       },
       {
         "name": "A Lobby round object",

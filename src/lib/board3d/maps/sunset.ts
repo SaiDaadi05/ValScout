@@ -9,9 +9,9 @@ import type { MapRecon } from "../types.ts";
 export const recon: MapRecon = {
   "elevations": {
     "Mid Tiles": {
-      "y": 1.2,
+      "y": 0.0,
       "conf": "medium",
-      "note": "Riot 05 (~6 steps up into the tiled courtyard) and Riot 06 (stairs off the tiles). Two images agree it is raised ~1-1.5 m. Must be applied at the true Mid Tiles location\u2026"
+      "note": "The raised tiled level (Riot 05/06) is now an explicit zone with steps at its ends; as a 1.2 m callout blend it made jagged ramps leaking into Mid Bottom and the A Lobby link."
     },
     "Mid Top": {
       "y": 0.0,
@@ -40,6 +40,42 @@ export const recon: MapRecon = {
     }
   },
   "detail": {
+    "simplify": true,
+    "zones": [
+      {
+        "name": "Mid Tiles raised corridor",
+        "rect": [71.6, 64.5, 78.2, 76.0],
+        "y": 1.2,
+        "conf": "medium",
+        "note": "Corridor between the thin minimap wall (x 68.3-72, z 62.5-80) and the big block to the east, where Riot 00 puts MID TILES. Riot 05 (~6 steps up into the tiled courtyard) and Riot 06 (stairs down off the tiles) agree it is raised ~1-1.5 m; 1.2 m is read off the step count."
+      }
+    ],
+    "stairs": [
+      {
+        "rect": [71.6, 62.0, 78.2, 64.5],
+        "up": "s",
+        "y0": 0.0,
+        "y1": 1.2,
+        "conf": "low",
+        "note": "north end of Mid Tiles down to Mid Courtyard; which end has which flight is not shown, both ends need a way down"
+      },
+      {
+        "rect": [71.6, 76.0, 78.2, 78.6],
+        "up": "n",
+        "y0": 0.0,
+        "y1": 1.2,
+        "conf": "low",
+        "note": "south end of Mid Tiles to Mid Bottom (Riot 05: ~6 steps up into the tiles)"
+      },
+      {
+        "rect": [78.2, 72.8, 80.6, 77.2],
+        "up": "w",
+        "y0": 0.0,
+        "y1": 1.2,
+        "conf": "low",
+        "note": "east arm of the tiles toward A Lobby; step placement estimated so the level change is walkable"
+      }
+    ],
     "doors": [
       {
         "type": "shutter",

@@ -159,13 +159,191 @@ function inside(p: XZ[], x: number, z: number) {
   return c;
 }
 
-/** Mask -> simplified polygons in scene meters. */
-export function polygons(mask: Uint8Array, n: number, cell: number, eps = 0.3, minArea = 0.2): Poly[] {
+/** Mask -> simplified polygons in scene meters. clean: straighten them as architecture (cleanLoop). */
+export function polygons(mask: Uint8Array, n: number, cell: number, eps = 0.3, minArea = 0.2, clean: boolean | "box" = false): Poly[] {
   const loops = traceLoops(mask, n)
     .map((l) => simplifyLoop(l, eps / cell))
     .filter((l) => l.length >= 3 && Math.abs(area(l)) * cell * cell >= minArea)
-    .map((l) => l.map(([x, y]) => [x * cell, y * cell] as XZ));
+    .map((l) => l.map(([x, y]) => [x * cell, y * cell] as XZ))
+    .map((l) => (clean === "box" && area(l) < 0 ? rectify(l) : clean ? cleanLoop(l) : l))
+    .filter((l) => l.length >= 3 && Math.abs(area(l)) >= minArea);
   return nest(loops);
+}
+
+/**
+ * A traced box outline that is nearly a rectangle (its area at least `fill` of the smallest rectangle
+ * around it) becomes that exact rectangle, turned to the nearest multiple of 45 degrees when within
+ * `snapDeg`; anything less box-like (L shapes, trucks, rounded pieces) goes through cleanLoop instead.
+ */
+export function rectify(loop: XZ[], fill = 0.86, snapDeg = 7): XZ[] {
+  const hull = convexHull(loop);
+  if (hull.length < 3) return cleanLoop(loop);
+  let best: { a: number; u0: number; u1: number; v0: number; v1: number; A: number } | null = null;
+  for (let i = 0; i < hull.length; i++) {
+    const p0 = hull[i];
+    const p1 = hull[(i + 1) % hull.length];
+    const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    let u0 = Infinity;
+    let u1 = -Infinity;
+    let v0 = Infinity;
+    let v1 = -Infinity;
+    for (const [x, z] of hull) {
+      const u = x * c + z * sn;
+      const v = -x * sn + z * c;
+      u0 = Math.min(u0, u);
+      u1 = Math.max(u1, u);
+      v0 = Math.min(v0, v);
+      v1 = Math.max(v1, v);
+    }
+    const A = (u1 - u0) * (v1 - v0);
+    if (!best || A < best.A) best = { a, u0, u1, v0, v1, A };
+  }
+  if (!best || Math.abs(area(loop)) < fill * best.A) return cleanLoop(loop);
+  let { a } = best;
+  const k = Math.round(a / (Math.PI / 4)) * (Math.PI / 4);
+  if (Math.abs(a - k) <= (snapDeg * Math.PI) / 180) a = k;
+  // the rectangle at angle a around the outline's own points (re-measured after any snap)
+  const c = Math.cos(a);
+  const sn = Math.sin(a);
+  let u0 = Infinity;
+  let u1 = -Infinity;
+  let v0 = Infinity;
+  let v1 = -Infinity;
+  for (const [x, z] of loop) {
+    const u = x * c + z * sn;
+    const v = -x * sn + z * c;
+    u0 = Math.min(u0, u);
+    u1 = Math.max(u1, u);
+    v0 = Math.min(v0, v);
+    v1 = Math.max(v1, v);
+  }
+  const at = (u: number, v: number): XZ => [u * c - v * sn, u * sn + v * c];
+  const r = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+  // keep the traced winding
+  return Math.sign(area(r)) === Math.sign(area(loop)) ? r : r.reverse();
+}
+
+function convexHull(pts: XZ[]): XZ[] {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cross = (o: XZ, a: XZ, b: XZ) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: XZ[] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const up: XZ[] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop();
+    up.push(q);
+  }
+  return lo.slice(0, -1).concat(up.slice(0, -1));
+}
+
+/**
+ * Architectural cleanup of a traced outline (scene meters, closed). A traced wall is straight only to
+ * within a pixel, so: every edge within `snapDeg` of a multiple of 45 degrees takes that exact direction;
+ * neighbouring edges that then run the same way within `join` m of each other become one line (a
+ * straight wall split in two by the simplifier); corners are re-made where the lines cross. Then
+ * points that lie on a line and needle-thin spikes go. Edges that snap to nothing (a real odd angle, or
+ * the short facets of a curve) keep their traced points, so curves and intentional angles stay.
+ */
+export function cleanLoop(loop: XZ[], snapDeg = 4, minEdge = 0.8, join = 0.3): XZ[] {
+  let p = loop.slice();
+  if (p.length < 4) return p;
+  const N = p.length;
+  type Line = { ax: number; az: number; dx: number; dz: number; len: number; snap: boolean };
+  const lines: Line[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = p[i];
+    const b = p[(i + 1) % N];
+    const ex = b[0] - a[0];
+    const ez = b[1] - a[1];
+    const len = Math.hypot(ex, ez);
+    const ang = Math.atan2(ez, ex);
+    const k = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
+    const snap = len >= minEdge && Math.abs(ang - k) <= (snapDeg * Math.PI) / 180;
+    const [dx, dz] = snap ? [Math.round(Math.cos(k) * 1e9) / 1e9, Math.round(Math.sin(k) * 1e9) / 1e9] : [ex / (len || 1), ez / (len || 1)];
+    lines.push({ ax: (a[0] + b[0]) / 2, az: (a[1] + b[1]) / 2, dx, dz, len, snap });
+  }
+  // offset of a line along its normal
+  const off = (l: Line) => l.ax * -l.dz + l.az * l.dx;
+  // merge runs of snapped edges with the same direction and nearly the same offset (and the short
+  // jogs between them) into one line, its offset weighted by length
+  const same = (a: Line, b: Line) => a.snap && b.snap && Math.abs(a.dx - b.dx) < 1e-6 && Math.abs(a.dz - b.dz) < 1e-6 && Math.abs(off(a) - off(b)) <= join;
+  for (let i = 0; i < N; i++) {
+    const a = lines[i];
+    // a short unsnapped jog between two same-way snapped edges belongs to them
+    const b = lines[(i + 1) % N];
+    const c = lines[(i + 2) % N];
+    if (a.snap && !b.snap && b.len < 0.6 && same(a, c)) {
+      b.snap = true;
+      b.dx = a.dx;
+      b.dz = a.dz;
+      b.ax = (a.ax + c.ax) / 2;
+      b.az = (a.az + c.az) / 2;
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const a = lines[i];
+    const b = lines[(i + 1) % N];
+    if (a !== b && same(a, b)) {
+      const o = (off(a) * a.len + off(b) * b.len) / (a.len + b.len);
+      for (const l of [a, b]) {
+        const d = o - off(l);
+        l.ax += -l.dz * d;
+        l.az += l.dx * d;
+      }
+    }
+  }
+  // corners where consecutive lines cross (or the traced point, when they are parallel or the crossing
+  // would move the corner far)
+  const out: XZ[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = lines[(i + N - 1) % N];
+    const b = lines[i];
+    const v = p[i];
+    if (!a.snap && !b.snap) {
+      out.push(v);
+      continue;
+    }
+    const cr = a.dx * b.dz - a.dz * b.dx;
+    if (Math.abs(cr) < 1e-3) {
+      // same line: the point drops out below; offset lines: project onto the snapped one
+      const l = b.snap ? b : a;
+      const t = (v[0] - l.ax) * l.dx + (v[1] - l.az) * l.dz;
+      out.push([l.ax + l.dx * t, l.az + l.dz * t]);
+      continue;
+    }
+    const t = ((b.ax - a.ax) * b.dz - (b.az - a.az) * b.dx) / cr;
+    const x = a.ax + a.dx * t;
+    const z = a.az + a.dz * t;
+    out.push(Math.hypot(x - v[0], z - v[1]) <= 0.6 ? [x, z] : v);
+  }
+  p = out;
+  // drop points on a line, duplicates and needle spikes, until nothing changes
+  for (let changed = true; changed && p.length > 3; ) {
+    changed = false;
+    for (let i = 0; i < p.length && p.length > 3; i++) {
+      const a = p[(i + p.length - 1) % p.length];
+      const b = p[i];
+      const c = p[(i + 1) % p.length];
+      const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+      const dev = perpDist(b, a, c);
+      const cosT = l1 > 1e-9 && l2 > 1e-9 ? ((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) / (l1 * l2) : 1;
+      const spike = cosT < -0.94 && Math.min(l1, l2) < 0.6;
+      if (l1 < 0.02 || dev < 0.03 || spike) {
+        p.splice(i, 1);
+        changed = true;
+        i--;
+      }
+    }
+  }
+  return p;
 }
 
 export type LayerKind = "floor" | "wall" | "cover" | "ledge";
@@ -204,7 +382,7 @@ const FLOOR_STEP = 0.1;
 const q = (v: number) => Math.round(v / Q) * Q;
 
 /** Groups cells by a (y0, y1) key and traces one set of polygons per group (each on its own bounding window). */
-function grouped(n: number, cell: number, cells: Iterable<CellH>, eps: number, minArea: number, step = Q): Prism[] {
+function grouped(n: number, cell: number, cells: Iterable<CellH>, eps: number, minArea: number, step = Q, clean: boolean | "box" = false): Prism[] {
   const groups = new Map<string, { y0: number; y1: number; cb?: number; idx: number[]; x0: number; z0: number; x1: number; z1: number }>();
   const r = (v: number) => Math.round(v / step) * step;
   for (const [i, y0, y1, cb] of cells) {
@@ -227,7 +405,7 @@ function grouped(n: number, cell: number, cells: Iterable<CellH>, eps: number, m
     const wn = Math.max(g.x1 - g.x0, g.z1 - g.z0) + 3;
     const mask = new Uint8Array(wn * wn);
     for (const i of g.idx) mask[(((i / n) | 0) - oz) * wn + ((i % n) - ox)] = 1;
-    for (const poly of polygons(mask, wn, cell, eps, minArea)) {
+    for (const poly of polygons(mask, wn, cell, eps, minArea, clean)) {
       const sh = (l: XZ[]) => l.map(([x, z]) => [x + ox * cell, z + oz * cell] as XZ);
       out.push({ poly: { outer: sh(poly.outer), holes: poly.holes.map(sh) }, y0: g.y0, y1: g.y1, ...(g.cb !== undefined && g.cb !== g.y0 ? { cb: g.cb } : {}) });
     }
@@ -396,7 +574,7 @@ export function vectorize(m: MapModel, wallHeight = m.config.wallHeight.m): Vect
   return {
     base,
     slab: polygons(slabMask, n, m.cell, 0.3, 1),
-    floor: grouped(n, m.cell, floorCells, simplify ? 0.5 : 0.2, simplify ? 1.5 : 0.1, FLOOR_STEP),
+    floor: grouped(n, m.cell, floorCells, simplify ? 0.25 : 0.2, simplify ? 0.4 : 0.1, FLOOR_STEP, simplify),
     ...(fine ?? {
       wall: grouped(n, m.cell, wall, 0.3, 0.2),
       core: grouped(n, m.cell, core, 0.3, 0.5),
@@ -581,7 +759,7 @@ function fineLayers(m: MapModel, wall: CellH[], core: CellH[], cover: CellH[], l
       core: solid,
       // the ground under the masses is exactly their outline
       footprint: solid.filter((p) => p.cb === undefined).map((p) => p.poly),
-      cover: grouped(w, px, fb, 0.25, 0.3).concat(exact),
+      cover: grouped(w, px, fb, 0.25, 0.3, Q, "box").concat(exact),
       ledge: grouped(w, px, fl, 0.25, 0.02),
     };
   }
@@ -678,9 +856,23 @@ function simpleSolid(m: MapModel, w: number, px: number, src: Uint8Array, cells:
     const z = (((i / w) | 0) + 0.5) * px;
     return solidRects.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
   };
+  const pits = m.config.detail?.pits ?? [];
+  const inPit = (i: number) => {
+    if (!pits.length) return false;
+    const x = ((i % w) + 0.5) * px;
+    const z = (((i / w) | 0) + 0.5) * px;
+    return pits.some(([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  };
+  // the outer band: a low rim instead of a full wall where the map's edge is a cliff (detail.rim)
+  const rimH = m.config.detail?.rim?.h;
+  const rimMask = new Uint8Array(W);
   const want = new Uint8Array(W);
   for (let i = 0; i < W; i++) {
-    if (out[i]) want[i] = d[i] <= bandPx || inSolid(i) ? 1 : 0;
+    if (inPit(i) && Number.isNaN(lv[i])) want[i] = 0;
+    else if (out[i] && rimH !== undefined && d[i] <= bandPx && !inSolid(i)) {
+      rimMask[i] = 1;
+      want[i] = 0;
+    } else if (out[i]) want[i] = d[i] <= bandPx || inSolid(i) ? 1 : 0;
     else if (!Number.isNaN(lv[i]) || inSolid(i)) want[i] = 1;
     else {
       // a transparent pixel inside the map is filled, unless the map made its cell walkable (detail.walkable)
@@ -727,49 +919,23 @@ function simpleSolid(m: MapModel, w: number, px: number, src: Uint8Array, cells:
     }
   }
   const levels = [...new Set(Array.from(lv).filter((v) => !Number.isNaN(v)))].sort((a, b) => a - b);
-  const r = Math.max(1, Math.round(2.5 / px));
   const res: Prism[] = [];
   let prev: Uint8Array = solid;
   levels.forEach((L, k) => {
     let mask: Uint8Array;
     if (k === 0) mask = solid;
     else {
-      // majority over a 3 m square: level edges come out straight, small islands of a level go
-      const raw = new Uint8Array(W);
-      for (let i = 0; i < W; i++) raw[i] = lv[i] >= L - 1e-6 ? 1 : 0;
-      const sm = boxMean(raw, w, r);
+      // every mass has one level, so its pixels are exactly its outline (no smoothing: corners stay square)
       mask = new Uint8Array(W);
-      for (let i = 0; i < W; i++) mask[i] = prev[i] && sm[i] > 0.5 ? 1 : 0;
+      for (let i = 0; i < W; i++) mask[i] = prev[i] && lv[i] >= L - 1e-6 ? 1 : 0;
     }
-    for (const poly of polygons(mask, w, px, 0.45, k === 0 ? 0.5 : 25)) res.push({ poly, y0: base, y1: T, ...(L !== base ? { cb: L } : {}) });
+    for (const poly of polygons(mask, w, px, 0.3, k === 0 ? 0.5 : 25, true)) res.push({ poly, y0: base, y1: T, ...(L !== base ? { cb: L } : {}) });
     prev = mask;
   });
+  if (rimH !== undefined) for (const poly of polygons(rimMask, w, px, 0.3, 0.5, true)) res.push({ poly, y0: base, y1: base + rimH });
   return res;
 }
 
-/** mean of a 0/1 mask over a (2r+1) square around each pixel (summed-area table) */
-function boxMean(mask: Uint8Array, w: number, r: number): Float32Array {
-  const S = new Float64Array((w + 1) * (w + 1));
-  for (let y = 0; y < w; y++) {
-    let row = 0;
-    for (let x = 0; x < w; x++) {
-      row += mask[y * w + x];
-      S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + row;
-    }
-  }
-  const o = new Float32Array(w * w);
-  for (let y = 0; y < w; y++) {
-    const y0 = Math.max(0, y - r);
-    const y1 = Math.min(w, y + r + 1);
-    for (let x = 0; x < w; x++) {
-      const x0 = Math.max(0, x - r);
-      const x1 = Math.min(w, x + r + 1);
-      const s = S[y1 * (w + 1) + x1] - S[y0 * (w + 1) + x1] - S[y1 * (w + 1) + x0] + S[y0 * (w + 1) + x0];
-      o[y * w + x] = s / ((y1 - y0) * (x1 - x0));
-    }
-  }
-  return o;
-}
 
 function dilate(mask: Uint8Array, n: number, r: number): Uint8Array {
   let cur = mask;
