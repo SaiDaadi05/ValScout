@@ -1,24 +1,28 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { Archivo, JetBrains_Mono } from "next/font/google";
 import { MatchProvider } from "@/components/MatchContext";
+import { PlaycallProvider } from "@/components/playcall/PlaycallContext";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
+import "@/components/playcall/styles/index.css";
 
-// Manrope: open, round letters that stay readable at small sizes on the dark glass surfaces.
-const body = Manrope({ variable: "--font-inter", subsets: ["latin"], weight: ["300", "400", "500", "600", "700", "800"] });
-const display = Manrope({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
+// Archivo: one sans for the whole app, compact enough for tables and names on maps. JetBrains Mono: round clocks.
+const body = Archivo({ variable: "--font-inter", subsets: ["latin"], axes: ["wdth"] });
+const mono = JetBrains_Mono({ variable: "--font-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ValC9Scout",
+  title: { default: "ValC9Scout", template: "%s, ValC9Scout" },
   description: "VALORANT match prep for coaches: opponent scouting, map tendencies, utility and Operator analytics.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable} antialiased`}>
+    <html lang="en" className={`${body.variable} ${mono.variable} antialiased`}>
       <body>
         <MatchProvider>
-          <Shell>{children}</Shell>
+          <PlaycallProvider>
+            <Shell>{children}</Shell>
+          </PlaycallProvider>
         </MatchProvider>
       </body>
     </html>

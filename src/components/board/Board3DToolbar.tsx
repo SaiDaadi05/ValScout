@@ -49,7 +49,7 @@ export function saveSettings(s: Board3DSettings) {
   } catch {}
 }
 
-const btn = "rounded-md px-2 py-1 text-[11.5px] font-semibold text-[#CBD5E1] hover:bg-white/10 hover:text-white disabled:opacity-35 disabled:hover:bg-transparent";
+const btn = "rounded-md px-2 py-1 text-[0.7188rem] font-semibold text-[#CBD5E1] hover:bg-white/10 hover:text-white disabled:opacity-35 disabled:hover:bg-transparent";
 
 /** Compact controls over the 3D view: camera shots, layer toggles and what is estimated. */
 export function Board3DToolbar({
@@ -119,7 +119,7 @@ export function Board3DToolbar({
           </button>
         </div>
         {open === "view" && (
-          <div className="pointer-events-auto w-56 rounded-lg bg-[#0B1120]/92 p-2.5 text-[12px] text-[#CBD5E1] shadow-xl backdrop-blur">
+          <div className="pointer-events-auto w-56 rounded-lg bg-[#0B1120]/92 p-2.5 text-[0.75rem] text-[#CBD5E1] shadow-xl backdrop-blur">
             <Check on={settings.callouts} set={(v) => set("callouts", v)}>Map labels</Check>
             <Check on={settings.agentLabels} set={(v) => set("agentLabels", v)}>Agent names</Check>
             <Check on={settings.vision} set={(v) => set("vision", v)}>Vision</Check>
@@ -179,7 +179,7 @@ export function Board3DToolbar({
             </label>
             <label className="mt-1.5 flex items-center justify-between gap-2">
               Quality
-              <select value={settings.quality} onChange={(e) => set("quality", e.target.value as Board3DSettings["quality"])} className="rounded bg-[#1E293B] px-1.5 py-0.5 text-[12px]" aria-label="Quality">
+              <select value={settings.quality} onChange={(e) => set("quality", e.target.value as Board3DSettings["quality"])} className="rounded bg-[#1E293B] px-1.5 py-0.5 text-[0.75rem]" aria-label="Quality">
                 <option value="high">High (shadows)</option>
                 <option value="low">Low (laptops)</option>
               </select>
@@ -187,7 +187,7 @@ export function Board3DToolbar({
           </div>
         )}
         {open === "info" && (
-          <div className="pointer-events-auto max-h-[60vh] w-80 overflow-auto rounded-lg bg-[#0B1120]/92 p-3 text-[12px] leading-relaxed text-[#CBD5E1] shadow-xl backdrop-blur">
+          <div className="pointer-events-auto max-h-[60vh] w-80 overflow-auto rounded-lg bg-[#0B1120]/92 p-3 text-[0.75rem] leading-relaxed text-[#CBD5E1] shadow-xl backdrop-blur">
             <p className="mb-1.5 font-semibold text-[#F1F5F9]">What this 3D map is</p>
             <ul className="ml-4 list-disc space-y-1">
               {cfg.notes.map((n) => (
@@ -226,7 +226,7 @@ export function Board3DToolbar({
         )}
       </div>
 
-      <div className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+      <div className="pointer-events-none absolute bottom-2 left-2 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
         <span className="rounded-md bg-amber-400/15 px-1.5 py-0.5 font-semibold text-amber-300" title="Floor and wall heights are not measured in game">
           {elevationKnown ? "Heights estimated" : "Flat floors · heights estimated"}
         </span>
@@ -241,7 +241,7 @@ export function Board3DToolbar({
   );
 }
 
-const sel = "rounded bg-[#1E293B] px-1.5 py-0.5 text-[12px]";
+const sel = "rounded bg-[#1E293B] px-1.5 py-0.5 text-[0.75rem]";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return <label className="mt-1.5 flex items-center justify-between gap-2">{label}{children}</label>;

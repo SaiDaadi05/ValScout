@@ -8,20 +8,21 @@ import { ACCENT, LOSS, pct, PLANT_BASE, rateColor, recordColor, title, WIN } fro
 import { usePatterns } from "@/lib/useData";
 import { highlight } from "@/lib/highlight";
 import type { Finding, PatternKind, PatternMap, PatternSideTable, Side, TeamProfile } from "@/lib/types";
+import { shortTeam } from "@/lib/playcall/names";
 
 const GROUPS: { key: string; label: string; hint: string; kinds: PatternKind[] }[] = [
   { key: "open", label: "Opening duels", hint: "Where and how fast they take the first fight, and who takes it.", kinds: ["opening", "tempo"] },
   { key: "after", label: "After the first kill", hint: "Where they end up once the opening duel is won or lost.", kinds: ["first-kill-rotation"] },
   { key: "setup", label: "Setups and rotations", hint: "Who plays where, how they stack, and how fast they rotate.", kinds: ["setup", "rotation"] },
-  { key: "util", label: "Utility", hint: "What comes out before contact, and which ability swings rounds.", kinds: ["utility"] },
+  { key: "util", label: "Utility", hint: "What comes out before contact, and win rates with and without an ability.", kinds: ["utility"] },
   { key: "react", label: "How they react", hint: "What changes after a failed hit, a lost site, or an enemy Operator.", kinds: ["vs-opponent", "retake", "post-plant", "economy"] },
 ];
 
-const SIDE_TAG: Record<Side, string> = { attacker: "ATK", defender: "DEF" };
+const SIDE_TAG: Record<Side, string> = { attacker: "Attack", defender: "Defense" };
 
 export default function PatternsPage() {
   return (
-    <Page href="/patterns" title={({ them, scope }) => `${them.team.name} patterns on ${title(scope.map ?? "")}`}>
+    <Page href="/tells/patterns" title={({ them, scope }) => `${shortTeam(them.team.name)} patterns on ${title(scope.map ?? "")}`}>
       {({ them, scope }) => <Patterns them={them} map={scope.map ?? ""} />}
     </Page>
   );
@@ -32,20 +33,17 @@ function Patterns({ them, map }: { them: TeamProfile; map: string }) {
   const { data, error, loading } = usePatterns(them.team.id);
   const [weak, setWeak] = useState(false);
   if (error) return <Empty>Patterns have not been built yet. Run npm run pipeline.</Empty>;
-  if (loading || !data) return <div className="h-44 animate-pulse rounded-2xl bg-panel" />;
+  if (loading || !data) return <p role="status" className="border-t border-edge pt-4 text-slate-400">Loading</p>;
   const pm = data.maps[map];
   if (!pm) return <Empty>Not enough {title(map)} maps for {them.team.name} to find patterns (needs 2+).</Empty>;
   const side = filters.side === "both" ? null : filters.side;
   const shown = pm.findings.filter((f) => (!side || !f.side || f.side === side) && (weak || f.strength !== "weak"));
   const key = shown.filter((f) => f.strength === "strong").slice(0, 5);
-  let step = 1;
   return (
     <>
       <Card>
         <SectionTitle
-          step={step++}
-          hint={`${pm.games} maps, ${pm.rounds} rounds on ${title(map)}.`}
-          sub="Strongest patterns first. Strong = 15+ rounds and a clear gap to their usual; positions are estimated from sparse event samples."
+          sub="Strongest patterns first. Strong = 15+ rounds and a clear gap to their usual; positions are estimated from sparse event samples. Site shares count only rounds that ended in a plant."
           right={
             <Toggle on={weak} onClick={() => setWeak(!weak)} color={ACCENT}>
               Show weak signals
@@ -62,7 +60,7 @@ function Patterns({ them, map }: { them: TeamProfile; map: string }) {
         if (!rows.length && !table) return null;
         return (
           <Card key={g.key}>
-            <SectionTitle step={step++} hint={g.hint}>
+            <SectionTitle hint={g.hint}>
               {g.label}
             </SectionTitle>
             {rows.length > 0 && <FindingList rows={rows} />}
@@ -75,6 +73,9 @@ function Patterns({ them, map }: { them: TeamProfile; map: string }) {
   );
 }
 
+/** A difference in win rate is a comparison, not a reason to act, so the advice tacked onto it is left out. */
+const plain = (text: string) => text.replace(/ — bait or deny it\.?$/, ".");
+
 function FindingList({ rows }: { rows: Finding[] }) {
   return (
     <ul className="flex flex-col">
@@ -85,9 +86,9 @@ function FindingList({ rows }: { rows: Finding[] }) {
             style={{ background: f.strength === "strong" ? ACCENT : f.strength === "moderate" ? "#64748B" : "transparent", border: f.strength === "weak" ? "1px solid #64748B" : undefined }}
             title={`${f.strength} signal`}
           />
-          <span className="w-9 shrink-0 pt-px text-[11px] font-semibold tracking-wide text-slate-400">{f.side ? SIDE_TAG[f.side] : ""}</span>
-          <span className="flex-1 text-[14px] leading-snug text-slate-800">{highlight(f.text)}</span>
-          <span className="shrink-0 pt-px text-[11.5px] tabular-nums text-slate-400" title="Rounds behind this pattern">
+          <span className="w-14 shrink-0 pt-px text-[0.7812rem] text-slate-400">{f.side ? SIDE_TAG[f.side] : ""}</span>
+          <span className="flex-1 text-[0.875rem] leading-snug text-slate-800">{highlight(plain(f.text))}</span>
+          <span className="shrink-0 pt-px text-[0.7188rem] tabular-nums text-slate-400" title="Rounds behind this pattern">
             {f.n} rds
           </span>
         </li>
@@ -99,7 +100,7 @@ function FindingList({ rows }: { rows: Finding[] }) {
 /** A site letter as a small pill, with an optional count (A 3 = three players on A). */
 function SitePill({ site, label }: { site: string; label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-sky-400/15 px-1.5 py-0.5 text-[12px] font-bold text-sky-300">
+    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-[0.75rem] font-bold text-slate-900">
       {site}
       {label && <span className="font-semibold text-slate-900">{label}</span>}
     </span>
@@ -110,8 +111,8 @@ function sides(pm: PatternMap, side: Side | null): [Side, PatternSideTable][] {
   return (["attacker", "defender"] as Side[]).filter((s) => (!side || s === side) && pm.tables[s]).map((s) => [s, pm.tables[s]!]);
 }
 
-const th = "pb-1.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400";
-const td = "py-1.5 pr-4 text-[13px] tabular-nums text-slate-700";
+const th = "pb-1.5 text-left text-[0.7812rem] font-medium text-slate-500";
+const td = "py-1.5 pr-4 text-[0.8125rem] tabular-nums text-slate-700";
 
 function splitText(p: Record<string, number>) {
   const tot = Object.values(p).reduce((a, b) => a + b, 0);
@@ -165,7 +166,7 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
           <span className={th}>Defense setups at 15 s</span>
           <ul className="mt-1 flex flex-col gap-1">
             {def.setups.map((s) => (
-              <li key={s.setup} className="grid grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 text-[13px] text-slate-700">
+              <li key={s.setup} className="grid grid-cols-[minmax(0,auto)_1fr_auto] items-center gap-3 text-[0.8125rem] text-slate-700">
                 <span className="flex gap-1">
                   {s.setup.split(" · ").map((x) => (
                     <SitePill key={x} site={x.replace(/\d+$/, "")} label={x.match(/\d+$/)?.[0] ?? ""} />
@@ -181,7 +182,7 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
           <span className={th}>Where each player starts on defense</span>
           <ul className="mt-1 flex flex-col gap-1">
             {(def.anchors ?? []).filter((a) => a.n >= 5).slice(0, 6).map((a) => (
-              <li key={a.player} className="grid grid-cols-[88px_auto_1fr_auto] items-center gap-3 text-[13px] text-slate-700">
+              <li key={a.player} className="grid grid-cols-[5.5rem_auto_1fr_auto] items-center gap-3 text-[0.8125rem] text-slate-700">
                 <span className="truncate font-medium">{a.player}</span>
                 <SitePill site={a.region} />
                 <Bar value={a.share} max={1} color={ACCENT} width="100%" height={4} />
@@ -226,7 +227,7 @@ function GroupTable({ group, pm, side }: { group: string; pm: PatternMap; side: 
       <div className="flex flex-wrap gap-2">
         {rows.map(([s, t]) => (
           <Chip key={s}>
-            {highlight(`${s === "attacker" ? "Attack" : "Defense"}: first kill ${pct(t.fkShare)} · round win ${pct(t.winRate)}${t.firstContact !== undefined ? ` · contact ~${Math.round(t.firstContact)} s` : ""}`)}
+            {highlight(`${s === "attacker" ? "Attack" : "Defense"}: first kill ${pct(t.fkShare)}, round win ${pct(t.winRate)}${t.firstContact !== undefined ? `, contact about ${Math.round(t.firstContact)} s` : ""}`)}
           </Chip>
         ))}
       </div>

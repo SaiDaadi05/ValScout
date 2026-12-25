@@ -2,17 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Page } from "@/components/Page";
-import { Bar, Card, SectionTitle, Segmented, TextLink } from "@/components/ui";
+import { Bar, Card, choice, SectionTitle, Segmented, TextLink } from "@/components/ui";
 import { threeThings } from "@/lib/insights";
 import { activePool, predictVeto } from "@/lib/veto";
 import { LOSS, pct, recordColor, smoothWr, THEM_COLOR as THEM, title, US_COLOR as US, WIN } from "@/lib/format";
 import type { GameRow, PoolRow, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
+import { shortTeam } from "@/lib/playcall/names";
 
 
 export default function PlanPage() {
   return (
-    <Page href="/plan" title={({ them }) => `${them.team.name}: what to plan for`}>
+    <Page href="/veto" title={({ them }) => `What to plan for against ${shortTeam(them.team.name)}`}>
       {({ us, them, league, scope, usScope }) => <Plan us={us} them={them} league={league} scope={scope} usScope={usScope} />}
     </Page>
   );
@@ -59,17 +60,17 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-x-10 gap-y-7 md:grid-cols-3">
         {things.map((t) => (
           <Card key={t.kind + t.label} className="gap-2">
-            <span className="text-[12px] text-slate-400">{t.kind}</span>
+            <span className="text-[0.8125rem] text-slate-500">{t.kind}</span>
             <div className="flex flex-wrap items-baseline gap-2" title={t.text}>
-              <span className="font-display text-[32px] font-semibold leading-none tracking-tight text-slate-950">{t.big}</span>
-              <span className="text-[15px] font-medium text-slate-600">{t.label}</span>
+              <span className="text-[2.125rem] font-bold leading-none tracking-tight text-slate-950">{t.big}</span>
+              <span className="text-[0.9375rem] font-medium text-slate-600">{t.label}</span>
             </div>
-            <p className="text-[13.5px] leading-snug text-slate-700">{t.action}</p>
+            <p className="text-[0.8438rem] leading-snug text-slate-700">{t.action}</p>
             <div className="mt-auto pt-1">
-              <TextLink href={t.href}>Details →</TextLink>
+              <TextLink href={t.href}>Details</TextLink>
             </div>
           </Card>
         ))}
@@ -88,7 +89,7 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
                   { value: "them", label: "They ban first" },
                 ]}
               />
-              <button onClick={() => setEditing((e) => !e)} className="rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-slate-500 hover:text-slate-800">
+              <button onClick={() => setEditing((e) => !e)} className={choice(editing)}>
                 {editing ? "Done" : "Edit pool"}
               </button>
             </>
@@ -104,40 +105,40 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
                 <button
                   key={m}
                   onClick={() => setPoolEdit({ key: poolKey, maps: on ? pool.filter((x) => x !== m) : [...pool, m] })}
-                  className={`rounded-md px-2.5 py-1 text-[13px] font-medium ${on ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-500"}`}
+                  className={choice(on)}
                 >
                   {title(m)}
                 </button>
               );
             })}
-            <button onClick={() => setPoolEdit(null)} className="px-2 text-[13px] font-medium text-sky-400">
+            <button onClick={() => setPoolEdit(null)} className="px-2 text-[0.8125rem] text-slate-500 hover:text-slate-900">
               Reset
             </button>
           </div>
         )}
-        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        <ol className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
           {veto.map((v) => {
             const pick = v.action === "pick" || v.who === "decider";
             const who = v.who === "us" ? "We" : v.who === "them" ? "They" : "Decider";
             return (
-              <li key={v.step} title={v.why} className={`flex list-none flex-col gap-1 rounded-lg px-3 py-2.5 ${pick ? "bg-slate-100" : "bg-canvas"}`}>
-                <span className="text-[11.5px] text-slate-400">
+              <li key={v.step} title={v.why} className={`flex list-none flex-col gap-0.5 border-t-2 pt-2.5 ${pick ? "border-slate-500" : "border-slate-200"}`}>
+                <span className="text-[0.7812rem] text-slate-400">
                   {v.step}. <span style={{ color: v.who === "us" ? US : v.who === "them" ? THEM : undefined }}>{who}</span>
                   {v.who !== "decider" && ` ${v.action}`}
                 </span>
-                <span className={`text-[15px] font-semibold ${pick ? "text-slate-950" : "text-slate-500 line-through decoration-slate-400/60"}`}>{title(v.map)}</span>
-                {v.who === "them" && <span className="text-[11.5px] text-slate-400">{pct(v.confidence)} likely</span>}
+                <span className={`text-[1.1875rem] font-semibold tracking-tight ${pick ? "text-slate-950" : "text-slate-500 line-through decoration-slate-400/60"}`}>{title(v.map)}</span>
+                {v.who === "them" && <span className="text-[0.7812rem] text-slate-400">{pct(v.confidence)} likely</span>}
               </li>
             );
           })}
         </ol>
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-x-10 gap-y-7 xl:grid-cols-[1.6fr_1fr]">
         <Card>
           <SectionTitle sub="Map records under the current filters. Picks and bans come from every recorded veto.">Map pool</SectionTitle>
           <div className="overflow-x-auto">
-            <table className="t min-w-[560px]">
+            <table className="t min-w-[35rem]">
               <thead>
                 <tr>
                   <th>Map</th>
@@ -174,15 +175,15 @@ function Plan({ us, them, league, scope, usScope }: { us: TeamProfile; them: Tea
           </div>
         </Card>
         <Card>
-          <SectionTitle right={<span className="text-[12.5px] font-semibold" style={{ color: recordColor(wins, total - wins) }}>{wins}–{total - wins}</span>}>Recent maps</SectionTitle>
+          <SectionTitle right={<span className="text-[0.7812rem] font-semibold" style={{ color: recordColor(wins, total - wins) }}>{wins}–{total - wins}</span>}>Recent maps</SectionTitle>
           <ul className="flex flex-col">
             {recent.map((g) => (
               <li key={g.gid} className="flex items-center gap-3 border-b border-slate-100 py-2 last:border-0" title={`${g.date} · ${g.event}`}>
-                <span className="flex h-5 w-5 items-center justify-center rounded text-[11px] font-bold text-[#0B1120]" style={{ background: g.won ? WIN : LOSS }}>{g.won ? "W" : "L"}</span>
-                <span className="min-w-0 flex-1 truncate text-[13.5px]">
+                <span className="w-3 text-[0.8125rem] font-bold" style={{ color: g.won ? WIN : LOSS }}>{g.won ? "W" : "L"}</span>
+                <span className="min-w-0 flex-1 truncate text-[0.8438rem]">
                   {title(g.map)} <span className="text-slate-400">vs</span> <span style={g.oppId === us.team.id ? { color: US } : undefined}>{g.opp}</span>
                 </span>
-                <span className="tabular-nums text-[13.5px] font-semibold" style={{ color: g.won ? WIN : LOSS }}>
+                <span className="tabular-nums text-[0.8438rem] font-semibold" style={{ color: g.won ? WIN : LOSS }}>
                   {g.score}–{g.oscore}
                 </span>
               </li>

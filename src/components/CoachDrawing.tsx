@@ -49,8 +49,8 @@ export function CoachDrawing({ d }: { d: Drawing }) {
   return (
     <div className="flex flex-col gap-2 rounded-xl bg-canvas p-2">
       <div className="flex items-baseline justify-between gap-2 px-1">
-        <span className="text-[12.5px] font-semibold text-slate-900">{d.title}</span>
-        <span className="flex-none text-[11px] text-slate-400">
+        <span className="text-[0.7812rem] font-semibold text-slate-900">{d.title}</span>
+        <span className="flex-none text-[0.6875rem] text-slate-400">
           {title(d.map)} · {d.side === "attack" ? "Attack" : "Defense"}
         </span>
       </div>
@@ -107,19 +107,19 @@ export function CoachDrawing({ d }: { d: Drawing }) {
           );
         })}
       </MapCanvas>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[11px] text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[0.6875rem] text-slate-400">
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full" style={{ background: US_C }} /> Us
         </span>
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 rounded-full" style={{ background: THEM_C }} /> Them
         </span>
-        <button onClick={openOnBoard} className="ml-auto rounded-md px-2 py-1 text-[12px] font-medium text-sky-300 hover:bg-slate-100">
+        <button onClick={openOnBoard} className="ml-auto rounded-md px-2 py-1 text-[0.75rem] font-medium text-sky-300 hover:bg-slate-100">
           Edit on tactics board
         </button>
       </div>
       {d.notes.length > 0 && (
-        <ol className="flex list-decimal flex-col gap-0.5 pl-6 pr-1 text-[12.5px] leading-snug text-slate-700">
+        <ol className="flex list-decimal flex-col gap-0.5 pl-6 pr-1 text-[0.7812rem] leading-snug text-slate-700">
           {d.notes.map((n, i) => (
             <li key={i}>{n}</li>
           ))}

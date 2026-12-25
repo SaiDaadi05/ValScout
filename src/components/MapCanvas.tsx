@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { routeMask } from "@/lib/mapRoutes";
+import { onSite } from "@/lib/siteSpots";
 import { mapImage, useMapMeta } from "@/lib/useData";
 
 export interface Pt {
@@ -85,32 +86,15 @@ function HeatCanvas({ layer }: { layer: Layer }) {
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" style={{ opacity: layer.opacity ?? 0.85, filter: "blur(1.5px)" }} />;
 }
 
-/** Four thin corner brackets that frame a map like a HUD. */
-export function HudCorners() {
-  const c = "pointer-events-none absolute h-5 w-5 border-sky-400";
-  return (
-    <span aria-hidden>
-      <span className={`${c} left-2 top-2 rounded-tl-md border-l-2 border-t-2`} />
-      <span className={`${c} right-2 top-2 rounded-tr-md border-r-2 border-t-2`} />
-      <span className={`${c} bottom-2 left-2 rounded-bl-md border-b-2 border-l-2`} />
-      <span className={`${c} bottom-2 right-2 rounded-br-md border-b-2 border-r-2`} />
-    </span>
-  );
-}
-
-const MapGlow = () => <span aria-hidden className="pointer-events-none absolute inset-[7%] rounded-full border border-sky-300/25 shadow-[0_0_80px_rgba(56,189,248,.18),inset_0_0_60px_rgba(56,189,248,.12)]" />;
-
 /** The frame a map sits in, for views that turn the map inside it (use with a `bare` MapCanvas). */
 export function MapFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="map-glow absolute inset-0 overflow-hidden rounded-2xl">
-      <MapGlow />
-      {children}
-      <span aria-hidden className="pointer-events-none absolute inset-0 rounded-2xl border border-edge" />
-      <HudCorners />
-    </div>
+    <div className="absolute inset-0 overflow-hidden rounded-lg border border-edge">{children}</div>
   );
 }
+
+/** A map is never taller than the window, so all of it can be seen at once. */
+export const WHOLE_MAP = "mx-auto max-w-[calc(100dvh_-_9rem)] overflow-hidden";
 
 export function MapCanvas({
   map,
@@ -119,7 +103,6 @@ export function MapCanvas({
   className = "",
   showSites = true,
   callouts = false,
-  dark = false,
   bare = false,
   children,
 }: {
@@ -128,7 +111,6 @@ export function MapCanvas({
   lines?: Line[];
   className?: string;
   showSites?: boolean;
-  dark?: boolean;
   /** only the map itself, no frame or background */
   bare?: boolean;
   /** draw the named callouts (A Main, Mid Courtyard, ...) */
@@ -138,10 +120,9 @@ export function MapCanvas({
 }) {
   const { data: meta, error } = useMapMeta(map);
   return (
-    <div className={`relative aspect-square w-full ${bare ? "" : `overflow-hidden rounded-2xl border border-edge ${dark ? "bg-slate-900" : "map-glow"}`} ${className}`}>
-      {!dark && !bare && <MapGlow />}
-      {/* the colour and glow go on a wrapper, so they follow the picture after route lines are masked out */}
-      <span className="pointer-events-none absolute inset-0 [filter:sepia(1)_hue-rotate(168deg)_saturate(2.2)_brightness(.8)_drop-shadow(0_0_10px_rgba(56,189,248,.35))]">
+    <div className={`relative aspect-square w-full ${bare ? "" : WHOLE_MAP} ${className}`}>
+      {/* the colour goes on a wrapper, so it follows the picture after route lines are masked out */}
+      <span className="pointer-events-none absolute inset-0 [filter:sepia(1)_hue-rotate(180deg)_saturate(2.6)_brightness(.5)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={mapImage(map)} alt={`${map} minimap`} className="absolute inset-0 h-full w-full select-none" style={{ maskImage: meta?.official ? routeMask(map) : undefined, maskSize: "100% 100%" }} draggable={false} />
       </span>
@@ -158,9 +139,10 @@ export function MapCanvas({
           </marker>
         </defs>
         {showSites &&
-          meta?.sites.map((s) => (
+          meta &&
+          onSite(map, meta.sites).map((s) => (
             <g key={s.name}>
-              <text x={s.u * 1000} y={s.v * 1000 + 14} textAnchor="middle" fontSize="44" fontWeight="700" fill="#F1F5F9" opacity="0.55" fontFamily="var(--font-display)">
+              <text x={s.u * 1000} y={s.v * 1000 + 14} textAnchor="middle" fontSize="44" fontWeight="700" fill="#8195b3" opacity="0.6" fontFamily="var(--font-display)">
                 {s.name}
               </text>
             </g>
@@ -169,17 +151,17 @@ export function MapCanvas({
           meta.callouts
             ?.filter((c) => !c.name.endsWith("Spawn") && !/^[ABC] Site$/.test(c.name))
             .map((c) => (
-              <text key={c.name} x={c.u * 1000} y={c.v * 1000} textAnchor="middle" fontSize="15" fontWeight="600" fill="#CBD5E1" opacity="0.75" stroke="#0B1120" strokeWidth="4" paintOrder="stroke" fontFamily="var(--font-inter)">
+              <text key={c.name} x={c.u * 1000} y={c.v * 1000} textAnchor="middle" fontSize="14.5" fontWeight="500" fill="#a9b8cf" opacity="0.85" stroke="#070b12" strokeWidth="4" paintOrder="stroke" fontFamily="var(--font-inter)">
                 {c.name}
               </text>
             ))}
         {meta && showSites && (
           <>
-            <text x={meta.spawn.attacker[0] * 1000} y={meta.spawn.attacker[1] * 1000 + 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#94A3B8" opacity="0.85" stroke="#0B1120" strokeWidth="4" paintOrder="stroke">
-              ATK SPAWN
+            <text x={meta.spawn.attacker[0] * 1000} y={meta.spawn.attacker[1] * 1000 + 6} textAnchor="middle" fontSize="16" fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
+              Attackers
             </text>
-            <text x={meta.spawn.defender[0] * 1000} y={meta.spawn.defender[1] * 1000 + 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#94A3B8" opacity="0.85" stroke="#0B1120" strokeWidth="4" paintOrder="stroke">
-              DEF SPAWN
+            <text x={meta.spawn.defender[0] * 1000} y={meta.spawn.defender[1] * 1000 + 6} textAnchor="middle" fontSize="16" fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
+              Defenders
             </text>
           </>
         )}
@@ -207,8 +189,8 @@ export function MapCanvas({
                     cx={p.u * 1000}
                     cy={p.v * 1000}
                     r={p.r ?? 7}
-                    fill={p.ring ? "#0B1120" : p.color ?? l.color}
-                    stroke={p.ring ? p.color ?? l.color : "#0B1120"}
+                    fill={p.ring ? "#070b12" : p.color ?? l.color}
+                    stroke={p.ring ? p.color ?? l.color : "#070b12"}
                     strokeWidth={p.ring ? 4 : 1.5}
                   >
                     {p.title && <title>{p.title}</title>}
@@ -217,7 +199,7 @@ export function MapCanvas({
                     <image href={p.icon} x={p.u * 1000 - (p.r ?? 7) * 0.72} y={p.v * 1000 - (p.r ?? 7) * 0.72} width={(p.r ?? 7) * 1.44} height={(p.r ?? 7) * 1.44} style={{ pointerEvents: "none" }} />
                   )}
                   {p.label && (
-                    <text x={p.u * 1000} y={p.v * 1000 - (p.r ?? 7) - 6} textAnchor="middle" fontSize="20" fontWeight="700" fill="#F1F5F9" stroke="#0B1120" strokeWidth="5" paintOrder="stroke">
+                    <text x={p.u * 1000} y={p.v * 1000 - (p.r ?? 7) - 6} textAnchor="middle" fontSize="20" fontWeight="700" fill="#F1F5F9" stroke="#070b12" strokeWidth="5" paintOrder="stroke">
                       {p.label}
                     </text>
                   )}
@@ -227,7 +209,6 @@ export function MapCanvas({
           ))}
         {children}
       </svg>
-      {!bare && <HudCorners />}
     </div>
   );
 }

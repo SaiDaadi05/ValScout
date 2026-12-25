@@ -74,7 +74,7 @@ function inline(s: string): ReactNode[] {
           {t.slice(2, -2)}
         </b>
       ) : (
-        <code key={i++} className="rounded bg-slate-200/60 px-1 text-[12px]">
+        <code key={i++} className="rounded bg-slate-200/60 px-1 text-[0.75rem]">
           {t.slice(1, -1)}
         </code>
       ),
@@ -135,7 +135,7 @@ function Chips({ tools }: { tools: ToolChip[] }) {
       {tools.map((t) => (
         <span
           key={t.id}
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${t.state === "failed" ? "bg-rose-400/10 text-rose-300" : "bg-slate-100 text-slate-500"}`}
+          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[0.75rem] ${t.state === "failed" ? "bg-rose-400/10 text-rose-300" : "bg-slate-100 text-slate-500"}`}
           title={t.state === "failed" ? "This lookup failed; the answer works around it" : "Looked up in the scouting data"}
         >
           {t.state === "running" ? <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" /> : <Icon name={t.state === "ok" ? "check" : "x"} size={11} />}
@@ -285,9 +285,9 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
         <span className="text-sky-400">
           <Icon name="spark" size={18} />
         </span>
-        <span className="text-[14px] font-semibold">Ask AI</span>
+        <span className="text-[0.875rem] font-semibold">Ask AI</span>
         {chat.turns.length > 0 && (
-          <button onClick={reset} className="ml-auto rounded-lg px-2 py-1 text-[12px] text-slate-500 hover:bg-slate-100 hover:text-slate-800">
+          <button onClick={reset} className="ml-auto rounded-lg px-2 py-1 text-[0.75rem] text-slate-500 hover:bg-slate-100 hover:text-slate-800">
             New chat
           </button>
         )}
@@ -298,30 +298,30 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
 
       <div ref={scroller} className="scroll-thin flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         {chat.turns.length === 0 && (
-          <div className="flex flex-col gap-1.5 text-[12.5px] leading-relaxed text-slate-500">
+          <div className="flex flex-col gap-1.5 text-[0.7812rem] leading-relaxed text-slate-500">
             <p>Ask about any team in the data: how they play a map, what they do after the first kill, who to target, or ask for a drawn counter.</p>
           </div>
         )}
         {chat.turns.map((t, i) => (
           <Fragment key={i}>
-            <div className="max-w-[90%] self-end whitespace-pre-wrap rounded-2xl rounded-br-sm bg-slate-200 px-3.5 py-2 text-[13px] text-slate-950">{t.q}</div>
-            <div className="flex flex-col gap-2.5 text-[13px] leading-relaxed text-slate-700">
+            <div className="max-w-[90%] self-end whitespace-pre-wrap rounded-lg bg-slate-200 px-3.5 py-2 text-[0.8125rem] text-slate-950">{t.q}</div>
+            <div className="flex flex-col gap-2.5 text-[0.8125rem] leading-relaxed text-slate-700">
               {t.parts.map((p, j) =>
                 p.kind === "text" ? <Markdown key={j} text={p.text} /> : p.kind === "tools" ? <Chips key={j} tools={p.tools} /> : <CoachDrawing key={j} d={p.drawing} />,
               )}
               {!t.done && !t.parts.length && (
-                <span className="flex items-center gap-2 text-[12px] text-slate-400">
+                <span className="flex items-center gap-2 text-[0.75rem] text-slate-400">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-sky-400" /> Thinking
                 </span>
               )}
-              {t.error && <div className="rounded-lg bg-rose-400/10 px-3 py-2 text-[12.5px] text-rose-200">{t.error}</div>}
+              {t.error && <div className="rounded-lg bg-rose-400/10 px-3 py-2 text-[0.7812rem] text-rose-200">{t.error}</div>}
             </div>
           </Fragment>
         ))}
         {!busy && (
           <div className="mt-auto flex flex-col gap-1.5">
             {prompts.slice(0, chat.turns.length ? 2 : 3).map((p) => (
-              <button key={p} onClick={() => ask(p)} className="rounded-lg bg-canvas px-3 py-2 text-left text-[12.5px] text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+              <button key={p} onClick={() => ask(p)} className="rounded-lg border border-edge px-3 py-2 text-left text-[0.8125rem] text-slate-600 hover:border-slate-300 hover:text-slate-900">
                 {p}
               </button>
             ))}
@@ -336,7 +336,7 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
           ask(input);
         }}
       >
-        <div className="flex items-end gap-2 rounded-xl bg-canvas p-1.5">
+        <div className="flex items-end gap-2 rounded-lg border border-edge bg-canvas p-1.5">
           <textarea
             aria-label="Ask AI"
             rows={1}
@@ -349,10 +349,10 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
               }
             }}
             placeholder={them ? `Ask about ${them.team.name} or any team` : "Ask about any team"}
-            className="max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-[13px] outline-none placeholder:text-slate-400"
+            className="max-h-32 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-[0.8125rem] outline-none placeholder:text-slate-400"
           />
           {busy ? (
-            <button type="button" onClick={stop} className="flex h-8 flex-none items-center justify-center rounded-lg bg-slate-200 px-2.5 text-[12px] font-medium text-slate-800" aria-label="Stop">
+            <button type="button" onClick={stop} className="flex h-8 flex-none items-center justify-center rounded-lg bg-slate-200 px-2.5 text-[0.75rem] font-medium text-slate-800" aria-label="Stop">
               Stop
             </button>
           ) : (

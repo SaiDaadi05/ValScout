@@ -1,7 +1,7 @@
 "use client";
 
 import { useJson } from "./useData";
-import { title } from "./format";
+import { rem, title } from "./format";
 
 interface IconIndex {
   agents: Record<string, { name: string; file: string; role: string | null; slots: Record<string, string> }>;
@@ -48,9 +48,9 @@ export function AbilityName({ name, size = 18, className = "" }: { name: string 
   return (
     <span className={`inline-flex items-center gap-1.5 align-middle ${className}`}>
       {a && (
-        <span className="inline-flex flex-none items-center justify-center rounded bg-slate-200/70" style={{ width: size + 4, height: size + 4 }}>
+        <span className="inline-flex flex-none items-center justify-center rounded bg-slate-200/70" style={{ width: rem(size + 4), height: rem(size + 4) }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={a.src} alt="" width={size} height={size} />
+          <img src={a.src} alt="" style={{ width: rem(size), height: rem(size) }} />
         </span>
       )}
       <span>{a?.name ?? title(name)}</span>
@@ -65,7 +65,7 @@ export function AgentName({ name, size = 20, className = "", hideName = false }:
   return (
     <span className={`inline-flex items-center gap-1.5 align-middle ${className}`} title={hideName ? title(name) : undefined}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src && <img src={src} alt="" width={size} height={size} className="flex-none rounded-full bg-slate-100" />}
+      {src && <img src={src} alt="" style={{ width: rem(size), height: rem(size) }} className="flex-none rounded-full bg-slate-100" />}
       {!hideName && <span>{title(name)}</span>}
     </span>
   );

@@ -233,7 +233,7 @@ export default function Board3D(props: Board3DProps) {
           </Canvas>
         </GLBoundary>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-[13px] text-[#94A3B8]">{gl === false ? "No WebGL in this browser" : "Building the 3D map…"}</div>
+        <div className="absolute inset-0 flex items-center justify-center text-[0.8125rem] text-[#94A3B8]">{gl === false ? "No WebGL in this browser" : "Building the 3D map…"}</div>
       )}
       {model && <Board3DToolbar sight={props.tool === "sight" ? sightReport : null} settings={settings} setSettings={setSettings} go={go} sites={sites.map((s) => s.name)} hasSelection={props.selected !== null} model={model} elevationKnown={elevationKnown} tool={props.tool} />}
     </div>

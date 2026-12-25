@@ -77,15 +77,15 @@ export const wash = (hex: string, alpha = 0.16) =>
 
 /*
  * Result colors. The theme stays blue and black; green and red only say "won" and "lost"
- * (or better and worse), and yellow sits in between.
+ * (or better and worse). Anything close to normal stays the color of plain text.
  */
 export const WIN = "#4ADE80";
 export const LOSS = "#F87171";
-export const MID = "#FACC15";
+export const MID = "#A9B8CF";
 
 /**
- * Green, yellow or red for a rate. `base` is what counts as normal (50% for a win rate,
- * the league average for a stat card); within `band` of it reads yellow.
+ * Green or red for a rate that is clearly better or worse than `base`, which is what counts
+ * as normal (50% for a win rate, the league average for a stat). Within `band` it stays neutral.
  */
 export function rateColor(v: number | null | undefined, base = 0.5, band = 0.05): string | undefined {
   if (v === null || v === undefined || Number.isNaN(v)) return undefined;
@@ -103,5 +103,8 @@ export const recordColor = (w: number, l: number) => (w + l ? rateColor(w / (w +
 /** Soft cell background for a rate in a table. */
 export const rateBg = (v: number | null | undefined, base = 0.5) => {
   const c = rateColor(v, base);
-  return c ? wash(c, 0.14) : "transparent";
+  return c && c !== MID ? wash(c, 0.1) : "transparent";
 };
+
+/** Sizes are given in pixels of the 1600 wide page and scale with the window. */
+export const rem = (px: number) => `${px / 16}rem`;

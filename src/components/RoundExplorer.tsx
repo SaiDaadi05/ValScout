@@ -155,7 +155,7 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
       <SectionTitle
         sub="Pick a round and press play: players move from barrier drop, abilities show while they are active, and kills appear as they happen. Movement is rebuilt from the positions the match feed records, so between sightings it is an estimate."
         right={
-          <select value={active?.gid} onChange={(e) => { setGid(e.target.value); setRn(null); setT(0); setPlaying(false); }} className="rounded-md border border-slate-200 bg-canvas px-2 py-1.5 text-[13px]">
+          <select value={active?.gid} onChange={(e) => { setGid(e.target.value); setRn(null); setT(0); setPlaying(false); }} className="rounded-lg border border-edge bg-canvas px-2 py-1.5 text-[0.8125rem]">
             {games.map((g) => (
               <option key={g.gid} value={g.gid}>
                 {g.date} vs {g.opp} ({g.score}–{g.oscore})
@@ -167,7 +167,7 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
         Round replay
       </SectionTitle>
       {loading || !rep || !round || !base || !svg ? (
-        <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-64" />
       ) : (
         <>
           <div className="flex flex-wrap gap-1" role="tablist" aria-label="Rounds">
@@ -182,26 +182,26 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
                   aria-selected={sel}
                   onClick={() => { setRn(r.rn); setT(0); setPlaying(false); }}
                   title={`Round ${r.rn}: ${won ? them.team.name : opp?.[1]} won (${r.wt ?? ""}), ${them.team.name} ${BUY_LABEL[r.buy[tid]]}`}
-                  className={`flex h-11 w-9 flex-col items-center justify-center rounded-md text-[11px] font-bold ${sel ? "ring-2 ring-slate-900 ring-offset-2 ring-offset-[#111a2d]" : ""}`}
+                  className={`flex h-11 w-9 flex-col items-center justify-center rounded-md text-[0.6875rem] font-bold ${sel ? "ring-2 ring-slate-900 ring-offset-2 ring-offset-canvas" : ""}`}
                   style={{ background: won ? `${WIN}2E` : `${LOSS}2E`, color: won ? WIN : LOSS, opacity: inScope || sel ? 1 : 0.3 }}
                 >
                   {r.rn}
-                  <span className="text-[9.5px] font-extrabold opacity-80">{BUY_LETTER[r.buy[tid]]}</span>
+                  <span className="text-[0.5938rem] font-extrabold opacity-80">{BUY_LETTER[r.buy[tid]]}</span>
                 </button>
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-slate-400">
             <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: WIN }} /> {them.team.name} won</span>
             <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: LOSS }} /> {them.team.name} lost</span>
             <span>Letter = their buy (P E H F)</span>
             {matching.size < rep.rounds.length && <span>Faded rounds don&apos;t match the filters</span>}
           </div>
           <RoundStory rep={rep} round={round} tid={tid} />
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-[12px] text-slate-400">Show</span>
+                <span className="mr-1 text-[0.75rem] text-slate-400">Show</span>
                 {SHOW.map((x) => (
                   <span key={x.k} title={x.tip}>
                     <Toggle on={show[x.k]} color={ACCENT} onClick={() => setShow((s) => ({ ...s, [x.k]: !s[x.k] }))}>
@@ -214,30 +214,30 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
                 {svg}
               </MapCanvas>
               {show.moves && hasMoves && <MarkerLegend />}
-              {!hasMoves && <span className="text-[12px] text-slate-400">This data was built before movement was added. Run the pipeline again to see players move.</span>}
+              {!hasMoves && <span className="text-[0.75rem] text-slate-400">This data was built before movement was added. Run the pipeline again to see players move.</span>}
               <div className="flex items-center gap-3">
-                <button onClick={() => { if (t >= round.dur) setT(0); setPlaying((p) => !p); }} className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-sky-400 text-[#0B1120]" aria-label={playing ? "Pause" : "Play"}>
+                <button onClick={() => { if (t >= round.dur) setT(0); setPlaying((p) => !p); }} className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-900 text-[#0a1220]" aria-label={playing ? "Pause" : "Play"}>
                   <Icon name={playing ? "pause" : "play"} size={16} />
                 </button>
-                <span className="w-12 font-display text-[20px] font-semibold tabular-nums">{clock(Math.min(t, round.dur))}</span>
+                <span className="w-12 text-[1.25rem] font-semibold tabular-nums">{clock(Math.min(t, round.dur))}</span>
                 <Scrubber round={round} t={t} tid={tid} team={base.team} onSeek={(x) => { setT(x); setPlaying(false); }} />
                 <Segmented value={speed} onChange={setSpeed} options={[{ value: "1", label: "1×" }, { value: "2", label: "2×" }, { value: "4", label: "4×" }]} />
               </div>
               <UtilityLanes rep={rep} round={round} tid={tid} t={t} deadAt={base.deadAt} onSeek={(x) => { setT(x); setPlaying(false); }} />
             </div>
             <div className="flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                 {Object.entries(rep.teams).map(([id, name]) => {
                   const roster = Object.entries(rep.players).filter(([, p]) => p.team === id);
                   const alive = roster.filter(([pid]) => (base.deadAt.get(pid) ?? 1e9) > t).length;
                   const mine = id === tid;
                   return (
-                    <div key={id} className="flex flex-col gap-1.5 rounded-lg bg-canvas p-2.5" style={{ boxShadow: `inset 0 3px 0 ${mine ? THEM_C : OPP_C}` }}>
+                    <div key={id} className="flex flex-col gap-1.5 border-t-2 pt-2.5" style={{ borderColor: mine ? THEM_C : OPP_C }}>
                       <div className="flex items-baseline justify-between gap-1">
-                        <span className="truncate text-[13px] font-semibold" style={{ color: mine ? THEM_C : OPP_C }}>{name}</span>
-                        <span className="font-display text-[18px] font-bold tabular-nums text-slate-950" title="Players alive">{alive}</span>
+                        <span className="truncate text-[0.8125rem] font-semibold" style={{ color: mine ? THEM_C : OPP_C }}>{name}</span>
+                        <span className="text-[1.125rem] font-bold tabular-nums text-slate-950" title="Players alive">{alive}</span>
                       </div>
-                      <span className="text-[11.5px] text-slate-400">
+                      <span className="text-[0.7188rem] text-slate-400">
                         {round.sides[id] === "attacker" ? "Attack" : "Defense"} · {BUY_LABEL[round.buy[id]]} · {(round.lv[id] ?? 0).toLocaleString()}
                       </span>
                       <ul className="flex flex-col gap-0.5">
@@ -246,12 +246,12 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
                           const op = round.weapons[pid] === "operator" || round.opsrc?.[pid] === "m";
                           const src = round.opsrc?.[pid];
                           return (
-                            <li key={pid} className={`flex items-center justify-between gap-1 text-[12px] ${dead ? "text-slate-400 line-through decoration-slate-500" : "text-slate-800"}`}>
+                            <li key={pid} className={`flex items-center justify-between gap-1 text-[0.75rem] ${dead ? "text-slate-400 line-through decoration-slate-500" : "text-slate-800"}`}>
                               <span className="flex min-w-0 items-center gap-1.5 truncate">
                                 <AgentName name={p.agent} size={16} hideName /> {p.name}
                               </span>
                               {op && (
-                                <span className="flex-none rounded bg-sky-400/15 px-1 text-[10px] font-semibold text-sky-300" title={src ? SRC_LABEL[src] : "Operator"}>
+                                <span className="flex-none rounded bg-slate-100 px-1 text-[0.625rem] font-semibold text-slate-700" title={src ? SRC_LABEL[src] : "Operator"}>
                                   OP{src === "a" || src === "m" ? "*" : ""}
                                 </span>
                               )}
@@ -263,23 +263,23 @@ export function RoundExplorer({ them, map, scope }: { them: TeamProfile; us: Tea
                   );
                 })}
               </div>
-              <ol className="flex max-h-[440px] flex-col overflow-y-auto pr-1 text-[13px]">
+              <ol className="flex max-h-[27.5rem] flex-col overflow-y-auto pr-1 text-[0.8125rem]">
                 {base.events.map((e, i) => (
                   <li key={i}>
                     <button onClick={() => { setT(Math.max(0, e.t - 2)); setPlaying(false); }} className={`flex w-full items-start gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-slate-100 ${e.t <= t ? "" : "opacity-35"}`}>
-                      <span className="w-9 flex-none pt-px font-display text-[14px] font-semibold tabular-nums text-slate-500">{clock(e.t)}</span>
+                      <span className="w-9 flex-none pt-px text-[0.875rem] font-semibold tabular-nums text-slate-500">{clock(e.t)}</span>
                       <span className="mt-0.5 flex-none" style={{ color: e.kind === "plant" || e.kind === "defuse" ? "#F8FAFC" : e.mine ? THEM_C : OPP_C }}>
                         <Icon name={e.kind === "kill" ? "target" : e.kind === "ult" ? "spark" : "flag"} size={15} />
                       </span>
                       <span className="flex flex-col">
                         <span className="font-medium text-slate-900">{e.text}</span>
-                        {e.sub && (e.kind === "ult" ? <AbilityName name={e.sub} size={14} className="text-[12px] text-slate-400" /> : <span className="text-[12px] text-slate-400">{e.sub}</span>)}
+                        {e.sub && (e.kind === "ult" ? <AbilityName name={e.sub} size={14} className="text-[0.75rem] text-slate-400" /> : <span className="text-[0.75rem] text-slate-400">{e.sub}</span>)}
                       </span>
                     </button>
                   </li>
                 ))}
               </ol>
-              {Object.values(round.opsrc ?? {}).some((x) => x === "a" || x === "m") && <span className="text-[11.5px] text-slate-400">OP* = Operator picked up, not bought (inferred from the feed).</span>}
+              {Object.values(round.opsrc ?? {}).some((x) => x === "a" || x === "m") && <span className="text-[0.7188rem] text-slate-400">OP* = Operator picked up, not bought (inferred from the feed).</span>}
             </div>
           </div>
         </>
@@ -293,8 +293,8 @@ function Scrubber({ round, t, tid, team, onSeek }: { round: ReplayRound; t: numb
   const dur = Math.max(1, round.dur);
   return (
     <div className="relative h-8 flex-1">
-      <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-slate-100" />
-      <div className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-sky-400" style={{ width: `${(Math.min(t, dur) / dur) * 100}%` }} />
+      <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-slate-200" />
+      <div className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-slate-900" style={{ width: `${(Math.min(t, dur) / dur) * 100}%` }} />
       {round.kills.map((k, i) => (
         <span key={i} className="absolute top-0 h-2.5 w-0.5 rounded" style={{ left: `${(k[0] / dur) * 100}%`, background: team(k[1]) === tid ? THEM_C : OPP_C }} title={`Kill at ${clock(k[0])}`} />
       ))}
@@ -317,10 +317,10 @@ function UtilityLanes({ rep, round, tid, t, deadAt, onSeek }: { rep: Replay; rou
   if (!rows.length) return null;
   const pctOf = (x: number) => `${(Math.max(0, Math.min(dur, x)) / dur) * 100}%`;
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-canvas p-3">
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center justify-between text-left text-[13px] font-semibold text-slate-800">
+    <div className="flex flex-col gap-1.5 border-t border-slate-100 pt-3">
+      <button onClick={() => setOpen((o) => !o)} className="flex items-center justify-between text-left text-[0.8125rem] font-semibold text-slate-800">
         <span>
-          When each ability was up <span className="font-normal text-slate-400">· bar = time active (approximate)</span>
+          When each ability was up <span className="font-normal text-slate-400">bar = time active (approximate)</span>
         </span>
         <span className={`transition-transform ${open ? "rotate-180" : ""}`}>
           <Icon name="chevron" size={16} />
@@ -328,14 +328,14 @@ function UtilityLanes({ rep, round, tid, t, deadAt, onSeek }: { rep: Replay; rou
       </button>
       {open && (
         <div className="relative flex flex-col gap-1">
-          <span className="pointer-events-none absolute bottom-0 top-0 z-10 w-px bg-white/70" style={{ left: `calc(112px + (100% - 112px) * ${Math.min(t, dur) / dur})` }} />
+          <span className="pointer-events-none absolute bottom-0 top-0 z-10 w-px bg-white/70" style={{ left: `calc(7rem + (100% - 7rem) * ${Math.min(t, dur) / dur})` }} />
           {rows.map(({ pid, p, casts }) => (
-            <div key={pid} className="grid grid-cols-[112px_1fr] items-center gap-0 text-[12px]">
+            <div key={pid} className="grid grid-cols-[7rem_1fr] items-center gap-0 text-[0.75rem]">
               <span className="flex min-w-0 items-center gap-1.5 truncate pr-2" style={{ color: p.team === tid ? THEM_C : OPP_C }}>
                 <AgentName name={p.agent} size={14} hideName />
                 <span className="truncate">{p.name}</span>
               </span>
-              <div className="relative h-5 rounded bg-slate-100/60">
+              <div className="relative h-5 rounded bg-slate-50">
                 {casts.map((c, i) => {
                   const spec = abilitySpec(c[2]);
                   const life = lifetime(spec);
@@ -351,7 +351,7 @@ function UtilityLanes({ rep, round, tid, t, deadAt, onSeek }: { rep: Replay; rou
                       style={{ left: pctOf(s), width: `max(20px, calc(${pctOf(e)} - ${pctOf(s)}))`, background: (p.team === tid ? THEM_C : OPP_C) + "40" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {ic && <img src={ic.src} alt="" width={14} height={14} className="ml-0.5" />}
+                      {ic && <img src={ic.src} alt="" className="ml-0.5 h-3.5 w-3.5" />}
                     </button>
                   );
                 })}
@@ -398,16 +398,16 @@ function RoundStory({ rep, round, tid }: { rep: Replay; round: ReplayRound; tid:
   ];
   const won = winner === tid;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-canvas px-4 py-3" style={{ boxShadow: `inset 3px 0 0 ${won ? WIN : LOSS}` }}>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 py-1 pl-4" style={{ borderColor: won ? WIN : LOSS }}>
       <div className="flex flex-col">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Round {round.rn}</span>
-        <span className="font-display text-[22px] font-bold leading-none tabular-nums text-slate-950">
+        <span className="text-[0.7812rem] text-slate-400">Round {round.rn}</span>
+        <span className="text-[1.375rem] font-bold leading-none tabular-nums text-slate-950">
           <span style={{ color: THEM_C }}>{sc(tid)}</span>
           <span className="px-1 text-slate-400">–</span>
           {sc(other)}
         </span>
       </div>
-      <p className="min-w-[260px] flex-1 text-[13.5px] leading-snug text-slate-700">{parts.filter(Boolean).join(" ")}</p>
+      <p className="min-w-[16.25rem] flex-1 text-[0.8438rem] leading-snug text-slate-700">{parts.filter(Boolean).join(" ")}</p>
     </div>
   );
 }

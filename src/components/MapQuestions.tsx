@@ -33,8 +33,8 @@ export function QuestionList({ active, onPick }: { active: string | null; onPick
   return (
     <div className="flex flex-col gap-3">
       {(["defender", "attacker"] as const).map((side) => (
-        <div key={side} className="flex flex-col gap-1.5">
-          <span className="text-[12px] text-slate-400">
+        <div key={side} className="flex flex-col gap-0.5">
+          <span className="pb-0.5 text-[0.8125rem] font-medium text-slate-500">
             {side === "attacker" ? "Attack" : "Defense"}
           </span>
           {QUESTIONS.filter((q) => q.side === side).map((q) => {
@@ -43,11 +43,10 @@ export function QuestionList({ active, onPick }: { active: string | null; onPick
               <button
                 key={q.id}
                 onClick={() => onPick(q)}
-                className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-[13px] font-medium transition-colors"
-                style={on ? { borderColor: "#38BDF8", background: "#38BDF81A" } : { borderColor: "transparent", background: "#0B1120" }}
+                className={`-mx-2 flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[0.875rem] transition-colors ${on ? "bg-slate-100 text-slate-950" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"}`}
               >
                 {q.text}
-                <span className="whitespace-nowrap text-xs font-medium text-slate-500">{q.label}</span>
+                <span className="whitespace-nowrap text-[0.7812rem] text-slate-400">{q.label}</span>
               </button>
             );
           })}
@@ -114,21 +113,21 @@ export function QuestionAnswer({ q, them, map, rounds }: { q: Question; them: Te
           </>
         )}
       </p>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-slate-50 p-2">
-          <div className="font-display text-xl font-bold">{num(kd, 2)}</div>
+      <div className="grid grid-cols-3 gap-2">
+        <div className="border-l border-edge pl-4 first:border-0 first:pl-0">
+          <div className="text-xl font-bold">{num(kd, 2)}</div>
           <div className="text-xs text-slate-500">Kills : deaths</div>
         </div>
-        <div className="rounded-xl bg-slate-50 p-2">
-          <div className="font-display text-xl font-bold">{pct(ans.share)}</div>
+        <div className="border-l border-edge pl-4 first:border-0 first:pl-0">
+          <div className="text-xl font-bold">{pct(ans.share)}</div>
           <div className="text-xs text-slate-500">Of their fights</div>
         </div>
-        <div className="rounded-xl bg-slate-50 p-2">
-          <div className="font-display text-xl font-bold">{ans.nr}</div>
+        <div className="border-l border-edge pl-4 first:border-0 first:pl-0">
+          <div className="text-xl font-bold">{ans.nr}</div>
           <div className="text-xs text-slate-500">Rounds</div>
         </div>
       </div>
-      <div className="flex flex-col gap-1.5 text-[13px]">
+      <div className="flex flex-col gap-1.5 text-[0.8125rem]">
         <span className="font-semibold">Where the fights are</span>
         {ans.zl.map(([z, n]) => (
           <div key={z} className="flex justify-between">
@@ -137,7 +136,7 @@ export function QuestionAnswer({ q, them, map, rounds }: { q: Question; them: Te
           </div>
         ))}
       </div>
-      <div className="flex flex-col gap-1.5 text-[13px]">
+      <div className="flex flex-col gap-1.5 text-[0.8125rem]">
         <span className="font-semibold">Utility they use in this window</span>
         {ans.ul.map((u) => (
           <div key={u.agent + u.ab} className="flex justify-between">

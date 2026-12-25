@@ -9,7 +9,7 @@ function load<T>(rel: string): Promise<T> {
   if (!cache.has(rel)) {
     cache.set(
       rel,
-      fetch(`/api/data/${rel}`).then(async (r) => {
+      fetch(rel.startsWith("/") ? rel : `/api/data/${rel}`).then(async (r) => {
         if (!r.ok) {
           cache.delete(rel);
           throw new Error(r.status === 404 ? "missing" : `HTTP ${r.status}`);
