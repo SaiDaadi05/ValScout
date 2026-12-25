@@ -20,11 +20,11 @@
  *   derived      computed from other figures here, the note says how          (derived)
  *   unverified   carried over from this app's previous tables; no source re-read this pass
  *
- * Patch: wiki.playvalorant.com as read on 2026-12-20, which reports v13.11 (2026-12-01).
+ * Patch: wiki.playvalorant.com as read on 2026-12-20 and checked again on 2026-12-25, v13.11 (2026-12-01).
  */
 
 export const DATA_PATCH = "13.11";
-export const DATA_READ_ON = "2026-12-20";
+export const DATA_READ_ON = "2026-12-25";
 export const WIKI = "https://wiki.playvalorant.com/en-us/";
 
 export type Status = "game-files" | "patch-notes" | "in-game" | "estimated" | "community" | "derived" | "unverified";
@@ -128,6 +128,8 @@ export interface Timing {
   /** stays until destroyed, triggered or the round ends */
   persists?: boolean;
   destroyedOnDeath?: boolean;
+  /** the duration is counted from the cast, windup included */
+  total?: boolean;
 }
 
 export type Category = "smoke" | "molly" | "damage" | "wall" | "recon" | "flash" | "debuff" | "movement" | "trap" | "heal" | "buff" | "weapon" | "revive" | "teleport";
@@ -256,9 +258,9 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Fault Line", slot: "E", category: "debuff", page: "Fault_Line", behaviour: "drawn",
       cast: { mode: "fixed-forward" },
       timing: { windup: pn(1.1, "v11.08"), duration: pn(2.5, "v11.08", "concuss") },
-      zones: [{ id: "quake", label: "Concuss strip (length set by charge)", role: "area", geo: { type: "rect", length: est(56, "8 to 56 m depending on charge (1 s to full, v3.0)"), width: pn(8, "v12.00") }, throughWalls: true }],
+      zones: [{ id: "quake", label: "Concuss strip (length set by charge)", role: "area", geo: { type: "rect", length: est(56, "8 to 56 m depending on charge (1 s to full, v3.0)"), width: pn(8, "v12.00"), start: pn(8, "v1.11", "distance between Breach and the area") }, throughWalls: true }],
       walls: true,
-      limits: ["Drawn at full charge, from Breach. The wiki gives 8 m between Breach and the area (v1.11), which reads as the shortest charge; the strip is drawn from Breach to the full 56 m."],
+      limits: ["Drawn at full charge. It starts 8 m in front of Breach, like Rolling Thunder; the wiki does not say outright that the 56 m is counted from there."],
     },
     {
       name: "Rolling Thunder", slot: "X", category: "debuff", page: "Rolling_Thunder", behaviour: "drawn",
@@ -381,7 +383,7 @@ export const ABILITIES: AbilitySpec[] = [
   ]),
   ...agent("deadlock", "Deadlock", [
     {
-      name: "GravNet", slot: "C", category: "debuff", page: "GravNet", behaviour: "drawn",
+      name: "GravNet", slot: "E", category: "debuff", page: "GravNet", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal", underhand: true },
       timing: { windup: gf(0.4) },
       zones: [circle("net", "Forces crouch, 70% slow", pn(6.5, "v10.04"), "area", { throughWalls: true })],
@@ -397,12 +399,12 @@ export const ABILITIES: AbilitySpec[] = [
       limits: ["The wiki gives 9 m length x 8 m width x 2 m depth without saying which way each runs; drawn 9 m out from the wall and 8 m across."],
     },
     {
-      name: "Barrier Mesh", slot: "E", category: "wall", page: "Barrier_Mesh", behaviour: "approximate",
+      name: "Barrier Mesh", slot: "C", category: "wall", page: "Barrier_Mesh", behaviour: "approximate",
       cast: { mode: "thrown", surface: "horizontal" },
-      timing: { windup: gf(3, "fortify"), duration: gf(30) },
-      zones: [{ id: "mesh", label: "Movement-blocking walls (bullets pass)", role: "area", geo: { type: "cross", span: pn(10, "v8.0", "barrier length") } }],
+      timing: { windup: gf(3, "fortify"), duration: gf(30, "deploy included"), total: true },
+      zones: [{ id: "mesh", label: "Movement-blocking walls (bullets pass)", role: "area", geo: { type: "cross", span: der(20, "a barrier runs 10 m from the centre orb to each outer orb (v8.0)") } }],
       los: false, terrain: "An orb is not created where it would not touch horizontal ground",
-      limits: ["Drawn as two crossing 10 m walls; in game each of the four orbs only forms where there is ground."],
+      limits: ["Drawn with all four barriers, 10 m from the centre each; in game an orb only forms where there is ground."],
     },
     {
       name: "Annihilation", slot: "X", category: "debuff", page: "Annihilation", behaviour: "approximate",
@@ -670,7 +672,7 @@ export const ABILITIES: AbilitySpec[] = [
     {
       name: "M-pulse", slot: "C", category: "debuff", page: "M-pulse", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal" },
-      timing: { windup: gf(1), duration: est(6, "3 pulses at 0.5 per second") },
+      timing: { windup: gf(1), duration: der(4, "3 pulses, one every 2 s, the first 1 s after landing: the last at 5 s") },
       zones: [circle("pulse", "Concuss enemies or heal allies (sphere)", gf(5.5), "area", {}, "dome")],
     },
     { name: "Harmonize", slot: "Q", category: "buff", page: "Harmonize", behaviour: "marker-only", cast: { mode: "ally" }, limits: [NO_GEO_LIMIT] },
@@ -742,14 +744,14 @@ export const ABILITIES: AbilitySpec[] = [
       conflicts: ["The replay's old table drew Blaze 18 m long; the wiki gives up to 21 m (estimated)."],
     },
     {
-      name: "Curveball", slot: "Q", category: "flash", page: "Curveball", behaviour: "approximate",
+      name: "Curveball", slot: "E", category: "flash", page: "Curveball", behaviour: "approximate",
       cast: { mode: "fired" },
       timing: { windup: pn(0.6, "v11.00"), duration: pn(1.5, "v5.01", "max blind") },
       zones: [{ id: "flash", label: "Flash: anyone who can see it", role: "area", geo: { type: "sight", r: null }, los: true }],
       los: true, limits: [FLASH_LIMIT, "Curves left or right in game; place it where it pops."],
     },
     {
-      name: "Hot Hands", slot: "E", category: "molly", page: "Hot_Hands", behaviour: "drawn",
+      name: "Hot Hands", slot: "Q", category: "molly", page: "Hot_Hands", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal", underhand: true },
       timing: { duration: gf(4) },
       zones: [circle("fire", "Molly (heals Phoenix)", est(4.5), "area", { expand: est(0.75, "spread") })],
@@ -796,14 +798,14 @@ export const ABILITIES: AbilitySpec[] = [
       los: true, walls: true, limits: [FLASH_LIMIT],
     },
     { name: "Devour", slot: "Q", category: "heal", page: "Devour", behaviour: "marker-only", limits: [NO_GEO_LIMIT] },
-    { name: "Dismiss", slot: "E", category: "movement", page: "Dismiss", behaviour: "marker-only", timing: { duration: com(2, VALOREVIEW) }, limits: [NO_GEO_LIMIT] },
+    { name: "Dismiss", slot: "E", category: "movement", page: "Dismiss", behaviour: "marker-only", timing: { duration: pn(1.5, "v8.11") }, limits: [NO_GEO_LIMIT] },
     { name: "Empress", slot: "X", category: "buff", page: "Empress", behaviour: "marker-only", limits: [NO_GEO_LIMIT] },
   ]),
   ...agent("sage", "Sage", [
     {
       name: "Barrier Orb", slot: "C", category: "wall", page: "Barrier_Orb", behaviour: "drawn",
       cast: { mode: "placed", range: pn(15, "v11.04"), surface: "horizontal" },
-      timing: { windup: pn(2, "v11.08", "fortify"), duration: gf(40) },
+      timing: { windup: pn(2, "v11.08", "fortify"), duration: gf(40, "deploy included"), total: true },
       zones: [{ id: "wall", label: "Solid wall, 4 segments", role: "area", geo: { type: "wall", length: gf(10.4, "4 x 2.6 m"), thickness: gf(1.5), height: { v: 2, s: "unverified", note: "not published; set by eye" }, align: "across", anchor: "center", segments: 4 } }],
       los: true, place: ["A segment only forms where it touches horizontal ground"],
       limits: ["Turn it with the facing control; in game it rotates freely before placing."],
@@ -888,6 +890,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Special Delivery", slot: "Q", category: "debuff", page: "Special_Delivery", behaviour: "drawn",
       cast: { mode: "thrown", bounces: 1 },
       timing: { windup: gf(0.9), duration: pn(2.5, "v12.00", "concuss") },
+      terrain: "Sticks where it lands; bounces once with alt fire",
       zones: [circle("outer", "Concuss, falls off", gf(5.25), "area", { throughWalls: true }), circle("inner", "Full damage", gf(1.25), "inner")],
       walls: true,
     },
@@ -939,7 +942,7 @@ export const ABILITIES: AbilitySpec[] = [
     {
       name: "Poison Cloud", slot: "Q", category: "smoke", page: "Poison_Cloud", behaviour: "drawn",
       cast: { mode: "thrown", underhand: true },
-      timing: { windup: est(1.75), duration: null },
+      timing: { windup: est(0.75), duration: null },
       zones: [circle("smoke", "Toxic smoke (on while she has fuel)", pn(4.5, "v0.50", "same size as Snake Bite"), "area", { expand: est(1, "time to fully form") })],
       los: true,
       limits: ["Lasts as long as Viper keeps it on; the replay can't see toggles."],
@@ -969,7 +972,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Razorvine", slot: "C", category: "trap", page: "Razorvine", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal" },
       timing: { windup: gf(0.2), duration: pn(6, "v10.06"), persists: true },
-      zones: [circle("vines", "Slow and damage field", gf(6.25), "area", { throughWalls: true }), circle("trigger", "Triggers on enemies", gf(3.5), "detect")],
+      zones: [circle("vines", "Slow and damage field", gf(6.25), "area", { throughWalls: true }), circle("trigger", "Enemies closer than this can see it", gf(3.5), "detect")],
     },
     {
       name: "Shear", slot: "Q", category: "wall", page: "Shear", behaviour: "drawn",
@@ -977,7 +980,7 @@ export const ABILITIES: AbilitySpec[] = [
       timing: { activation: gf(2, "deploy"), duration: pn(6, "v10.06"), persists: true },
       zones: [
         { id: "wall", label: "Wall that rises when an enemy passes", role: "area", geo: { type: "wall", length: gf(12, "1 to 12 m"), thickness: est(1), height: est(2.5), align: "along", anchor: "start", stopsAtTerrain: true } },
-        circle("trigger", "Trigger distance", gf(3.5), "detect"),
+        circle("trigger", "Enemies closer than this can see it", gf(3.5), "detect"),
       ],
       mount: { faces: "out", height: "ground" },
       place: ["A wall perpendicular to the ground"],
@@ -1077,7 +1080,7 @@ export function lifetime(a: AbilitySpec | null): { seconds: number; persists: bo
   if (!a) return { seconds: 2, persists: false, known: false };
   if (a.timing.persists) return { seconds: 120, persists: true, known: true };
   const d = a.timing.duration?.v;
-  const w = (a.timing.windup?.v ?? 0) + (a.timing.activation?.v ?? 0);
+  const w = a.timing.total ? 0 : (a.timing.windup?.v ?? 0) + (a.timing.activation?.v ?? 0);
   return d != null ? { seconds: w + d, persists: false, known: true } : { seconds: 15, persists: false, known: false };
 }
 
