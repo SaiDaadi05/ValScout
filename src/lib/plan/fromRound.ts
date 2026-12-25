@@ -24,10 +24,12 @@ export interface Sample {
   /** worked out, not recorded */
   est: boolean;
 }
-/** Where a player was every half second, until they died or the round ended. */
-export function samplesOf(M: Model, r: Round, j: number): Sample[] {
+/** Where a player was every half second, and at the seconds in `also`, until they died or the round ended. */
+export function samplesOf(M: Model, r: Round, j: number, also: readonly number[] = []): Sample[] {
   const out: Sample[] = [];
-  for (let t = 0; t <= r.dur + 1e-6; t += STEP) {
+  const times = [...also.filter((t) => t % STEP > 1e-6)];
+  for (let t = 0; t <= r.dur + 1e-6; t += STEP) times.push(t);
+  for (const t of times.sort((a, b) => a - b)) {
     const p = M.at(r, j, t);
     if (!p) break;
     out.push({ t, p: [p.u * 1000, p.v * 1000], est: p.q === 2 });
@@ -71,7 +73,7 @@ export function runsFrom(s: readonly Sample[], unit: number): { t: number; dur: 
     const line = [at, ...s.slice(i + 1, k + 1).map((x) => x.p)];
     const L = len(line);
     let worst = 0;
-    for (let n = i + 1; n < k; n++) worst = Math.max(worst, dist(s[n].p, along(line, (L * (n - i)) / (k - i)).p));
+    for (let n = i + 1; n < k; n++) worst = Math.max(worst, dist(s[n].p, along(line, (L * (s[n].t - s[i].t)) / (s[k].t - s[i].t)).p));
     return worst;
   };
   let i = 0;
@@ -102,7 +104,7 @@ export function pageOfRound(M: Model, m: PlanMap, r: Round): Page {
   const agents: AgentObj[] = [];
   const planted = withPlant(r);
   for (let j = 0; j < 10; j++) {
-    const s = samplesOf(M, planted, j);
+    const s = samplesOf(M, planted, j, j === r.by && r.pt !== null ? [Math.max(0, r.pt - PLANT_TIME), r.pt] : []);
     if (!s.length) continue;
     const team = j < 5 ? own : foe;
     const [x, y] = world(s[0].p);

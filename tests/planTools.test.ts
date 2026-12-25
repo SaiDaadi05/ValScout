@@ -239,6 +239,13 @@ test("recorded movement becomes runs that stay within the tolerance at every hal
   for (const q of s) assert.ok(dist(poseAt(a, haven, q.t).p, q.p) / u <= TOLERANCE_M + 1e-6, `${q.t}`);
 });
 
+test("a run ends on the exact second the plant starts, not on the next half second", () => {
+  const u = haven.unit;
+  const s = [0, 0.5, 1, 1.5, 1.7, 2, 2.5, 3].map((t) => ({ t, p: [300 + Math.min(t, 1.7) * 5 * u, 300] as P, est: false }));
+  const runs = runsFrom(s, u);
+  assert.deepEqual(runs.map((r) => [r.t, Math.round((r.t + r.dur) * 10) / 10]), [[0, 1.7]]);
+});
+
 test("the planter is on the spike for the four seconds before it is down", () => {
   const r = { id: "x", dur: 12, by: 1, pt: 14, puv: [0.12, 0.1], S: [[0, 0.5, 0.5], [2, 0.1, 0.1, 9, 0.11, 0.1, 12, 0.119, 0.1, 16, 0.2, 0.1]], K: [[3, 7, 0], [5, 6, 1], [20, 6, 1]] } as unknown as Round;
   const out = withPlant(r);
