@@ -121,7 +121,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
     ["notes", "Notes"],
   ];
   return (
-    <div className="b2" data-ready={ready || undefined}>
+    <div className="b2" data-ready={ready || undefined} inert={!!doc && !ready}>
       {kit && <Kit />}
       <div className="b2-mid" ref={mid}>
         {ui.view3d && <View3D map={map} />}
@@ -140,7 +140,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
         <StyleBar />
         <Note />
         {debug && <ScaleNumbers map={map} gridM={gridM} setGridM={setGridM} />}
-        {ready && page && !page.objs.length && ui.tool === "select" && !ui.armed && (
+        {ready && page && !page.objs.length && ui.tool === "select" && !ui.armed && !(side && ui.tab === "clock") && (
           <div className="b2-start">
             <b>Drag an agent or an ability onto the map</b>
           </div>

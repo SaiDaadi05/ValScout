@@ -7,7 +7,7 @@ import { poseAt } from "../src/lib/plan/clock.ts";
 import { eventsAfter, moveFrom, numbersOf, shiftTo } from "../src/lib/plan/compare.ts";
 import { newPage, newPlan } from "../src/lib/plan/edit.ts";
 import { factsOf, isSure, sizeSource } from "../src/lib/plan/facts.ts";
-import { TOLERANCE_M, onlyThem, runsFrom, takeOver } from "../src/lib/plan/fromRound.ts";
+import { TOLERANCE_M, atPlant, onlyThem, runsFrom, takeOver } from "../src/lib/plan/fromRound.ts";
 import { type P, dist, within } from "../src/lib/plan/geo.ts";
 import { fromPx, nameRect, nameSides, spread, toPx } from "../src/lib/plan/labels.ts";
 import { ALL_MAPS, type MapFile, type PlanMap, toFloor, openMap } from "../src/lib/plan/maps.ts";
@@ -234,6 +234,13 @@ test("recorded movement becomes runs that stay within the tolerance at every hal
   const [x, y] = haven.tf.boxToWorld(pts[0]);
   const a = man(1, "atk", [x, y], { moves: runs.map((r) => ({ t: r.t, to: r.pts.slice(1).map((p) => haven.tf.boxToWorld(p)), pace: "run", dur: r.dur, free: true })) });
   for (const q of s) assert.ok(dist(poseAt(a, haven, q.t).p, q.p) / u <= TOLERANCE_M + 0.3, `${q.t}`);
+});
+
+test("the planter stands on the recorded spike spot, but recorded positions are never moved", () => {
+  const s = Array.from({ length: 41 }, (_, i) => ({ t: i / 2, p: [100, 100] as P, est: i !== 22 }));
+  const out = atPlant(s, 14, [120, 100]);
+  assert.deepEqual([9, 10, 12, 14, 16].map((t) => out[t * 2].p[0]), [110, 120, 120, 120, 100]);
+  assert.deepEqual(out[22].p, [100, 100]);
 });
 
 test("a recorded round can become our plan, or keep only the opponent", () => {

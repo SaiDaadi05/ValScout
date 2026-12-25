@@ -8,7 +8,7 @@ import { abilitySpec } from "../abilityData.ts";
 import type { Model, Round } from "../playcall/model.ts";
 import { leadOf } from "./clock.ts";
 import { newPlan, setPhases, uid } from "./edit.ts";
-import { type P, along, dist, len, simplify } from "./geo.ts";
+import { type P, along, dist, len, lerp, simplify } from "./geo.ts";
 import type { PlanMap } from "./maps.ts";
 import type { AbilityObj, AgentObj, Move, Page, Phase, Plan, Slot, Team } from "./types.ts";
 import { PLANT_TIME } from "./types.ts";
@@ -33,6 +33,17 @@ export function samplesOf(M: Model, r: Round, j: number): Sample[] {
     out.push({ t, p: [p.u * 1000, p.v * 1000], est: p.q === 2 });
   }
   return out;
+}
+/**
+ * The spike's spot is recorded, and whoever plants stands on it for the four seconds before. Where their
+ * own positions are only estimated around then, they are led there and away again over two seconds.
+ */
+export function atPlant(s: readonly Sample[], down: number, spot: P): Sample[] {
+  const from = down - PLANT_TIME;
+  return s.map((x) => {
+    const k = x.t < from ? 1 - (from - x.t) / 2 : x.t > down ? 1 - (x.t - down) / 2 : 1;
+    return x.est && k > 0 ? { ...x, p: lerp(x.p, spot, k) } : x;
+  });
 }
 /** Turns samples into runs of even speed, a new one whenever the old one would be off by more than the tolerance. */
 export function runsFrom(s: readonly Sample[], unit: number): { t: number; dur: number; pts: P[] }[] {
@@ -73,7 +84,8 @@ export function pageOfRound(M: Model, m: PlanMap, r: Round): Page {
   const world = (p: P) => m.tf.boxToWorld(p);
   const agents: AgentObj[] = [];
   for (let j = 0; j < 10; j++) {
-    const s = samplesOf(M, r, j);
+    const seen = samplesOf(M, r, j);
+    const s = r.by === j && r.pt !== null && r.puv ? atPlant(seen, r.pt, [r.puv[0] * 1000, r.puv[1] * 1000]) : seen;
     if (!s.length) continue;
     const team = j < 5 ? own : foe;
     const [x, y] = world(s[0].p);

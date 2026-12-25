@@ -317,9 +317,9 @@
     grid-template-columns: repeat(6, 1fr);
     gap: 4px;
   }
-  .b2-agents > div > span {
-    grid-column: 1 / -1;
+  .b2-agents > div button span {
     font-size: 13px;
+    font-weight: 700;
   }
   .b2-agents > div button {
     aspect-ratio: 1;
@@ -808,6 +808,11 @@
     bottom: 50px;
     z-index: 6;
     width: 640px;
+  }
+  /* the next map is on its way: what is still on screen belongs to the last one */
+  &[inert] .b2-mid {
+    opacity: 0.35;
+    transition: opacity 0.15s 0.12s;
   }
   .b2-start {
     position: absolute;

@@ -40,7 +40,7 @@ function Lanes({ w, h, teams }: { w: number; h: number; teams: Team[] }) {
   const loose = utils.filter((u) => !men.some((a) => a.id === casterOf(page.objs, u)?.id));
   const cols = men.length + (loose.length ? 1 : 0);
   const many = cols > 7;
-  const [left, top, bot] = [many ? 80 : 88, many ? 34 : 58, 12];
+  const [left, top, bot] = [many ? 80 : 88, many ? 38 : 66, 12];
   const col = (w - left - 6) / Math.max(1, cols);
   // with both teams on it there is only room on the line itself
   const box = many ? 8 : 11;

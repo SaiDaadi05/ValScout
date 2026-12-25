@@ -486,7 +486,7 @@ class Desk {
   line = (team: Team) => {
     const n = this.now;
     if (!n) return;
-    const c = n.m.file.callouts.find((x) => (team === "atk" ? /^attacker/i : /^defender/i).test(x.name));
+    const c = n.m.file.callouts.find((x) => x.name === (team === "atk" ? "Attacker Spawn" : "Defender Spawn"));
     const missing = n.plan.rosters[team].filter((s) => !n.page.objs.some((o) => o.kind === "agent" && o.team === team && o.agent === s.agent));
     if (!c || !missing.length) return;
     const gap = 6.2 * n.m.unit;
@@ -503,6 +503,8 @@ class Desk {
         const [x, y] = n.m.tf.boxToWorld(toFloor(n.m, at));
         return { kind: "agent", id: id + i, team, agent: s.agent, name: s.name, x, y, yaw: this.facing(team), moves: [], looks: [], basis: team === n.plan.us ? "placed" : "guess" };
       }),
+      // not selected: the next thing is to drag them away one by one
+      { pick: false },
     );
   };
   /** Moves the selection by a little, in map directions, without a run. */

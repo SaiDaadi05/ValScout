@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent as Press } from "react";
-import { abilitySpec } from "@/lib/abilityData";
+import { ABILITIES, AGENT_IDS, abilitySpec } from "@/lib/abilityData";
 import { useIcons } from "@/lib/icons";
 import { lifeOf } from "@/lib/plan/clock";
 import { setFive, swapAgent, swapSides } from "@/lib/plan/edit";
@@ -102,9 +102,16 @@ function useCarry() {
   };
 }
 
+/** Agents and abilities work without the downloaded pictures too, with letters in their place. */
+const PLAIN = AGENT_IDS.map((key) => ({ key, name: agentName(key), src: null as string | null, abilities: ABILITIES.filter((a) => a.agentId === key).map((a) => ({ slot: a.slot as string, name: a.name })) })).sort((a, b) => a.name.localeCompare(b.name));
+function useAgents(): typeof PLAIN {
+  const all = useIcons().agents();
+  return all.length ? all : PLAIN;
+}
+
 /** Every agent, to pick one. */
 export function AgentPicker({ used, title, on, close, extra, style }: { used: readonly string[]; title: string; on: (agent: string) => void; close: () => void; extra?: React.ReactNode; style?: React.CSSProperties }) {
-  const all = useIcons().agents();
+  const all = useAgents();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const out = (e: Event) => !ref.current?.contains(e.target as Node) && close();
@@ -127,10 +134,9 @@ export function AgentPicker({ used, title, on, close, extra, style }: { used: re
         {all.map((a) => (
           <button key={a.key} className={used.includes(a.key) ? "used" : ""} aria-label={a.name} data-tip={a.name} onClick={() => on(a.key)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={a.src} alt="" />
+            {a.src ? <img src={a.src} alt="" /> : <span>{a.name.slice(0, 2)}</span>}
           </button>
         ))}
-        {!all.length && <span className="faint">Agent pictures come with the built data. Run npm run pipeline.</span>}
       </div>
       {extra}
     </div>
@@ -138,7 +144,7 @@ export function AgentPicker({ used, title, on, close, extra, style }: { used: re
 }
 
 function Row({ s, team, on }: { s: Slot; team: Team; on: boolean }) {
-  const icons = useIcons();
+  const agents = useAgents();
   const doc = useStore(desk.doc, (d) => d)!;
   const t = useStore(desk.clock, (c) => Math.floor(c.t * 2) / 2);
   const ui = useStore(desk.ui, (u) => u);
@@ -147,7 +153,7 @@ function Row({ s, team, on }: { s: Slot; team: Team; on: boolean }) {
   const plan = doc.hist.now;
   const page = plan.pages.find((g) => g.id === doc.page) ?? plan.pages[0];
   const o = page.objs.find((x) => x.kind === "agent" && x.team === team && x.agent === s.agent);
-  const kit = icons.agents().find((a) => a.key === s.agent)?.abilities ?? [];
+  const kit = agents.find((a) => a.key === s.agent)?.abilities ?? [];
   const color = colorOf(team, plan);
   const armed = ui.armed?.team === team && ui.armed.agent === s.agent ? ui.armed : null;
   const mine: Armed = { kind: "agent", team, agent: s.agent, name: s.name };

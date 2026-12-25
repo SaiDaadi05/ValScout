@@ -68,7 +68,14 @@ export const Token = memo(function Token({ x, y, h, src, color, r = 15, name, ta
         {picked && <circle r={r + 6} fill="none" stroke="#fff" strokeWidth={1.8} />}
         <circle r={R} fill={DEEP} stroke={share != null ? "#3F2F3C" : color} strokeWidth={share != null ? 3.6 : 2.6} strokeDasharray={dash ? "4.4 3.4" : undefined} />
         {share != null && <circle r={R} fill="none" stroke={color} strokeWidth={3.6} strokeDasharray={`${round * share} ${round}`} transform="rotate(-90)" />}
-        {src ? <image href={src} x={-r} y={-r} width={2 * r} height={2 * r} style={{ clipPath: "circle(50%)" }} opacity={dash ? 0.72 : 1} /> : <circle r={r - 2} fill="#22324A" />}
+        {src ? <image href={src} x={-r} y={-r} width={2 * r} height={2 * r} style={{ clipPath: "circle(50%)" }} opacity={dash ? 0.72 : 1} /> : (
+          <>
+            <circle r={r - 2} fill="#22324A" />
+            <text y={r * 0.27} textAnchor="middle" fontSize={r * 0.75} fontWeight={700} fill={INK}>
+              {name?.slice(0, 2)}
+            </text>
+          </>
+        )}
         {spike && (
           <g transform={`translate(${r * 0.8} ${-r * 0.8})`}>
             <SpikeIcon r={7.5} />
@@ -105,6 +112,7 @@ export const UtilIcon = memo(function UtilIcon({ x, y, src, color, r = 10, picke
         {picked && <rect x={-r - 4} y={-r - 4} width={2 * r + 8} height={2 * r + 8} rx={5} fill="none" stroke="#fff" strokeWidth={1.8} />}
         <rect x={-r} y={-r} width={2 * r} height={2 * r} rx={3} fill={DEEP} stroke={bad ? "#F87171" : color} strokeWidth={1.8} strokeDasharray={dash ? "3.4 2.6" : undefined} />
         {src && <image href={src} x={-r * 0.74} y={-r * 0.74} width={r * 1.48} height={r * 1.48} />}
+        {!src && <circle r={r * 0.3} fill={INK} />}
         {lock && <circle cx={-r} cy={-r} r={4} fill={INK} stroke={DEEP} strokeWidth={1.2} />}
         {bad && <path d={`M${r - 1} ${-r - 6}l6 10h-12z`} fill="#F87171" stroke={DEEP} strokeWidth={1} strokeLinejoin="round" />}
         {tag && (
