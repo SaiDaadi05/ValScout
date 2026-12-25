@@ -46,6 +46,48 @@
   .b2-dot {
     cursor: move;
   }
+  /* 3D measures itself on screen, so it stands outside the page's own scaling */
+  .b2-3d {
+    position: absolute;
+    inset: 56px 0 0;
+    overflow: hidden;
+  }
+  .b2-3d > div {
+    width: calc(100% * var(--s, 1));
+    height: calc(100% * var(--s, 1));
+    transform: scale(calc(1 / var(--s, 1)));
+    transform-origin: 0 0;
+  }
+  .b2-3d [aria-label="Camera"] {
+    margin-left: calc(50px * var(--s, 1));
+  }
+  .b2-3d [aria-label="Camera"] button,
+  .b2-3d [aria-expanded] {
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 560;
+    color: var(--ink2);
+  }
+  .b2-3d [aria-label="Camera"] button:hover,
+  .b2-3d [aria-expanded]:hover,
+  .b2-3d [aria-expanded="true"] {
+    background: rgba(143, 172, 210, 0.14);
+    color: #fff;
+  }
+  .b2-3d [aria-label="Camera"] button:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .b2-wait {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--ink3);
+  }
 
   /* ---- both fives */
   .b2-kit {

@@ -22,6 +22,7 @@ import { useStore } from "./store";
 import { ThemOver, ThemPanel, ThemUnder, UsedToo, useThem } from "./Them";
 import { Corner, Note, Top } from "./Top";
 import { Menu, StyleBar, Tools, Typing } from "./Tools";
+import { View3D } from "./View3D";
 
 export interface Fives {
   us: Slot[];
@@ -98,7 +99,8 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
     <div className="b2" data-ready={ready || undefined}>
       {kit && <Kit />}
       <div className="b2-mid" ref={mid}>
-        <Canvas
+        {ui.view3d && <View3D map={map} />}
+        {ui.view3d ? null : <Canvas
           layers={layers}
           over={
             <>
@@ -107,7 +109,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
               {ui.menu && <Menu onAgent={(id, x, y) => setSwap({ id, x, y })} />}
             </>
           }
-        />
+        />}
         <Tools />
         <Top narrow={w < 860} />
         <StyleBar />

@@ -28,13 +28,16 @@ export const TOOLS: [Tool, IconName, string, string, string][] = [
   ["erase", "erase", "Erase", "E", "Click or drag over things"],
 ];
 
+/** What the 3D view can do too. */
+export const IN_3D: readonly Tool[] = ["select", "pen", "eye"];
+
 /** The narrow strip of tools on the left of the map. */
 export function Tools() {
   const ui = useStore(desk.ui, (u) => u);
   const doc = useStore(desk.doc, (d) => d);
   return (
     <div className="b2-tools" role="toolbar" aria-label="Tools" aria-orientation="vertical" data-ui="">
-      {TOOLS.map(([k, icon, name, key, tip]) => (
+      {TOOLS.filter(([k]) => !ui.view3d || IN_3D.includes(k)).map(([k, icon, name, key, tip]) => (
         <button key={k} className={cx(ui.tool === k && !ui.armed && "on")} aria-pressed={ui.tool === k} aria-label={name} data-tool-key={k} data-tip={`${name} (${key})|${tip}`} onClick={() => desk.use(k)}>
           <Ic n={icon} />
           <i>{key}</i>

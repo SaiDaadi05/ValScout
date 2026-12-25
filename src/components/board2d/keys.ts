@@ -119,7 +119,8 @@ export function onKeyDown(e: KeyboardEvent) {
     h: () => desk.hide(),
     "3": () => !u.no3d && desk.ui.patch({ view3d: !u.view3d, armed: null, tool: "select" }),
   };
-  const f = act[e.key] ?? act[k];
+  // the 3D view has its own camera keys
+  const f = u.view3d && "rfx".includes(k) ? undefined : (act[e.key] ?? act[k]);
   if (f) {
     if ((e.key === "l" || e.key === "h") && !u.sel.size) return;
     if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
@@ -127,7 +128,7 @@ export function onKeyDown(e: KeyboardEvent) {
     f();
     return;
   }
-  if (TOOL_KEYS[k] && !e.shiftKey && !u.view3d) {
+  if (TOOL_KEYS[k] && !e.shiftKey && (!u.view3d || "vps".includes(k))) {
     stop(e);
     desk.use(TOOL_KEYS[k]);
   }

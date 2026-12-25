@@ -54,7 +54,7 @@ function useCarry() {
     const [x0, y0] = [e.clientX, e.clientY];
     let on = false;
     const over = (q: PointerEvent) => {
-      const el = document.querySelector("[data-testid=board-2d]")?.getBoundingClientRect();
+      const el = document.querySelector("[data-testid=board-2d], .b2-3d canvas")?.getBoundingClientRect();
       return !!el && q.clientX > el.left && q.clientX < el.right && q.clientY > el.top && q.clientY < el.bottom;
     };
     const at = (q: PointerEvent) => {
@@ -84,7 +84,14 @@ function useCarry() {
         click();
         return;
       }
-      const w = over(q) ? at(q) : null;
+      const solid = document.querySelector(".b2-3d canvas");
+      if (solid && over(q)) {
+        // the 3D view finds the floor under the pointer itself
+        const data = new DataTransfer();
+        data.setData("text/plain", JSON.stringify({ kind: a.kind, team: a.team, agent: a.agent, ability: a.ability }));
+        solid.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, clientX: q.clientX, clientY: q.clientY, dataTransfer: data }));
+      }
+      const w = !solid && over(q) ? at(q) : null;
       if (w) desk.put1(a, w, !q.altKey);
       desk.arm(null);
       desk.hover.set(null);

@@ -5,13 +5,14 @@ import { MapCanvas } from "./MapCanvas";
 import { useMatch } from "./MatchContext";
 import { useIcons } from "@/lib/icons";
 import { title } from "@/lib/format";
+import { incomingKey } from "@/lib/plan/persist";
 import type { Drawing } from "@/lib/coach/protocol";
 
 const US_C = "#38BDF8";
 const THEM_C = "#FB7185";
 export const BOARD_EVENT = "scout-board";
 
-/** Converts a drawing into the tactics board's saved state for that map. */
+/** The drawing as a flat board, which the tactics board turns into a plan. */
 function toBoard(d: Drawing) {
   const planSide = d.side === "attack" ? "atk" : "def";
   const other = planSide === "atk" ? "def" : "atk";
@@ -37,10 +38,8 @@ export function CoachDrawing({ d }: { d: Drawing }) {
   const color = (t: "us" | "them") => (t === "us" ? US_C : THEM_C);
 
   const openOnBoard = () => {
-    const key = `scout.board.${d.map}`;
-    const old = localStorage.getItem(key);
-    if (old) localStorage.setItem(`${key}.before-ai`, old);
-    localStorage.setItem(key, JSON.stringify(toBoard(d)));
+    // the board opens it as a plan of its own, next to the ones already there
+    localStorage.setItem(incomingKey(d.map), JSON.stringify({ board: toBoard(d), name: d.title }));
     window.dispatchEvent(new Event(BOARD_EVENT));
     setFilters({ map: d.map });
     router.push("/coach");

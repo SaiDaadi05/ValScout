@@ -26,7 +26,7 @@ export function boardToPlan(b: BoardState, map: string, name: string): Plan {
 }
 
 /** The page at a second, as the 3D view draws it: everyone at their spot, utility that is up. */
-export function pageToBoard(p: Plan, g: Page, m: PlanMap, t: number, shown: (o: Obj) => boolean): BoardState {
+export function pageToBoard(p: Plan, g: Page, m: PlanMap, t: number, shown: (o: Obj) => boolean, cones = false): BoardState {
   const items: Item[] = [];
   const strokes: Stroke[] = [];
   for (const o of g.objs) {
@@ -34,7 +34,7 @@ export function pageToBoard(p: Plan, g: Page, m: PlanMap, t: number, shown: (o: 
     if (o.kind === "agent") {
       const w = worldAt(o, m, t);
       const moved = Math.hypot(w.x - o.x, w.y - o.y) > 1;
-      items.push({ id: o.id, kind: "agent", team: o.team, agent: o.agent, ...w, vision: !!o.cone, ...(o.lift && !moved ? { lift: o.lift } : {}) });
+      items.push({ id: o.id, kind: "agent", team: o.team, agent: o.agent, ...w, vision: !!o.cone || (cones && o.team === p.us), ...(o.lift && !moved ? { lift: o.lift } : {}) });
     } else if (o.kind === "ability") items.push({ id: o.id, kind: "ability", team: o.team, agent: o.agent, ability: o.ability, x: o.x, y: o.y, yaw: o.yaw, vision: true, ...(o.lift ? { lift: o.lift } : {}) });
     else if (o.kind === "line") strokes.push({ c: o.color, pts: o.closed ? [...o.pts, o.pts[0]] : o.pts });
   }
