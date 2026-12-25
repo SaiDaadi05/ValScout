@@ -5,6 +5,7 @@ import { clamp, clock, lower, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
 import { atZone } from "@/lib/playcall/names";
 import { noRead } from "@/lib/playcall/reads";
+import { useBring } from "../../board2d/bring";
 import { INK, OPP, OUR } from "../colors";
 import { Face, Field, Moves } from "../field";
 import { cx, Edit, evidenceOf, Fit, PlanButton, Range, Row, Seg } from "../kit";
@@ -18,7 +19,7 @@ export function Counters() {
 }
 
 /** The numbered steps of a plan, the reads behind it, and the way into the brief. */
-function Suggestion({ id, title, steps, ids }: { id: string; title: string; steps: [number, string][]; ids: string[] }) {
+function Suggestion({ id, title, steps, ids, onBoard }: { id: string; title: string; steps: [number, string][]; ids: string[]; onBoard?: (steps: [number, string][]) => void }) {
   const { readById, open, go, plan, toggle, notes, note } = usePlaycall();
   const dataOf = useReadData();
   return (
@@ -48,16 +49,22 @@ function Suggestion({ id, title, steps, ids }: { id: string; title: string; step
           </div>
         );
       })}
-      <button
-        className="act"
-        style={{ marginTop: "auto", alignSelf: "flex-start" }}
-        onClick={() => {
-          for (const k of ids) if (!plan.includes(k)) toggle(k);
-          go("/brief");
-        }}
-      >
-        Add to brief
-      </button>
+      <Row gap={8} style={{ marginTop: "auto" }}>
+        <button
+          className="act"
+          onClick={() => {
+            for (const k of ids) if (!plan.includes(k)) toggle(k);
+            go("/brief");
+          }}
+        >
+          Add to brief
+        </button>
+        {onBoard && (
+          <button className="act quiet" onClick={() => onBoard(steps.map(([t, text], i) => [t, notes[`${id}.${i}`] ?? text]))}>
+            Edit on the board
+          </button>
+        )}
+      </Row>
     </div>
   );
 }
@@ -77,6 +84,7 @@ function Defend() {
   const tried = useMemo(() => P.tried(rs), [P, rs]);
   const heat = useMemo(() => ({ points: H.points(rs, 20), sigma: 2.2, opacity: 0.8 }), [H, rs]);
   const map = useRef<HTMLDivElement>(null);
+  const bring = useBring();
   const dragged = useRef<string | null>(null);
   if (!now || !plan) return <Empty>Too few rounds under these filters.</Empty>;
   const T = M.them.name;
@@ -191,13 +199,14 @@ function Defend() {
         </Fit>
         <p className="small">Pink: {T} at 1:20. White: where they go next. Blue: our suggested spots. Drag to change them.</p>
       </div>
-      <Suggestion key={key} id={`against.${key}`} title={plan.title} steps={plan.steps} ids={plan.ids} />
+      <Suggestion key={key} id={`against.${key}`} title={plan.title} steps={plan.steps} ids={plan.ids} onBoard={(steps) => void bring.answer({ name: `Against ${now.name}`, rs, steps, at: (n) => spots[`${key}.${n}`] ?? plan.at[n] })} />
     </div>
   );
 }
 
 /** They defend: which way of attacking has worked. */
 function Attack() {
+  const bring = useBring();
   const { M, H, V, P, open, frames } = usePlaycall();
   const { pool } = useRounds();
   const [picked, setSite] = useState(P.hit.go[0]);
@@ -268,7 +277,7 @@ function Attack() {
           Pink: where {T} stand when the spike goes down at {picked}. White: where they come from in the next 15 s.
         </p>
       </div>
-      <Suggestion id="attack" title={P.hit.title} steps={P.hit.steps} ids={P.hit.ids} />
+      <Suggestion id="attack" title={P.hit.title} steps={P.hit.steps} ids={P.hit.ids} onBoard={(steps) => void bring.answer({ name: `Attack against ${T}`, rs: pool, steps, at: () => undefined })} />
     </div>
   );
 }

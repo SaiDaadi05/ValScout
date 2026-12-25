@@ -325,6 +325,13 @@
   .act:hover {
     background: #fff;
   }
+  .act.quiet {
+    background: #1a2942;
+    color: var(--ink);
+  }
+  .act.quiet:hover {
+    background: #2b4064;
+  }
   .greyed .hero,
   .greyed .reading,
   .greyed .say {

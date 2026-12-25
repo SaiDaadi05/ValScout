@@ -97,15 +97,3 @@ function rostersOf(r: unknown): Record<Team, string[]> {
   const list = (v: unknown) => (Array.isArray(v) ? v.filter((a): a is string => typeof a === "string") : []);
   return { atk: list(o.atk), def: list(o.def) };
 }
-
-export function loadBoard(map: string, tf: MapTransform): BoardState {
-  try {
-    const raw = localStorage.getItem(boardKey(map));
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw);
-    if (parsed?.v !== 2) localStorage.setItem(`${boardKey(map)}.v1`, raw);
-    return migrateBoard(parsed, tf);
-  } catch {
-    return EMPTY;
-  }
-}

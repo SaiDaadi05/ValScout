@@ -7,6 +7,7 @@ import { polyline } from "@/lib/playcall/heat";
 import { clamp, clock, day, sum } from "@/lib/playcall/math";
 import type { Round as OneRound } from "@/lib/playcall/model";
 import { abilityName } from "@/lib/playcall/names";
+import { useBring } from "../../board2d/bring";
 import { DEEP, INK, INK3, OPP, OUR } from "../colors";
 import { RoundMap, teamColor } from "../field";
 import { Agent, cx, Ends, Fit, Pick, PlayButton, type Player, Row, Seg, Slider, useDrag, usePlay } from "../kit";
@@ -32,6 +33,7 @@ export function Round() {
 
 function Watch({ r, start }: { r: OneRound; start: number }) {
   const { M, V, setFocus, frames } = usePlaycall();
+  const bring = useBring();
   const T = r.T;
   const max = Math.min(120, Math.ceil(r.dur));
   const p = usePlay(max, Math.min(start, max), 4);
@@ -134,6 +136,9 @@ function Watch({ r, start }: { r: OneRound; start: number }) {
               {r.pn[selected]}: whole path, white dots are records. Show all ten
             </button>
           )}
+          <button className="link" style={{ marginLeft: "auto" }} onClick={() => void bring.round(r, t)} data-tip="Put it on the board|As a plan you can change, at this second">
+            Put on the board
+          </button>
         </Row>
       </div>
       {other ? (

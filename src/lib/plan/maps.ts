@@ -169,8 +169,8 @@ export function calloutAt(m: PlanMap, u: number, v: number): string {
 
 /** The board opens on any map: the one picked at the top, else the one the app is on. */
 export const boardMap = (picked: string, frame: string | undefined): string => (ALL_MAPS.includes(picked) ? picked : frame && ALL_MAPS.includes(frame) ? frame : "ascent");
-/** The same point, or the closest one players can stand on when it is outside the floor. */
-export function onFloor(m: PlanMap, p: P): P {
+/** The same point, or the closest one players can stand on when it is just outside the floor. Far off the map it stays. */
+export function toFloor(m: PlanMap, p: P): P {
   if (within(p, m.floor)) return p;
   const g = m.grid;
   const c = nearestOk(g, Math.floor((p[0] / 1000) * g.n), Math.floor((p[1] / 1000) * g.n));

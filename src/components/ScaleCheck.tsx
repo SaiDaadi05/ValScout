@@ -1,28 +1,7 @@
 "use client";
 
-import { MAP_BOX, MapTransform, UU_PER_METER, metersToScreenPx, type Vec2, type Viewport } from "@/lib/mapTransform";
+import { MAP_BOX, MapTransform, UU_PER_METER, type Vec2 } from "@/lib/mapTransform";
 import { useMapMeta } from "@/lib/useData";
-
-/** A measured line between two world points (game units). */
-export interface Measure {
-  a: Vec2;
-  b: Vec2;
-}
-
-const NICE = [0.5, 1, 2, 5, 10, 20, 25, 50, 100];
-
-/** A scale bar in real meters, sized from the map's transform and the current zoom. */
-export function ScaleBar({ tf, vp }: { tf: MapTransform; vp: Viewport }) {
-  const pxPerM = metersToScreenPx(tf, vp, 1);
-  const m = NICE.find((n) => n * pxPerM >= 70) ?? NICE[NICE.length - 1];
-  const w = m * pxPerM;
-  return (
-    <div className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[#0B1120]/80 px-2 py-1 text-[0.6875rem] font-semibold text-slate-200" title={tf.uniform ? undefined : "This map's scale differs by direction: the bar is measured along the world's x axis"}>
-      <div className="h-1.5 border-x-2 border-b-2 border-slate-200" style={{ width: w }} />
-      <span>{m} m</span>
-    </div>
-  );
-}
 
 /** Lines every `spacingM` meters in world space, drawn through the same transform as the abilities. */
 function Grid({ tf, spacingM, zoom }: { tf: MapTransform; spacingM: number; zoom: number }) {
@@ -52,33 +31,15 @@ function Grid({ tf, spacingM, zoom }: { tf: MapTransform; spacingM: number; zoom
   );
 }
 
-function MeasureLine({ tf, m, zoom }: { tf: MapTransform; m: Measure | null; zoom: number }) {
-  if (!m) return null;
-  const a = tf.worldToBox(m.a);
-  const b = tf.worldToBox(m.b);
-  const d = Math.hypot(m.b[0] - m.a[0], m.b[1] - m.a[1]) / UU_PER_METER;
-  return (
-    <g style={{ pointerEvents: "none" }}>
-      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#FACC15" strokeWidth={2.5 / zoom} />
-      <circle cx={a[0]} cy={a[1]} r={4 / zoom} fill="#FACC15" />
-      <circle cx={b[0]} cy={b[1]} r={4 / zoom} fill="#FACC15" />
-      <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - 8 / zoom} textAnchor="middle" fontSize={15 / zoom} fontWeight={800} fill="#FDE68A" stroke="#0B1120" strokeWidth={4 / zoom} paintOrder="stroke">
-        {d.toFixed(2)} m
-      </text>
-    </g>
-  );
-}
-
 const f = (n: number, d = 2) => (Number.isFinite(n) ? n.toFixed(d) : "–");
 
-/** The numbers behind the map: its transform, the cursor in every space, the last measurement. */
-function Panel({ tf, map, vp, hover, gridM, setGridM, measure, clearMeasure }: { tf: MapTransform; map: string; vp: Viewport; hover: Vec2 | null; gridM: number; setGridM: (m: number) => void; measure: Measure | null; clearMeasure: () => void }) {
+/** The numbers behind the map: its transform and the cursor in every space. */
+function Panel({ tf, map, zoom, pxPerM, hover, gridM, setGridM }: { tf: MapTransform; map: string; zoom: number; pxPerM: number; hover: Vec2 | null; gridM: number; setGridM: (m: number) => void }) {
   const { data: meta } = useMapMeta(map);
   const uv = hover ? tf.worldToMap(hover) : null;
-  const d = measure ? Math.hypot(measure.b[0] - measure.a[0], measure.b[1] - measure.a[1]) / UU_PER_METER : null;
   const t = tf.toMap;
   return (
-    <div className="grid gap-x-6 gap-y-1 rounded-lg bg-canvas px-3 py-2.5 text-[0.75rem] text-slate-600 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg bg-[#0B1120]/95 px-3 py-2.5 text-[0.75rem] text-slate-600">
       <div className="flex flex-col gap-0.5">
         <span className="font-semibold text-slate-800">Map transform ({meta?.official ? "official minimap, valorant-api" : "fallback density map"})</span>
         {meta?.api && (
@@ -90,7 +51,7 @@ function Panel({ tf, map, vp, hover, gridM, setGridM, measure, clearMeasure }: {
         <span className="tabular-nums">
           {f(tf.mapSideMeters(), 1)} m across the image · {tf.uniform ? `${f(tf.mapUnitsPerMeter() * MAP_BOX, 3)} box units per m` : "scale differs by direction"} · {tf.mirrored ? "mirrored" : "not mirrored"}
         </span>
-        <span className="tabular-nums">zoom {f(vp.zoom)} · {f(metersToScreenPx(tf, vp, 1), 2)} screen px per m · 100 game units = 1 m</span>
+        <span className="tabular-nums">zoom {f(zoom)} · {f(pxPerM, 2)} screen px per m · 100 game units = 1 m</span>
       </div>
       <div className="flex flex-col gap-0.5">
         <span className="font-semibold text-slate-800">Cursor</span>
@@ -105,25 +66,14 @@ function Panel({ tf, map, vp, hover, gridM, setGridM, measure, clearMeasure }: {
         <span className="mt-1 flex items-center gap-2">
           Grid every
           {[1, 5, 10, 25].map((m) => (
-            <button key={m} onClick={() => setGridM(m)} className={`rounded px-1.5 ${gridM === m ? "bg-sky-400 text-[#0B1120]" : "bg-slate-100"}`}>
+            <button key={m} onClick={() => setGridM(m)} style={{ padding: "0 6px" }} className={`rounded ${gridM === m ? "bg-sky-400 text-[#0B1120]" : "bg-slate-100"}`}>
               {m} m
             </button>
           ))}
-        </span>
-        <span>
-          Measure: pick the Measure tool and drag on the map.
-          {d !== null && (
-            <>
-              {" "}Last: <b className="tabular-nums text-slate-800">{d.toFixed(2)} m</b>{" "}
-              <button onClick={clearMeasure} className="underline">
-                clear
-              </button>
-            </>
-          )}
         </span>
       </div>
     </div>
   );
 }
 
-export const ScaleCheck = { Grid, MeasureLine, Panel };
+export const ScaleCheck = { Grid, Panel };

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { swapAgent } from "@/lib/plan/edit";
 import type { Slot } from "@/lib/plan/types";
+import { ScaleCheck } from "../ScaleCheck";
 import { useSize } from "../playcall/kit";
-import { Canvas } from "./Canvas";
+import { Canvas, hands } from "./Canvas";
 import { CheckOver, CheckPanel, CheckUnder, useCheck } from "./Check";
 import { ClockPanel } from "./ClockPanel";
 import { type Tab, desk } from "./desk";
@@ -31,6 +32,28 @@ export interface Fives {
   against?: { id: string; name: string };
   /** the side we play in a new plan */
   side: "atk" | "def";
+}
+
+const never = () => () => {};
+/** ?debug=scale: a grid in metres and the numbers behind the map, to check sizes by eye. */
+const useScaleCheck = () => useSyncExternalStore(never, () => new URLSearchParams(window.location.search).get("debug") === "scale", () => false);
+function ScaleNumbers({ map, gridM, setGridM }: { map: string; gridM: number; setGridM: (m: number) => void }) {
+  const m = useStore(desk.doc, (d) => d?.m);
+  const z = useStore(desk.view, (v) => v.z);
+  const [hover, setHover] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      const h = hands.now;
+      if (h && m && (e.target as Element).closest?.("[data-testid=board-2d]")) setHover(m.tf.boxToWorld(h.box(h.at(e))));
+    };
+    window.addEventListener("pointermove", move);
+    return () => window.removeEventListener("pointermove", move);
+  }, [m]);
+  return m ? (
+    <div className="b2-scalecheck" data-ui="">
+      <ScaleCheck.Panel tf={m.tf} map={map} zoom={z / desk.base()} pxPerM={m.unit * z} hover={hover} gridM={gridM} setGridM={setGridM} />
+    </div>
+  ) : null;
 }
 
 /** The tactics board: kit, map, side panel. The bottom bar of the app carries its clock. */
@@ -81,6 +104,8 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
   const looking = side && ready && ui.tab;
   const s = useThem(looking === "them" || (ready && ui.show.usual));
   const c = useCheck(looking === "check");
+  const debug = useScaleCheck();
+  const [gridM, setGridM] = useState(5);
   const [seen, setSeen] = useState({ seen: true, runs: true });
   const layers = c
     ? { under: <CheckUnder c={c} show={seen} />, over: <CheckOver c={c} show={seen} /> }
@@ -101,7 +126,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
       <div className="b2-mid" ref={mid}>
         {ui.view3d && <View3D map={map} />}
         {ui.view3d ? null : <Canvas
-          layers={layers}
+          layers={debug && doc ? { ...layers, over: <><ScaleCheck.Grid tf={doc.m.tf} spacingM={gridM} zoom={zoom} />{layers?.over}</> } : layers}
           over={
             <>
               <Corner />
@@ -114,6 +139,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
         <Top narrow={w < 860} />
         <StyleBar />
         <Note />
+        {debug && <ScaleNumbers map={map} gridM={gridM} setGridM={setGridM} />}
         {ready && page && !page.objs.length && ui.tool === "select" && !ui.armed && (
           <div className="b2-start">
             <b>Drag an agent or an ability onto the map</b>

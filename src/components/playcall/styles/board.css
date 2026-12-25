@@ -802,6 +802,13 @@
     font-weight: 720;
     color: #0369a1;
   }
+  .b2-scalecheck {
+    position: absolute;
+    left: 64px;
+    bottom: 50px;
+    z-index: 6;
+    width: 640px;
+  }
   .b2-start {
     position: absolute;
     left: 50%;

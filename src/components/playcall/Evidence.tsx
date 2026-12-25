@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clock, pct, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
+import { useBring } from "../board2d/bring";
 import { RoundMap } from "./field";
 import { ByMatch, Col, cx, Fit, PlayButton, Row, Seg, Slider, usePlay } from "./kit";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";
@@ -96,6 +97,7 @@ function Preview({ r, start, onOpen, box }: { r: Round; start: number; onOpen: (
   const { M } = usePlaycall();
   const max = Math.min(120, r.dur);
   const p = usePlay(max, Math.min(start, max), 4);
+  const bring = useBring();
   return (
     <Col gap={10} style={{ width: 316 }}>
       <Fit>{(w, h) => <RoundMap r={r} t={p.t} w={w} h={h} names={false} size={24} box={box} />}</Fit>
@@ -117,9 +119,14 @@ function Preview({ r, start, onOpen, box }: { r: Round; start: number; onOpen: (
         {M.roundName(r)}. {r.T.name} {r.w ? "won" : "lost"}
         {r.site && r.pt !== null ? `, planted ${r.site} at ${clock(r.pt)}` : ""}.
       </div>
-      <button className="act" onClick={() => onOpen(p.t)} style={{ textAlign: "center" }}>
-        Open in Round
-      </button>
+      <Row gap={8}>
+        <button className="act" onClick={() => onOpen(p.t)} style={{ textAlign: "center", flex: 1 }}>
+          Open in Round
+        </button>
+        <button className="act quiet" onClick={() => void bring.round(r, p.t)} data-tip="Put it on the board|As a plan you can change" style={{ textAlign: "center", flex: 1 }}>
+          On the board
+        </button>
+      </Row>
     </Col>
   );
 }

@@ -36,7 +36,7 @@ import {
 } from "@/lib/plan/edit";
 import { downAt, eventsOf, poseAt, stamp, walkTo } from "@/lib/plan/clock";
 import { type P, dist, len } from "@/lib/plan/geo";
-import { type PlanMap, calloutAt, loadMap, onFloor } from "@/lib/plan/maps";
+import { type PlanMap, calloutAt, loadMap, toFloor } from "@/lib/plan/maps";
 import { type Shelf, loadShelf, plansKey, readPlan, saveShelf, takeIncoming } from "@/lib/plan/persist";
 import { casterOf, landing, turns } from "@/lib/plan/place";
 import type { AbilityObj, AgentObj, Basis, Dash, Obj, Page, Plan, Slot, Team, Vec2 } from "@/lib/plan/types";
@@ -209,10 +209,24 @@ class Desk {
     this.clock.patch({ t: now.pages[0].start, playing: false });
     this.whole(false);
   }
-  /** Opens what Ask AI drew, if there is something new. */
+  private brought: { map: string; plan: Plan; t: number } | null = null;
+  /** Something from another page of the app, put on the board as soon as it shows that map. */
+  bring = (b: { map: string; plan: Plan; t: number }) => {
+    this.brought = b;
+  };
+  /** Opens what another page or Ask AI handed over, if there is something new. */
   takeNew = () => {
     const d = this.doc.get();
     if (!d) return;
+    const b = this.brought;
+    if (b?.map === d.map) {
+      this.brought = null;
+      const had = b.plan.round ? this.plans().find((x) => x.round === b.plan.round && x.from === b.plan.from) : undefined;
+      if (had) this.openPlan(had.id);
+      else this.addPlan(b.plan);
+      this.ui.patch({ over: null, tab: "clock" });
+      this.seek(b.t);
+    }
     const p = takeIncoming(d.map, d.m.tf);
     if (p) this.addPlan(p, "Drawn by Ask AI. Your other plans are in the list.");
   };
@@ -486,7 +500,7 @@ class Desk {
         const want: P = i < front ? [c.u * 1000 + (i - (front - 1) / 2) * gap, y0] : [c.u * 1000 + (i - front - (back - 1) / 2) * gap, y0 - out * gap];
         const way = walkTo(n.m, [c.u * 1000, c.v * 1000], want);
         const at = len(way) > dist(way[0], want) * 1.5 ? ([c.u * 1000, c.v * 1000 + (i - 2) * gap * 0.5] as P) : want;
-        const [x, y] = n.m.tf.boxToWorld(onFloor(n.m, at));
+        const [x, y] = n.m.tf.boxToWorld(toFloor(n.m, at));
         return { kind: "agent", id: id + i, team, agent: s.agent, name: s.name, x, y, yaw: this.facing(team), moves: [], looks: [], basis: team === n.plan.us ? "placed" : "guess" };
       }),
     );

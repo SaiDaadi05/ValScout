@@ -9,7 +9,7 @@ import { blockersAt, casterOf, issuesOf, landing, lengthRange } from "@/lib/plan
 import { poseAt } from "@/lib/plan/clock";
 import { faceAt, retarget, sendTo, shifted, turned, withMove } from "@/lib/plan/edit";
 import { type P, dist, heading, simplify } from "@/lib/plan/geo";
-import { type PlanMap, onFloor } from "@/lib/plan/maps";
+import { type PlanMap, toFloor } from "@/lib/plan/maps";
 import type { AgentObj, Obj, Vec2 } from "@/lib/plan/types";
 import { matrix, slide, toBox, toScreen } from "@/lib/plan/view";
 import { useSize } from "../playcall/kit";
@@ -100,7 +100,7 @@ class Hands {
   }
   /** Players stand on the floor: a drop just outside it slides back in. */
   private ground(p: P): P {
-    return desk.ui.get().look.snap ? onFloor(this.m, p) : p;
+    return desk.ui.get().look.snap ? toFloor(this.m, p) : p;
   }
 
   // ---- down
