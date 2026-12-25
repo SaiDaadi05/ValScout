@@ -4,17 +4,18 @@ import { useMemo, useState } from "react";
 import { Page } from "@/components/Page";
 import { MapCanvas } from "@/components/MapCanvas";
 import { OpStarts } from "@/components/OpStarts";
-import { Bar, Card, MiniBars, SectionTitle, Stacked, Stat } from "@/components/ui";
+import { Bar, Card, choice, MiniBars, SectionTitle, Stacked, Stat } from "@/components/ui";
 import { ACCENT, BUY_LABEL, num, pct, rateColor, title } from "@/lib/format";
 import type { Buy, League, OpSource, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
+import { shortTeam } from "@/lib/playcall/names";
 
 const RED = ACCENT;
 const TIME_LABELS = ["Buy", "0-10", "10-20", "20-30", "30-45", "45-60", "60-80", "80-100", "100+"];
 
 export default function OperatorPage() {
   return (
-    <Page href="/operator" title={({ them }) => `${them.team.name} Operator report`}>
+    <Page href="/operator" title={({ them }) => `${shortTeam(them.team.name)} with the Operator`}>
       {({ them, us, league, scope, usScope }) => <Report them={them} us={us} league={league} scope={scope} usScope={usScope} />}
     </Page>
   );
@@ -171,11 +172,11 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
         <Stat label="Facing an enemy OP" value={R.filter((r) => r.oop > 0).length} sub={scope.narrowed ? "in these rounds" : `${op.deathsToOp} of their deaths came from it`} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,1fr)]">
+      <div className="grid gap-x-10 gap-y-7 xl:grid-cols-[minmax(0,1.3fr)_minmax(20rem,1fr)]">
         <Card>
-          <SectionTitle step="1" hint="Who plays the Operator, how they got it, and how well it goes.">Who holds it</SectionTitle>
+          <SectionTitle hint="Who plays the Operator, how they got it, and how well it goes.">Who holds it</SectionTitle>
           <div className="overflow-x-auto">
-            <table className="t min-w-[640px]">
+            <table className="t min-w-[40rem]">
               <thead>
                 <tr>
                   <th>Player</th>
@@ -196,7 +197,7 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
                     <td>
                       <Bar value={h.rounds} max={holders[0].rounds} color={RED} width={64} label={h.rounds} />
                     </td>
-                    <td className="w-[120px]" title={SRC.map((x) => `${x.label}${x.inferred ? " (inferred)" : ""}: ${h.src[x.k]}`).join("\n")}>
+                    <td className="w-[7.5rem]" title={SRC.map((x) => `${x.label}${x.inferred ? " (inferred)" : ""}: ${h.src[x.k]}`).join("\n")}>
                       <Stacked parts={SRC.map((x) => ({ label: x.label, value: h.src[x.k], color: x.color }))} height={8} />
                     </td>
                     <td className="whitespace-nowrap tabular-nums">
@@ -214,7 +215,7 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
           </div>
           {!holders.length && <span className="text-slate-500">No Operator rounds in this selection.</span>}
         </Card>
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-7">
         <Card>
           <SectionTitle sub="The match feed has no pickup events. A pickup after a round is inferred when a player starts the round with an Operator they did not have before, survived the last round, and an Operator holder died in it. A mid-round pickup is an Operator kill by someone who started without one.">
             Where their Operators come from
@@ -225,19 +226,19 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
               <div key={x.k} className="flex items-start gap-2">
                 <span className="mt-1 h-2.5 w-2.5 flex-none rounded-sm" style={{ background: x.color }} />
                 <span className="flex flex-col">
-                  <span className="text-[13px] text-slate-700">
+                  <span className="text-[0.8125rem] text-slate-700">
                     {x.label}
-                    {x.inferred && <span className="ml-1 rounded bg-slate-100 px-1 text-[10px] uppercase tracking-wide text-slate-500">inferred</span>}
+                    {x.inferred && <span className="ml-1.5 text-[0.75rem] text-slate-400">inferred</span>}
                   </span>
-                  <span className="font-display text-[20px] font-semibold tabular-nums text-slate-950">
-                    {srcTotal[x.k]} <span className="text-[13px] font-medium text-slate-400">{pct(srcTotal[x.k] / Math.max(1, srcAll))}</span>
+                  <span className="text-[1.375rem] font-bold tabular-nums text-slate-950">
+                    {srcTotal[x.k]} <span className="text-[0.8125rem] font-medium text-slate-400">{pct(srcTotal[x.k] / Math.max(1, srcAll))}</span>
                   </span>
                 </span>
               </div>
             ))}
           </div>
           {srcTotal.a + srcTotal.m > 0 && (
-            <p className="text-[13px] leading-snug text-slate-600">
+            <p className="text-[0.8125rem] leading-snug text-slate-600">
               {srcTotal.a + srcTotal.m} Operator rounds started without a purchase. Deny the pickup: after a won round, don&apos;t leave a dropped Operator near their survivors.
             </p>
           )}
@@ -246,8 +247,7 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
           <SectionTitle>How to play it</SectionTitle>
           <ul className="flex flex-col gap-2.5">
             {tips.slice(0, 3).map((t) => (
-              <li key={t} className="flex gap-2.5 text-[13.5px] leading-snug text-slate-700">
-                <span className="mt-[7px] h-1.5 w-1.5 flex-none rounded-full bg-sky-400" />
+              <li key={t} className="flex gap-2.5 text-[0.8438rem] leading-snug text-slate-700">
                 {t}
               </li>
             ))}
@@ -259,13 +259,13 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
       {map && (
         <Card>
           <SectionTitle
-            step="2"
+           
             hint="Where their Operator player stands early in each Operator round, which rounds those were, and what both teams bought."
             right={
               !scope.map && (
                 <div className="flex flex-wrap gap-1.5">
                   {maps.map(([m, n]) => (
-                    <button key={m} onClick={() => setMapSel(m)} className={`rounded-md px-2.5 py-1 text-xs font-medium ${m === map ? "bg-slate-200 text-slate-950" : "bg-canvas text-slate-500"}`}>
+                    <button key={m} onClick={() => setMapSel(m)} className={choice(m === map)}>
                       {title(m)} {n}
                     </button>
                   ))}
@@ -279,23 +279,23 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
         </Card>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(320px,1fr)]">
+      <div className="grid gap-x-10 gap-y-7 xl:grid-cols-[minmax(0,1.1fr)_minmax(20rem,1fr)]">
         <Card>
-          <SectionTitle step="3" hint="Blue dot = where the Operator player stood when they got a kill. White ring = where the Operator player died. Use the buy chips to compare ecos and full buys.">Where the Operator gets kills</SectionTitle>
+          <SectionTitle hint="Blue dot = where the Operator player stood when they got a kill. White ring = where the Operator player died. Use the buy chips to compare ecos and full buys.">Where the Operator gets kills</SectionTitle>
           <BuyChips label="Opponent's buy" value={oppBuy} onChange={setOppBuy} counts={angle.byBuy.obuy} />
           <BuyChips label={`${them.team.name} buy`} value={ourBuy} onChange={setOurBuy} counts={angle.byBuy.buy} />
           {map ? <MapCanvas map={map} callouts layers={[{ id: "op", kind: "dots", points: pts, color: RED }]} /> : <div className="text-slate-500">No Operator events.</div>}
-          <span className="text-[12.5px] text-slate-500">
+          <span className="text-[0.7812rem] text-slate-500">
             {angle.n} Operator kills
             {oppBuy !== "any" ? ` when the opponent was on ${BUY_LABEL[oppBuy].toLowerCase()}` : ""}
             {ourBuy !== "any" ? `${oppBuy !== "any" ? " and" : " when"} ${them.team.name} was on ${BUY_LABEL[ourBuy].toLowerCase()}` : ""}
-            {scope.narrowed ? ", within the filters on the left" : ""}.
+            {scope.narrowed ? ", within the filters below" : ""}.
           </span>
         </Card>
         <Card>
-          <SectionTitle step="4" hint="How often they bring an Operator on each map and each kind of buy, and when in the round it gets its kills.">When they bring it</SectionTitle>
+          <SectionTitle hint="How often they bring an Operator on each map and each kind of buy, and when in the round it gets its kills.">When they bring it</SectionTitle>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rounds with an Operator, by map</span>
+            <span className="text-[0.8125rem] font-medium text-slate-500">Rounds with an Operator, by map</span>
             <table className="t">
               <thead>
                 <tr>
@@ -320,11 +320,11 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
             </table>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Rounds with an Operator, by their buy</span>
+            <span className="text-[0.8125rem] font-medium text-slate-500">Rounds with an Operator, by their buy</span>
             {(["pistol", "eco", "half", "full"] as const).map((b) => {
               const [n, o] = byBuy[b] ?? [0, 0];
               return (
-                <div key={b} className="grid grid-cols-[80px_1fr] items-center gap-2 text-[13px]">
+                <div key={b} className="grid grid-cols-[5rem_1fr] items-center gap-2 text-[0.8125rem]">
                   <span className="font-semibold">{BUY_LABEL[b]}</span>
                   <Bar value={o} max={Math.max(1, n)} color={ACCENT} width="100%" label={`${pct(o / Math.max(1, n))} (${o} of ${n} rounds)`} />
                 </div>
@@ -332,7 +332,7 @@ function Report({ them, us, league, scope, usScope }: { them: TeamProfile; us: T
             })}
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">When it gets kills (seconds after barriers drop)</span>
+            <span className="text-[0.8125rem] font-medium text-slate-500">When it gets kills (seconds after barriers drop)</span>
             <MiniBars values={killsTime} labels={TIME_LABELS} color={RED} height={70} />
           </div>
         </Card>
@@ -345,7 +345,7 @@ function BuyChips({ label, value, onChange, counts }: { label: string; value: Bu
   const all = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-[120px] truncate text-[12px] text-slate-400">{label}</span>
+      <span className="w-[7.5rem] truncate text-[0.75rem] text-slate-400">{label}</span>
       {(["any", "eco", "half", "full", "pistol"] as const).map((b) => {
         const on = value === b;
         const n = b === "any" ? all : counts[b] ?? 0;
@@ -355,10 +355,10 @@ function BuyChips({ label, value, onChange, counts }: { label: string; value: Bu
             onClick={() => onChange(b)}
             aria-pressed={on}
             disabled={b !== "any" && !n && !on}
-            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12.5px] font-medium disabled:opacity-35 ${on ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-500 hover:text-slate-800"}`}
+            className={`flex items-center gap-1.5 disabled:opacity-35 ${choice(on)}`}
           >
             {b === "any" ? "Any" : BUY_LABEL[b]}
-            <span className={`tabular-nums ${on ? "text-[#0B1120]/70" : "text-slate-400"}`}>{n}</span>
+            <span className={`tabular-nums ${on ? "text-[#0a1220]/65" : "text-slate-400"}`}>{n}</span>
           </button>
         );
       })}

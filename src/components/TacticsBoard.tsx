@@ -62,7 +62,7 @@ let lastView: "2d" | "3d" = "2d";
 
 const Board3D = dynamic(() => import("./board/Board3D"), {
   ssr: false,
-  loading: () => <div className="flex h-full w-full items-center justify-center bg-[#0B1120] text-[13px] text-slate-400">Loading the 3D view…</div>,
+  loading: () => <div className="flex h-full w-full items-center justify-center bg-[#0B1120] text-[0.8125rem] text-slate-400">Loading the 3D view…</div>,
 });
 
 export function TacticsBoard({ map, theirComp, theirName }: { map: string; theirComp?: string[]; theirName: string }) {
@@ -365,11 +365,11 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
   const mk = 1 / vp.zoom; // markers keep their on-screen size when zoomed; footprints don't
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid gap-5 lg:grid-cols-[18.75rem_minmax(0,1fr)]">
       {/* left: teams, agents, abilities */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Team you are placing</span>
+          <span className="text-[0.8125rem] font-medium text-slate-500">Team you are placing</span>
           <div className="grid grid-cols-2 gap-1.5">
             {(["atk", "def"] as const).map((t) => (
               <button
@@ -378,27 +378,27 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                 className={`flex flex-col items-start rounded-lg px-3 py-2 text-left ${team === t ? "bg-slate-200" : "bg-canvas hover:bg-slate-100"}`}
                 style={{ boxShadow: team === t ? `inset 0 0 0 2px ${color(t)}` : undefined }}
               >
-                <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-slate-950">
+                <span className="flex items-center gap-1.5 text-[0.8438rem] font-semibold text-slate-950">
                   <Icon name={t === "atk" ? "sword" : "shield"} size={14} />
                   {t === "atk" ? "Attack" : "Defense"}
                 </span>
-                <span className="text-[11.5px]" style={{ color: color(t) }}>
+                <span className="text-[0.7188rem]" style={{ color: color(t) }}>
                   {t === st.us ? "Your team" : theirName}
                 </span>
               </button>
             ))}
           </div>
-          <button onClick={() => update((s) => ({ ...s, us: s.us === "atk" ? "def" : "atk" }))} className="self-start text-[12px] text-slate-400 underline">
+          <button onClick={() => update((s) => ({ ...s, us: s.us === "atk" ? "def" : "atk" }))} className="self-start text-[0.75rem] text-slate-400 underline">
             Swap sides (you play {st.us === "atk" ? "defense" : "attack"})
           </button>
         </div>
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">{team === "atk" ? "Attack" : "Defense"} lineup · {roster.length}</span>
+            <span className="text-[0.8125rem] font-medium text-slate-500">{team === "atk" ? "Attack" : "Defense"} lineup, {roster.length}</span>
             <span className="sr-only">Click an agent to add it, or drag it straight onto the map.</span>
             {team !== st.us && theirComp && theirComp.length === 5 && (
-              <button onClick={() => setLineup(team, theirComp.map((a) => a.toLowerCase()))} className="text-[12px] font-medium text-sky-300 hover:underline">
+              <button onClick={() => setLineup(team, theirComp.map((a) => a.toLowerCase()))} className="text-[0.75rem] font-medium text-sky-300 hover:underline">
                 Use {theirName}&apos;s comp
               </button>
             )}
@@ -423,8 +423,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         </div>
 
         <div className="flex flex-col gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Drag onto the map</span>
-          {roster.length === 0 && <span className="text-[12.5px] text-slate-500">Click agents above to build the lineup, or drag one straight onto the map. Their abilities appear here.</span>}
+          <span className="text-[0.8125rem] font-medium text-slate-500">Drag onto the map</span>
+          {roster.length === 0 && <span className="text-[0.7812rem] text-slate-500">Click agents above to build the lineup, or drag one straight onto the map. Their abilities appear here.</span>}
           {roster.map((k) => {
             const a = all.find((x) => x.key === k);
             if (!a) return null;
@@ -436,7 +436,7 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={a.src} alt="" className="h-full w-full" />
                 </button>
-                <span className="w-16 truncate text-[12.5px] font-medium text-slate-800">{a.name}</span>
+                <span className="w-16 truncate text-[0.7812rem] font-medium text-slate-800">{a.name}</span>
                 <div className="flex gap-1">
                   {a.abilities.map((ab) => {
                     const it = { kind: "ability" as const, team, agent: k, ability: ab.name };
@@ -444,18 +444,18 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
                     return (
                       <button key={ab.slot} {...dragPayload(it)} title={abilityTitle(ab.name)} className={`flex h-8 w-8 cursor-grab items-center justify-center rounded-md ${on ? "bg-slate-300 ring-2 ring-white" : "bg-slate-100 hover:bg-slate-200"}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {ab.src && <img src={ab.src} alt={ab.name} width={20} height={20} />}
+                        {ab.src && <img src={ab.src} alt={ab.name} className="h-5 w-5" />}
                       </button>
                     );
                   })}
                 </div>
-                <button onClick={() => dropFromLineup(team, k)} title={`Take ${a.name} out of the lineup and off the map`} aria-label={`Take ${a.name} out of the lineup`} className="ml-auto flex h-7 w-7 flex-none items-center justify-center rounded-md text-[16px] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-900">
+                <button onClick={() => dropFromLineup(team, k)} title={`Take ${a.name} out of the lineup and off the map`} aria-label={`Take ${a.name} out of the lineup`} className="ml-auto flex h-7 w-7 flex-none items-center justify-center rounded-md text-[1rem] leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-900">
                   ×
                 </button>
               </div>
             );
           })}
-          {armed && <span className="text-[12px] text-sky-300">Click on the map to place {armed.ability ?? title(armed.agent)}.</span>}
+          {armed && <span className="text-[0.75rem] text-sky-300">Click on the map to place {armed.ability ?? title(armed.agent)}.</span>}
         </div>
       </div>
 
@@ -491,26 +491,27 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
               <button key={c} onClick={() => setPen(c)} aria-label={`Pen color ${c}`} className="h-6 w-6 rounded-full border-2" style={{ background: c, borderColor: c === penColor ? "#F1F5F9" : "#111A2D", boxShadow: "0 0 0 1px #475569" }} />
             ))}
           <div className="ml-auto flex gap-1.5">
-            <button onClick={() => update((s) => ({ ...s, strokes: s.strokes.slice(0, -1) }))} className="rounded-md bg-canvas px-2.5 py-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900">
+            <button onClick={() => update((s) => ({ ...s, strokes: s.strokes.slice(0, -1) }))} className="rounded-md bg-canvas px-2.5 py-1.5 text-[0.7812rem] font-medium text-slate-600 hover:text-slate-900">
               Undo drawing
             </button>
-            <button onClick={() => { update((s) => ({ ...s, items: [], strokes: [] })); setSel(null); }} className="rounded-md bg-canvas px-2.5 py-1.5 text-[12.5px] font-medium text-slate-600 hover:text-slate-900">
+            <button onClick={() => { update((s) => ({ ...s, items: [], strokes: [] })); setSel(null); }} className="rounded-md bg-canvas px-2.5 py-1.5 text-[0.7812rem] font-medium text-slate-600 hover:text-slate-900">
               Clear board
             </button>
             <button
               onClick={() => { setDebug((d) => !d); if (tool === "measure") setTool("move"); }}
               title="Scale check: grid, scale bar, distance tool and the transform behind the map"
-              className={`rounded-md px-2.5 py-1.5 text-[12.5px] font-medium ${debug ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-600 hover:text-slate-900"}`}
+              className={`rounded-md px-2.5 py-1.5 text-[0.7812rem] font-medium ${debug ? "bg-slate-900 text-[#0a1220]" : "bg-canvas text-slate-600 hover:text-slate-900"}`}
             >
               Scale check
             </button>
           </div>
         </div>
 
-        {no3d && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] text-amber-300">{no3d} The 2D board still works as usual.</p>}
+        {no3d && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-[0.7812rem] text-amber-300">{no3d} The 2D board still works as usual.</p>}
+        <div className={view === "3d" ? "flex flex-col gap-3" : "grid items-start gap-6 xl:grid-cols-[minmax(0,calc(100dvh_-_16rem))_minmax(16rem,1fr)]"}>
         <div ref={boardRef}>
         {view === "3d" && tf && meta ? (
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-edge" data-testid="board-3d">
+          <div className="relative h-[max(28rem,calc(100dvh_-_16rem))] w-full overflow-hidden rounded-2xl border border-edge" data-testid="board-3d">
             <Board3D
               map={map}
               tf={tf}
@@ -736,8 +737,8 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
           </div>
           </MapFrame>
           <div className="pointer-events-none absolute right-2 top-2 flex flex-col gap-1">
-            <button onClick={() => zoomBy(1.5)} aria-label="Zoom in" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[16px] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">+</button>
-            <button onClick={() => zoomBy(1 / 1.5)} aria-label="Zoom out" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[16px] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">−</button>
+            <button onClick={() => zoomBy(1.5)} aria-label="Zoom in" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[1rem] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">+</button>
+            <button onClick={() => zoomBy(1 / 1.5)} aria-label="Zoom out" className="pointer-events-auto h-7 w-7 rounded-md bg-[#0B1120]/80 text-[1rem] font-semibold text-[#E2E8F0] hover:bg-[#0B1120]">−</button>
             {(mapTurn !== 0 || Math.abs(vp.zoom - minZoom) > 1e-6) && (
               <button onClick={resetView} aria-label="Reset view" title="Back to the whole map, attackers at the bottom" className="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-md bg-[#0B1120]/80 text-[#E2E8F0] hover:bg-[#0B1120]">
                 <Icon name="reset" size={14} />
@@ -748,13 +749,14 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
         </div>
         )}
         </div>
+        <div className="flex flex-col gap-4">
         <Controls busy={tool !== "move" || !!armed} />
-        {!tf && <p className="text-[12.5px] text-slate-500">Waiting for this map&apos;s layout. Abilities are placed in game coordinates, so the board needs the map&apos;s transform first.</p>}
+        {!tf && <p className="text-[0.7812rem] text-slate-500">Waiting for this map&apos;s layout. Abilities are placed in game coordinates, so the board needs the map&apos;s transform first.</p>}
 
         {debug && tf && <ScaleCheck.Panel tf={tf} map={map} vp={vp} hover={hover} gridM={gridM} setGridM={setGridM} measure={measure} clearMeasure={() => setMeasure(null)} />}
 
         {selected ? (
-          <div className="flex flex-col gap-2 rounded-lg bg-canvas px-3 py-2.5 text-[13px]">
+          <div className="flex flex-col gap-2 rounded-lg bg-canvas px-3 py-2.5 text-[0.8125rem]">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-semibold text-slate-900">
                 {selected.kind === "agent" ? title(selected.agent) : selected.ability}
@@ -768,13 +770,13 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
               {selected.lift ? (
                 <span className="flex items-center gap-2 text-slate-600">
                   {selected.lift.toFixed(1)} m above the floor
-                  <button onClick={() => setItem(selected.id, (i) => ({ ...i, lift: undefined }))} className="rounded-md bg-slate-100 px-2 py-0.5 text-[12px] font-medium text-slate-600 hover:text-slate-900">
+                  <button onClick={() => setItem(selected.id, (i) => ({ ...i, lift: undefined }))} className="rounded-md bg-slate-100 px-2 py-0.5 text-[0.75rem] font-medium text-slate-600 hover:text-slate-900">
                     Drop to floor
                   </button>
                 </span>
               ) : null}
               {selected.kind === "agent" && (
-                <button onClick={() => setItem(selected.id, (i) => ({ ...i, vision: !i.vision }))} className={`rounded-md px-2.5 py-1 font-medium ${selected.vision ? "bg-sky-400 text-[#0B1120]" : "bg-slate-100 text-slate-600"}`}>
+                <button onClick={() => setItem(selected.id, (i) => ({ ...i, vision: !i.vision }))} className={`rounded-md px-2.5 py-1 font-medium ${selected.vision ? "bg-slate-900 text-[#0a1220]" : "bg-slate-100 text-slate-600"}`}>
                   {selected.vision ? "Hide" : "Show"} what they see
                 </button>
               )}
@@ -786,15 +788,17 @@ export function TacticsBoard({ map, theirComp, theirName }: { map: string; their
           </div>
         ) : (
           view === "3d" ? (
-          <p className="text-[12.5px] text-slate-500">
+          <p className="text-[0.7812rem] text-slate-500">
             Same plan as the 2D board, in 3D. Click an agent or ability on the left, then click the map to place it (on a box top to stand on it). Cameras, sensors and tripwires go on the wall you click, at that height, up to its top. Drag a token to move it and the white ball in front of a selected one to turn it. F focuses the selection, T looks straight down, Esc deselects. Sightline checks whether two spots can see each other. Floor and wall heights are estimates; see Accuracy.
           </p>
           ) : (
-          <p className="text-[12.5px] text-slate-500">
+          <p className="text-[0.7812rem] text-slate-500">
             Drag an agent or ability onto the map (or click it, then click the map). With the agent on the board, an ability shows its cast range and lands where that agent can cast it. Click something to move it, turn it by dragging the notch on its edge, with the Facing slider or the [ and ] keys, and remove it with the ×, a double-click, or Delete. Sizes come from the game wiki and are drawn to scale for this map. The board is saved per map in this browser.
           </p>
           )
         )}
+        </div>
+        </div>
       </div>
     </div>
   );
@@ -809,10 +813,10 @@ function Controls({ busy }: { busy: boolean }) {
     ["R", "reset"],
   ];
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-500" data-testid="board-controls">
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.75rem] text-slate-500" data-testid="board-controls">
       {rows.map(([k, what]) => (
         <span key={what}>
-          <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[11.5px] font-semibold text-slate-800">{k}</kbd> {what}
+          <kbd className="rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[0.7188rem] font-semibold text-slate-800">{k}</kbd> {what}
         </span>
       ))}
     </div>
@@ -831,16 +835,16 @@ function AbilityFacts({ spec, issues, hasCaster, debug }: { spec: AbilitySpec; i
     unknown: "bg-rose-400/20 text-rose-300",
   };
   return (
-    <div className="flex flex-col gap-1.5 text-[12.5px] text-slate-600">
+    <div className="flex flex-col gap-1.5 text-[0.7812rem] text-slate-600">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {z && <span>{zoneLabel(z).replace(/ ·.*$/, "")}</span>}
         {spec.cast.range && <span>cast range {spec.cast.range.v} m</span>}
         {spec.cast.fixed && <span>lands {spec.cast.fixed.v} m ahead</span>}
         {spec.timing.duration && <span>{spec.timing.duration.v} s</span>}
-        <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${badge[tier]}`} title="How the size is known: verified = game files or a Riot patch note">
+        <span className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold ${badge[tier]}`} title="How the size is known: verified = game files or a Riot patch note">
           size {tier}
         </span>
-        {spec.behaviour !== "drawn" && <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">{spec.behaviour === "approximate" ? "approximation" : "marker only"}</span>}
+        {spec.behaviour !== "drawn" && <span className="rounded bg-amber-400/20 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-amber-300">{spec.behaviour === "approximate" ? "approximation" : "marker only"}</span>}
         <a href={wikiUrl(spec)} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
           source
         </a>
@@ -861,7 +865,7 @@ function AbilityFacts({ spec, issues, hasCaster, debug }: { spec: AbilitySpec; i
             ))}
           </ul>
           {debug && (
-            <table className="mt-1 text-[11.5px]">
+            <table className="mt-1 text-[0.7188rem]">
               <tbody>
                 {figures(spec).map(({ what, f }) => (
                   <tr key={what}>

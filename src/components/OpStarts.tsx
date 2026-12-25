@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MapCanvas } from "./MapCanvas";
-import { Segmented } from "./ui";
+import { WHOLE_MAP, MapCanvas } from "./MapCanvas";
+import { choice, Segmented } from "./ui";
 import { useMapMeta, useTracks } from "@/lib/useData";
 import { posAt } from "@/lib/walk";
 import { zoneOf } from "@/lib/zones";
@@ -29,9 +29,9 @@ const BUY_OPTS: { value: Buy | "any"; label: string }[] = [
 function Chips<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="w-[110px] truncate text-[12px] text-slate-400">{label}</span>
+      <span className="w-[6.875rem] truncate text-[0.75rem] text-slate-400">{label}</span>
       {options.map((o) => (
-        <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value} className={`rounded-md px-2.5 py-1 text-[12.5px] font-medium ${value === o.value ? "bg-sky-400 text-[#0B1120]" : "bg-canvas text-slate-500 hover:text-slate-800"}`}>
+        <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value} className={choice(value === o.value)}>
           {o.label}
         </button>
       ))}
@@ -82,7 +82,7 @@ export function OpStarts({ them, map, scope }: { them: TeamProfile; map: string;
     return { u: x.u, v: x.v, r: 9, color: ACCENT, ring: !r.won, title: `${them.names[x.pid] ?? ""}, round ${r.rn}, ${BUY_LABEL[r.buy].toLowerCase()} vs ${BUY_LABEL[r.obuy].toLowerCase()}, ${SRC[x.src].replace("*", " (inferred)").toLowerCase()}, round ${r.won ? "won" : "lost"}` };
   });
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(340px,0.9fr)]">
+    <div className="grid gap-x-10 gap-y-7 xl:grid-cols-[minmax(0,1fr)_minmax(21.25rem,0.9fr)]">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented value={side} onChange={setSide} options={[{ value: "defender", label: "Defense" }, { value: "attacker", label: "Attack" }, { value: "both", label: "Both" }]} />
@@ -92,13 +92,13 @@ export function OpStarts({ them, map, scope }: { them: TeamProfile; map: string;
         <Chips label="Opponent's buy" value={obuy} onChange={setObuy} options={BUY_OPTS} />
         <Chips label="Round" value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k.key, label: k.label }))} />
         {error ? (
-          <div className="rounded-lg bg-canvas p-4 text-[13px] text-slate-500">No movement data. Run the pipeline again.</div>
+          <div className="py-4 text-[0.8125rem] text-slate-500">No movement data. Run the pipeline again.</div>
         ) : loading ? (
-          <div className="aspect-square animate-pulse rounded-xl bg-slate-100" />
+          <div className={`aspect-square ${WHOLE_MAP}`} />
         ) : (
           <MapCanvas map={map} callouts layers={[{ id: "ops", kind: "dots", points: pts, color: ACCENT }]} />
         )}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-slate-600">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[0.7812rem] text-slate-600">
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-sky-400" /> Operator player, round won</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-[3px] border-sky-400" /> round lost</span>
           <span className="text-slate-400">One dot per Operator round, at {clock(+t)} after barriers drop</span>
@@ -106,22 +106,22 @@ export function OpStarts({ them, map, scope }: { them: TeamProfile; map: string;
       </div>
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Usually starts</span>
+          <span className="text-[0.8125rem] font-medium text-slate-500">Usually starts</span>
           {zones.map(([z, n]) => (
-            <div key={z} className="grid grid-cols-[1fr_auto] items-center gap-2 text-[13px]">
-              <span className="relative h-6 overflow-hidden rounded bg-canvas">
-                <span className="absolute inset-y-0 left-0 bg-sky-400/30" style={{ width: `${(n / Math.max(1, rows.length)) * 100}%` }} />
+            <div key={z} className="grid grid-cols-[1fr_auto] items-center gap-2 text-[0.8125rem]">
+              <span className="relative h-6 overflow-hidden rounded bg-slate-50">
+                <span className="absolute inset-y-0 left-0 bg-slate-200" style={{ width: `${(n / Math.max(1, rows.length)) * 100}%` }} />
                 <span className="relative px-2 leading-6">{z}</span>
               </span>
               <span className="w-10 text-right tabular-nums">{Math.round((n / Math.max(1, rows.length)) * 100)}%</span>
             </div>
           ))}
-          {!rows.length && !loading && <span className="text-[13px] text-slate-500">No Operator rounds in this selection.</span>}
+          {!rows.length && !loading && <span className="text-[0.8125rem] text-slate-500">No Operator rounds in this selection.</span>}
         </div>
         <div className="flex flex-col gap-1">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Operator rounds ({rows.length})</span>
-          <div className="max-h-[420px] overflow-y-auto">
-            <table className="t text-[12.5px]">
+          <span className="text-[0.8125rem] font-medium text-slate-500">Operator rounds ({rows.length})</span>
+          <div className="max-h-[26.25rem] overflow-y-auto">
+            <table className="t text-[0.7812rem]">
               <thead>
                 <tr>
                   <th>Round</th>
@@ -155,7 +155,7 @@ export function OpStarts({ them, map, scope }: { them: TeamProfile; map: string;
               </tbody>
             </table>
           </div>
-          <span className="text-[11.5px] text-slate-400">* inferred: the match feed has no pickup events.</span>
+          <span className="text-[0.7188rem] text-slate-400">* inferred: the match feed has no pickup events.</span>
         </div>
       </div>
     </div>

@@ -17,7 +17,7 @@ export function ScaleBar({ tf, vp }: { tf: MapTransform; vp: Viewport }) {
   const m = NICE.find((n) => n * pxPerM >= 70) ?? NICE[NICE.length - 1];
   const w = m * pxPerM;
   return (
-    <div className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[#0B1120]/80 px-2 py-1 text-[11px] font-semibold text-slate-200" title={tf.uniform ? undefined : "This map's scale differs by direction: the bar is measured along the world's x axis"}>
+    <div className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-[#0B1120]/80 px-2 py-1 text-[0.6875rem] font-semibold text-slate-200" title={tf.uniform ? undefined : "This map's scale differs by direction: the bar is measured along the world's x axis"}>
       <div className="h-1.5 border-x-2 border-b-2 border-slate-200" style={{ width: w }} />
       <span>{m} m</span>
     </div>
@@ -78,7 +78,7 @@ function Panel({ tf, map, vp, hover, gridM, setGridM, measure, clearMeasure }: {
   const d = measure ? Math.hypot(measure.b[0] - measure.a[0], measure.b[1] - measure.a[1]) / UU_PER_METER : null;
   const t = tf.toMap;
   return (
-    <div className="grid gap-x-6 gap-y-1 rounded-lg bg-canvas px-3 py-2.5 text-[12px] text-slate-600 sm:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-1 rounded-lg bg-canvas px-3 py-2.5 text-[0.75rem] text-slate-600 sm:grid-cols-2">
       <div className="flex flex-col gap-0.5">
         <span className="font-semibold text-slate-800">Map transform ({meta?.official ? "official minimap, valorant-api" : "fallback density map"})</span>
         {meta?.api && (

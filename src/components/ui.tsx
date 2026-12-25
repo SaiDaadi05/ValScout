@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { ACCENT } from "@/lib/format";
+import { ACCENT, rem } from "@/lib/format";
 
 const ICONS: Record<string, ReactNode> = {
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
@@ -86,28 +86,31 @@ const ICONS: Record<string, ReactNode> = {
 
 export function Icon({ name, size = 18 }: { name: keyof typeof ICONS | string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg style={{ width: rem(size), height: rem(size) }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {ICONS[name]}
     </svg>
   );
 }
 
-/** Plain card. `accent` is accepted for older call sites and ignored: cards carry no color. */
+/** Classes for a pick-one button: white when it is the open choice, outlined otherwise. */
+export const choice = (on: boolean) =>
+  `rounded-lg border px-2.5 py-1 text-[0.8125rem] font-medium transition-colors ${on ? "border-transparent bg-slate-900 text-[#0a1220]" : "border-edge text-slate-500 hover:border-slate-300 hover:text-slate-900"}`;
+
+/** One part of a page: a line above it, no box. `accent` is accepted for older call sites and ignored. */
 export function Card({ children, className = "", style, id }: { children: ReactNode; className?: string; accent?: string; style?: CSSProperties; id?: string }) {
   return (
-    <section id={id} className={`flex min-w-0 flex-col gap-4 rounded-2xl border border-edge bg-panel p-5 shadow-[0_10px_40px_rgba(0,0,0,.28)] ${className}`} style={style}>
+    <section id={id} className={`flex min-w-0 flex-col gap-4 border-t border-edge pt-4 ${className}`} style={style}>
       {children}
     </section>
   );
 }
 
-/** Card heading. The optional `sub` explainer hides behind an info icon so cards stay quiet. */
-export function SectionTitle({ children, sub, right, hint, step }: { children: ReactNode; sub?: ReactNode; color?: string; right?: ReactNode; hint?: ReactNode; step?: ReactNode }) {
+/** Heading of a part. The optional `sub` explainer hides behind an info icon so pages stay quiet. */
+export function SectionTitle({ children, sub, right, hint }: { children: ReactNode; sub?: ReactNode; color?: string; right?: ReactNode; hint?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        {step && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-sky-400/15 px-2 text-[12px] font-extrabold text-sky-300">{step}</span>}
-        <h2 className="text-[16px] font-bold text-slate-950">{children}</h2>
+        <h2 className="text-[1.0625rem] font-semibold tracking-tight text-slate-950">{children}</h2>
         {sub && typeof sub === "string" && (
           <span title={sub} aria-label={sub} className="cursor-help text-slate-400 hover:text-slate-600">
             <Icon name="info" size={14} />
@@ -115,7 +118,7 @@ export function SectionTitle({ children, sub, right, hint, step }: { children: R
         )}
         {right && <div className="ml-auto flex flex-wrap items-center gap-2">{right}</div>}
       </div>
-      {hint && <p className="text-[13px] leading-snug text-slate-500">{hint}</p>}
+      {hint && <p className="max-w-[130ch] text-[0.8125rem] leading-snug text-slate-400">{hint}</p>}
     </div>
   );
 }
@@ -123,7 +126,7 @@ export function SectionTitle({ children, sub, right, hint, step }: { children: R
 export function Chip({ children, color = "#CBD5E1", tint = "#1A2438", solid = false }: { children: ReactNode; color?: string; tint?: string; solid?: boolean }) {
   return (
     <span
-      className="inline-flex items-center gap-1 self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold"
+      className="inline-flex items-center gap-1 self-start whitespace-nowrap rounded-md px-2 py-0.5 text-[0.8125rem]"
       style={solid ? { background: color, color: "#0B1120" } : { background: tint, color }}
     >
       {children}
@@ -135,8 +138,8 @@ export function Bar({ value, max = 1, color, width = 72, height = 8, label }: { 
   const w = Math.max(0, Math.min(1, max ? value / max : 0));
   return (
     <div className={`flex items-center gap-2 ${typeof width === "string" ? "w-full min-w-0" : ""}`}>
-      <div className={`rounded-full bg-slate-200 ${typeof width === "string" ? "min-w-0 flex-1" : "flex-none"}`} style={{ width: typeof width === "string" ? undefined : width, height }}>
-        <div className="rounded-full" style={{ width: `${w * 100}%`, height, background: color }} />
+      <div className={`rounded-full bg-slate-200 ${typeof width === "string" ? "min-w-0 flex-1" : "flex-none"}`} style={{ width: typeof width === "string" ? undefined : rem(width), height: rem(height) }}>
+        <div className="rounded-full" style={{ width: `${w * 100}%`, height: rem(height), background: color }} />
       </div>
       {label !== undefined && <span className="whitespace-nowrap tabular-nums">{label}</span>}
     </div>
@@ -146,19 +149,19 @@ export function Bar({ value, max = 1, color, width = 72, height = 8, label }: { 
 /** Big number with a short label. `color` tints the number, e.g. green/yellow/red from rateColor. */
 export function Stat({ label, value, sub, color }: { label: string; value: ReactNode; sub?: ReactNode; color?: string }) {
   return (
-    <div className="flex min-w-[120px] flex-1 flex-col gap-0.5 rounded-2xl border border-edge bg-panel px-4 py-3" title={typeof sub === "string" ? sub : undefined}>
-      <span className="text-[12px] text-slate-400">{label}</span>
-      <span className="text-[26px] font-bold leading-tight tracking-tight tabular-nums" style={{ color: color ?? "#F1F6FB" }}>
+    <div className="flex min-w-[7.5rem] flex-1 flex-col gap-0.5 border-l border-edge pl-5 first:border-0 first:pl-0" title={typeof sub === "string" ? sub : undefined}>
+      <span className="text-[0.8125rem] text-slate-500">{label}</span>
+      <span className="text-[1.875rem] font-bold leading-tight tracking-tight tabular-nums" style={{ color: color ?? "#F1F6FB" }}>
         {value}
       </span>
-      {sub && <span className="truncate text-[11.5px] text-slate-400">{sub}</span>}
+      {sub && <span className="truncate text-[0.7812rem] text-slate-400">{sub}</span>}
     </div>
   );
 }
 
 export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; color?: string }) {
   return (
-    <div className="glass inline-flex flex-wrap rounded-full p-1" role="radiogroup">
+    <div className="inline-flex max-w-full flex-wrap overflow-hidden rounded-lg border border-edge" role="radiogroup">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -167,7 +170,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${on ? "bg-sky-100 text-[#04131E]" : "text-slate-500 hover:text-slate-800"}`}
+            className={`border-r border-edge px-3 py-[0.3125rem] text-[0.8438rem] transition-colors last:border-0 ${on ? "bg-slate-900 font-semibold text-[#0a1220]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
           >
             {o.label}
           </button>
@@ -182,9 +185,9 @@ export function Toggle({ on, onClick, color, children }: { on: boolean; onClick:
     <button
       onClick={onClick}
       aria-pressed={on}
-      className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors ${on ? "border-sky-400/50 bg-sky-400/15 text-slate-950" : "border-edge bg-glass text-slate-500 hover:text-slate-800"}`}
+      className={`flex items-center gap-2 rounded-lg border px-2.5 py-[0.3125rem] text-[0.8125rem] font-medium transition-colors ${on ? "border-slate-300 text-slate-900" : "border-edge text-slate-400 hover:text-slate-800"}`}
     >
-      <span className="h-2 w-2 rounded-full" style={{ background: on ? color : "#475569" }} />
+      <span className="h-2 w-2 rounded-full" style={{ background: on ? color : "#33496a" }} />
       {children}
     </button>
   );
@@ -195,7 +198,7 @@ export function MiniBars({ values, labels, color = ACCENT, height = 64, highligh
   const max = Math.max(1, ...values);
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-end gap-[3px]" style={{ height }}>
+      <div className="flex items-end gap-[3px]" style={{ height: rem(height) }}>
         {values.map((v, i) => (
           <div
             key={i}
@@ -206,7 +209,7 @@ export function MiniBars({ values, labels, color = ACCENT, height = 64, highligh
         ))}
       </div>
       {labels && (
-        <div className="flex gap-[3px] text-[10px] text-slate-500">
+        <div className="flex gap-[3px] text-[0.625rem] text-slate-500">
           {labels.map((l, i) => (
             <span key={i} className="flex-1 truncate text-center">
               {l}
@@ -222,7 +225,7 @@ export function MiniBars({ values, labels, color = ACCENT, height = 64, highligh
 export function Stacked({ parts, height = 12 }: { parts: { value: number; color: string; label: string }[]; height?: number }) {
   const total = parts.reduce((a, b) => a + b.value, 0) || 1;
   return (
-    <div className="flex w-full overflow-hidden rounded-full bg-slate-100" style={{ height }}>
+    <div className="flex w-full overflow-hidden rounded-full bg-slate-100" style={{ height: rem(height) }}>
       {parts.map((p, i) => (
         <div key={i} title={`${p.label}: ${p.value}`} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
       ))}
@@ -231,12 +234,12 @@ export function Stacked({ parts, height = 12 }: { parts: { value: number; color:
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{children}</div>;
+  return <div className="border-t border-edge py-6 text-sm text-slate-500">{children}</div>;
 }
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="text-[13px] font-medium text-sky-400 hover:text-sky-300">
+    <Link href={href} className="border-b border-slate-300 text-[0.8125rem] text-slate-700 hover:border-slate-900 hover:text-slate-950">
       {children}
     </Link>
   );

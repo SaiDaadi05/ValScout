@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { MapCanvas } from "./MapCanvas";
-import { Card, Icon, SectionTitle, Segmented, Toggle } from "./ui";
+import { WHOLE_MAP, MapCanvas } from "./MapCanvas";
+import { Card, choice, Icon, SectionTitle, Segmented, Toggle } from "./ui";
 import { useMapMeta, useTracks } from "@/lib/useData";
 import { zoneOf } from "@/lib/zones";
 import { AgentName, useIcons } from "@/lib/icons";
@@ -188,7 +188,7 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
           <Toggle on={trails} color={ACCENT} onClick={() => setTrails((x) => !x)}>Trails</Toggle>
           <Toggle on={util} color={ACCENT} onClick={() => setUtil((x) => !x)}>Abilities</Toggle>
         </div>
-        <span className="text-[12.5px] text-slate-400">
+        <span className="text-[0.7812rem] text-slate-400">
           {showThem && (
             <>
               {them.team.name}: {rounds.length} {side === "attacker" ? "attack" : "defense"} rounds{buys.length && buys.length < 4 ? ` · ${buys.map((b) => BUY_LABEL[b]).join(", ")}` : ""}
@@ -200,46 +200,46 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
       </div>
       {comps.length > 1 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[12px] text-slate-400">Composition</span>
-          <button onClick={() => setComp("any")} className={`rounded-md px-2.5 py-1 text-[13px] font-medium ${comp === "any" ? "bg-slate-200 text-slate-950" : "bg-canvas text-slate-500"}`}>
+          <span className="mr-1 text-[0.75rem] text-slate-400">Composition</span>
+          <button onClick={() => setComp("any")} className={choice(comp === "any")}>
             Any
           </button>
           {comps.map(([c, n]) => (
-            <button key={c} onClick={() => setComp(c)} title={c.replace(/,/g, ", ")} className={`flex items-center gap-0.5 rounded-md px-1.5 py-1 ${comp === c ? "bg-slate-200" : "bg-canvas opacity-70 hover:opacity-100"}`}>
+            <button key={c} onClick={() => setComp(c)} title={c.replace(/,/g, ", ")} className={`flex items-center gap-0.5 rounded-lg border px-1.5 py-1 ${comp === c ? "border-slate-500 bg-slate-100" : "border-edge opacity-70 hover:opacity-100"}`}>
               {c.split(",").map((a) => (
                 <AgentName key={a} name={a} size={16} hideName />
               ))}
-              <span className={`ml-1 text-[11px] tabular-nums ${comp === c ? "text-slate-700" : "text-slate-400"}`}>{n}</span>
+              <span className={`ml-1 text-[0.6875rem] tabular-nums ${comp === c ? "text-slate-700" : "text-slate-400"}`}>{n}</span>
             </button>
           ))}
         </div>
       )}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid gap-x-10 gap-y-7 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-3">
           {error ? (
-            <div className="rounded-lg bg-canvas p-4 text-[13px] text-slate-500">No movement data for this map. Run the pipeline again to build it.</div>
+            <div className="py-4 text-[0.8125rem] text-slate-500">No movement data for this map. Run the pipeline again to build it.</div>
           ) : loading ? (
-            <div className="aspect-square animate-pulse rounded-xl bg-slate-100" />
+            <div className={`aspect-square ${WHOLE_MAP}`} />
           ) : (
             <MapCanvas map={map} callouts>
               {svg}
             </MapCanvas>
           )}
           <div className="flex items-center gap-3">
-            <button onClick={() => { if (t >= T_MAX) setT(0); setPlaying((p) => !p); }} className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-sky-400 text-[#0B1120]" aria-label={playing ? "Pause" : "Play"}>
+            <button onClick={() => { if (t >= T_MAX) setT(0); setPlaying((p) => !p); }} className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-slate-900 text-[#0a1220]" aria-label={playing ? "Pause" : "Play"}>
               <Icon name={playing ? "pause" : "play"} size={16} />
             </button>
-            <span className="w-12 font-display text-[20px] font-semibold tabular-nums">{clock(t)}</span>
+            <span className="w-12 text-[1.25rem] font-semibold tabular-nums">{clock(t)}</span>
             <input aria-label="Moment of the round" type="range" min={0} max={T_MAX} step={0.5} value={t} onChange={(e) => { setT(+e.target.value); setPlaying(false); }} className="flex-1" />
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[12px] text-slate-400">Jump to</span>
+            <span className="mr-1 text-[0.75rem] text-slate-400">Jump to</span>
             {[5, 15, 30, 60].map((x) => (
-              <button key={x} onClick={() => { setT(x); setPlaying(false); }} className={`rounded-md px-2 py-1 text-[12px] font-medium tabular-nums ${Math.abs(t - x) < 0.3 ? "bg-slate-200 text-slate-950" : "bg-canvas text-slate-500"}`}>
+              <button key={x} onClick={() => { setT(x); setPlaying(false); }} className={`tabular-nums ${choice(Math.abs(t - x) < 0.3)}`}>
                 {clock(x)}
               </button>
             ))}
-            <span className="ml-auto flex items-center gap-3 text-[12px] text-slate-400">
+            <span className="ml-auto flex items-center gap-3 text-[0.75rem] text-slate-400">
               {showThem && showUs && ours && (
                 <>
                   <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: OPP_C }} /> {them.team.name}</span>
@@ -252,8 +252,8 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <span className="text-[12px] font-semibold uppercase tracking-[0.12em] text-slate-400">Where each player is at {clock(t)}</span>
-          <span className="text-[12px] text-slate-400">Click a player to show only them.</span>
+          <span className="text-[0.8125rem] font-medium text-slate-500">Where each player is at {clock(t)}</span>
+          <span className="text-[0.75rem] text-slate-400">Click a player to show only them.</span>
           {players.map(([pid, n]) => {
             const on = only.includes(pid);
             const w = where.get(pid);
@@ -263,19 +263,19 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
                 key={pid}
                 onClick={() => setOnly((o) => (on ? o.filter((x) => x !== pid) : [...o, pid]))}
                 aria-pressed={on}
-                className={`flex flex-col gap-1.5 rounded-lg p-2.5 text-left transition-colors ${on ? "bg-sky-400/15 ring-1 ring-sky-400" : only.length ? "bg-canvas opacity-60 hover:opacity-100" : "bg-canvas hover:bg-slate-100"}`}
+                className={`flex flex-col gap-1.5 rounded-lg p-2.5 text-left transition-colors ${on ? "bg-slate-100" : only.length ? "opacity-60 hover:opacity-100" : "hover:bg-slate-50"}`}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-[13.5px] font-semibold text-slate-900">
+                  <span className="flex items-center gap-2 text-[0.8438rem] font-semibold text-slate-900">
                     <AgentName name={agentOf.get(pid) ?? null} size={18} hideName />
                     {them.names[pid] ?? pid}
                   </span>
-                  <span className="text-[11.5px] tabular-nums text-slate-400">{n} rds</span>
+                  <span className="text-[0.7188rem] tabular-nums text-slate-400">{n} rds</span>
                 </span>
                 {top.map(([z, k]) => (
-                  <span key={z} className="grid grid-cols-[1fr_auto] items-center gap-2 text-[12.5px] text-slate-600">
-                    <span className="relative h-5 overflow-hidden rounded bg-slate-100/60">
-                      <span className="absolute inset-y-0 left-0 rounded bg-sky-400/30" style={{ width: `${(k / Math.max(1, w!.n)) * 100}%` }} />
+                  <span key={z} className="grid grid-cols-[1fr_auto] items-center gap-2 text-[0.7812rem] text-slate-600">
+                    <span className="relative h-5 overflow-hidden rounded bg-slate-50">
+                      <span className="absolute inset-y-0 left-0 bg-slate-200" style={{ width: `${(k / Math.max(1, w!.n)) * 100}%` }} />
                       <span className="relative px-1.5 leading-5">{z}</span>
                     </span>
                     <span className="w-9 text-right tabular-nums">{Math.round((k / Math.max(1, w!.n)) * 100)}%</span>
@@ -285,7 +285,7 @@ export function MovementMap({ them, us, map, scope }: { them: TeamProfile; us?: 
             );
           })}
           {only.length > 0 && (
-            <button onClick={() => setOnly([])} className="self-start text-[12px] text-slate-400 underline">
+            <button onClick={() => setOnly([])} className="self-start text-[0.75rem] text-slate-500 underline underline-offset-4">
               Show all players
             </button>
           )}

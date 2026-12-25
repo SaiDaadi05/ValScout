@@ -39,6 +39,8 @@ function subscribeCoach(cb: () => void) {
   };
 }
 
+const subscribeNever = () => () => {};
+
 /** Open by default only where it fits beside the page. */
 function coachSnapshot() {
   return window.localStorage.getItem("scout.ai") === "1";
@@ -57,13 +59,16 @@ export function MatchProvider({ children }: { children: React.ReactNode }) {
     setUsId(id);
     window.localStorage.setItem("scout.us", id);
   }, []);
-  const [filters, setFiltersState] = useState<Filters>(() => {
+  const [storedFilters, setFiltersState] = useState<Filters>(() => {
     try {
       return { ...DEFAULT_FILTERS, ...JSON.parse(stored("scout.filters", "{}")) };
     } catch {
       return DEFAULT_FILTERS;
     }
   });
+  // The server knows nothing about this device, so the first render uses the defaults and matches its HTML.
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const filters = hydrated ? storedFilters : DEFAULT_FILTERS;
   const setFilters = useCallback((patch: Partial<Filters>) => {
     setFiltersState((f) => {
       const next = { ...f, ...patch };

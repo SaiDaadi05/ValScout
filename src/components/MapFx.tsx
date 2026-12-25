@@ -134,7 +134,7 @@ export function MarkerLegend({ color = "#38BDF8" }: { color?: string }) {
     </span>
   );
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-400">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.75rem] text-slate-400">
       {item(undefined, 1, 2.2, "Recorded", "Within 3 seconds of a position the match feed recorded")}
       {item("3 2", 0.65, 2.2, "Estimated path", "Moving at running speed toward their next recorded position")}
       {item("1 2.5", 0.45, 1.6, "Last seen", "No position recorded yet: shown where they were last seen, until they have to move")}

@@ -3,7 +3,6 @@ import { LOSS, PLANT_BASE, rateColor, WIN } from "./format";
 
 const GOOD = /^(?:win the opening duel|won the opening duel|getting the first kill|a successful hit)$/;
 const BAD = /^(?:lose the opening duel|lost the opening duel|losing the opening duel|a failed hit)$/;
-const KEY = /^(?:Operator|aggressive|lurk|stack(?:s|ed)?|rotate off it|stay and plant|light rotation|heavy rotation|spread out|switch to a different site|go back to the same site)$/;
 
 const RE = new RegExp(
   [
@@ -25,8 +24,7 @@ const RE = new RegExp(
 
 /**
  * Turns a plain-language finding into something you can scan: green/red for won/lost
- * openers, the green/yellow/red scale for win and plant rates, sky pills for sites and
- * bold for every other number and keyword.
+ * openers and for clearly good or bad win and plant rates, bold for sites, numbers and keywords.
  */
 export function highlight(text: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -43,10 +41,7 @@ export function highlight(text: string): ReactNode[] {
     else if (/^(?:round win|plant rate|wins?|won) \d+%$/.test(p)) {
       const v = parseInt(p.replace(/\D/g, ""), 10) / 100;
       out.push(<b key={k} className="font-semibold" style={{ color: rateColor(v, p.startsWith("plant") ? PLANT_BASE : 0.5) }}>{p}</b>);
-    } else if (KEY.test(p)) out.push(<b key={k} className="font-semibold text-slate-950">{p}</b>);
-    else if (/^(?:[ABC]|Mid)$/.test(p))
-      out.push(<span key={k} className="mx-px inline-block rounded bg-sky-400/15 px-1 text-[0.92em] font-bold leading-tight text-sky-300">{p}</span>);
-    else out.push(<b key={k} className="font-semibold text-slate-950">{p}</b>);
+    } else out.push(<b key={k} className="font-semibold text-slate-950">{p}</b>);
   }
   if (last < text.length) out.push(text.slice(last));
   return out;

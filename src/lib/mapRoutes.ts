@@ -38,6 +38,9 @@ export function routeMask(map: string): string | undefined {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+/** The route lines of a map's picture, as polygons in the 1000-unit box. */
+export const routeLines = (map: string): readonly Poly[] => ROUTES[map] ?? [];
+
 /** Whether a map point (0..1) is on a route line. */
 export function onRoute(map: string, u: number, v: number): boolean {
   const x = u * 1000;

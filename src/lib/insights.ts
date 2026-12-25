@@ -91,7 +91,7 @@ const KIND_STYLE: Record<string, [string, string]> = {
 };
 
 const GROUP_HREF: Record<string, string> = {
-  Economy: "/economy", Operator: "/operator", Utility: "/utility", Tempo: "/war-room", Duels: "/unusual", Rounds: "/unusual",
+  Economy: "/economy", Operator: "/operator", Utility: "/utility/league", Tempo: "/fights", Duels: "/opponent/metrics", Rounds: "/opponent/metrics",
 };
 
 export function threeThings(them: TeamProfile, league: League | undefined, us: TeamProfile | undefined): Insight[] {
@@ -108,7 +108,7 @@ export function threeThings(them: TeamProfile, league: League | undefined, us: T
       kind: "Map", color: KIND_STYLE.Map[0], tint: KIND_STYLE.Map[1], big: `${p.w}–${p.l}`, label: title(m),
       text: `Their best map${p.picked ? `, picked ${p.picked} time${p.picked > 1 ? "s" : ""}` : ""}. ${pct((p.atkW + p.defW) / Math.max(1, p.atkW + p.atkL + p.defW + p.defL))} rounds won.`,
       action: ours ? `Ban it early. We are ${ours.w}–${ours.l} on ${title(m)}.` : `Ban it early. We have no recent maps on ${title(m)}.`,
-      href: "/plan#veto",
+      href: "/veto#veto",
     });
   }
   // 2) Star player
@@ -119,7 +119,7 @@ export function threeThings(them: TeamProfile, league: League | undefined, us: T
       kind: "Player", color: KIND_STYLE.Player[0], tint: KIND_STYLE.Player[1], big: star.name, label: `${star.fk} first kills`,
       text: `First kills, the most on the team, with ${star.kpr.toFixed(2)} kills per round on ${title(star.agents[0]?.agent)}.${opNote}`,
       action: star.op.rounds >= 20 ? "Plan util to clear their OP angles before peeking." : "Don't take their opening duel dry. Trade in pairs.",
-      href: "/players",
+      href: "/players/stats",
     });
   }
   // 3) Biggest deviation from the league
@@ -131,7 +131,7 @@ export function threeThings(them: TeamProfile, league: League | undefined, us: T
       kind: (top.group as Insight["kind"]) ?? "Rounds", color: style[0], tint: style[1],
       big: fmtMetric(top.value, top.kind), label: top.label,
       text: `${name} rank ${top.rank} of ${top.of} in the league (average ${fmtMetric(top.mean, top.kind)}).`,
-      action: adviceFor(top), href: GROUP_HREF[top.group] ?? "/unusual",
+      action: adviceFor(top), href: GROUP_HREF[top.group] ?? "/opponent/metrics",
     });
   }
   return out;

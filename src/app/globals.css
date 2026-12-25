@@ -2,7 +2,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-grotesk), var(--font-inter), sans-serif;
+  --font-display: var(--font-inter), system-ui, sans-serif;
 }
 
 /*
@@ -11,23 +11,26 @@
  * Light tints of accent hues (50-200) become dark washes, deep shades (700-900) become light text.
  */
 @theme {
-  --color-canvas: #060b13;
-  --color-panel: rgba(16, 28, 44, 0.72);
-  --color-rail: rgba(9, 17, 28, 0.78);
-  --color-glass: rgba(148, 190, 230, 0.06);
-  --color-edge: rgba(148, 190, 230, 0.15);
+  --color-canvas: #070b12;
+  --color-panel: #0d1522;
+  --color-edge: rgba(143, 172, 210, 0.16);
 
-  --color-slate-50: #0f1a2a;
-  --color-slate-100: #172539;
-  --color-slate-200: #22344d;
+  --color-slate-50: #0d1522;
+  --color-slate-100: #152136;
+  --color-slate-200: #22324a;
   --color-slate-300: #33496a;
-  --color-slate-400: #8ea2b9;
-  --color-slate-500: #a3b4c8;
-  --color-slate-600: #b7c5d6;
-  --color-slate-700: #cfdae6;
-  --color-slate-800: #e4ecf4;
-  --color-slate-900: #f1f6fb;
-  --color-slate-950: #f8fbfe;
+  --color-slate-400: #8195b3;
+  --color-slate-500: #a9b8cf;
+  --color-slate-600: #b9c6d9;
+  --color-slate-700: #cfdae8;
+  --color-slate-800: #dfe8f4;
+  --color-slate-900: #eaf0f9;
+  --color-slate-950: #f4f8fd;
+
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
 
   --color-violet-50: #221a3d;
   --color-violet-200: #4c3a85;
@@ -53,52 +56,19 @@
   --color-red-700: #f87171;
 }
 
-/* Pages that print (the one-page brief) keep the light palette. */
-.light {
-  --color-panel: #ffffff;
-  --color-edge: #e2e8f0;
-  --color-glass: #ffffff;
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #020617;
-  background: #fff;
-  color: #0f172a;
+/* Pages are drawn for a 1600 by 820 window and grow or shrink with it, like the bars around them. */
+html {
+  font-size: clamp(12.8px, min(1vw, 1.951vh), 27.2px);
 }
-
 html,
 body {
   background: var(--color-canvas);
-  background-image: radial-gradient(ellipse 80% 60% at 60% -10%, rgba(14, 116, 160, 0.28), transparent 70%), radial-gradient(ellipse 60% 50% at 10% 110%, rgba(14, 90, 140, 0.18), transparent 70%);
-  background-attachment: fixed;
   color: var(--color-slate-800);
   font-family: var(--font-inter), system-ui, sans-serif;
-  font-size: 15px;
   color-scheme: dark;
 }
-
-/* Glass surfaces: every panel blurs what is behind it. */
-.bg-panel,
-.bg-rail,
-.glass {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-.glass {
-  background: var(--color-glass);
-  border: 1px solid var(--color-edge);
-}
-
-/* Soft blue glow behind a map; maps stay flat and top-down. */
-.map-glow {
-  background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 116, 160, 0.08) 45%, rgba(6, 11, 19, 0) 70%), #08111c;
+body {
+  font-size: 0.9375rem;
 }
 
 /* The planning board's map can be turned: its labels and icons turn back so they stay upright. */
@@ -121,14 +91,18 @@ body {
 .t th,
 .t td {
   border-bottom: 1px solid var(--color-slate-200);
-  padding: 9px 10px;
+  padding: 0.5625rem 0.625rem;
   text-align: left;
   vertical-align: middle;
+}
+.t th:first-child,
+.t td:first-child {
+  padding-left: 0;
 }
 .t thead th {
   color: var(--color-slate-500);
   font-weight: 500;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   white-space: nowrap;
 }
 .t tbody tr:last-child td,
@@ -152,18 +126,34 @@ select {
   scrollbar-color: #334155 transparent;
 }
 
+/* On paper: the same scale the right way round, dark ink on white. */
 @media print {
-  html,
-  body {
-    background: #fff;
-    background-image: none;
+  :root {
+    --color-canvas: #fff;
+    --color-panel: #fff;
+    --color-edge: #c9d3e2;
+    --color-slate-50: #f6f8fb;
+    --color-slate-100: #eef2f7;
+    --color-slate-200: #dbe3ed;
+    --color-slate-300: #c3cfde;
+    --color-slate-400: #6f829d;
+    --color-slate-500: #56688a;
+    --color-slate-600: #465873;
+    --color-slate-700: #34455f;
+    --color-slate-800: #1f2d44;
+    --color-slate-900: #0f1b2f;
+    --color-slate-950: #0a1220;
+    --color-sky-300: #0369a1;
+    --color-sky-400: #0369a1;
+    --color-rose-300: #be123c;
+    --color-rose-400: #be123c;
   }
-  aside,
-  nav,
-  button {
-    display: none !important;
+  html {
+    font-size: 11.5px;
+    color-scheme: light;
   }
-  main {
-    width: 100%;
+  .t tr,
+  section {
+    break-inside: avoid;
   }
 }

@@ -2,17 +2,18 @@
 
 import { useMemo, useState } from "react";
 import { Page } from "@/components/Page";
-import { Card, SectionTitle, Stacked, Stat } from "@/components/ui";
+import { Card, choice, SectionTitle, Stacked, Stat } from "@/components/ui";
 import { BUY_COLOR, BUY_LABEL, LOSS, pct, rateBg, rateColor, title, WIN } from "@/lib/format";
 import type { Buy, League, RoundRow, TeamProfile } from "@/lib/types";
 import type { Scope } from "@/lib/filters";
+import { shortTeam } from "@/lib/playcall/names";
 
 const BUYS: Buy[] = ["pistol", "eco", "half", "full"];
 const LETTER: Record<Buy, string> = { pistol: "P", eco: "E", half: "H", full: "F" };
 
 export default function EconomyPage() {
   return (
-    <Page href="/economy" title={({ them }) => `${them.team.name} economy`}>
+    <Page href="/economy" title={({ them }) => `${shortTeam(them.team.name)} economy`}>
       {({ them, us, league, scope, usScope }) => <Economy them={them} us={us} league={league} scope={scope} usScope={usScope} />}
     </Page>
   );
@@ -105,11 +106,11 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
         <Stat label="Anti-eco win" value={pct(e.anti)} color={vsLeague(e.anti, "anti_eco_wr")} sub={`League ${pct(lg("anti_eco_wr"))}`} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-7 xl:grid-cols-2">
         <Card>
-          <SectionTitle step="1" hint="How often they make each kind of buy, and how often they win with it, on attack and on defense." sub="Team loadout at barrier drop: eco under 6,000, half buy under 18,500, full buy above. Rounds 1 and 13 are pistols.">Win rate by their buy</SectionTitle>
+          <SectionTitle hint="How often they make each kind of buy, and how often they win with it, on attack and on defense." sub="Team loadout at barrier drop: eco under 6,000, half buy under 18,500, full buy above. Rounds 1 and 13 are pistols.">Win rate by their buy</SectionTitle>
           <div className="overflow-x-auto">
-          <table className="t min-w-[520px]">
+          <table className="t min-w-[32.5rem]">
             <thead>
               <tr>
                 <th>Buy</th>
@@ -146,11 +147,11 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
           </div>
         </Card>
         <Card>
-          <SectionTitle step="2" hint="Their win % when their buy (left) meets the opponent's buy (top). Shows if they win anti-ecos and how dangerous their ecos are." sub="A dash means fewer than 5 rounds.">Their buy vs opponent&apos;s buy</SectionTitle>
+          <SectionTitle hint="Their win % when their buy (left) meets the opponent's buy (top). Shows if they win anti-ecos and how dangerous their ecos are." sub="A dash means fewer than 5 rounds.">Their buy vs opponent&apos;s buy</SectionTitle>
           <table className="t">
             <thead>
               <tr>
-                <th className="whitespace-nowrap text-[12px]">Their buy ↓ · Opp. →</th>
+                <th className="whitespace-nowrap text-[0.75rem]">Their buy ↓ · Opp. →</th>
                 {BUYS.filter((b) => b !== "pistol").map((b) => (
                   <th key={b}>{BUY_LABEL[b]}</th>
                 ))}
@@ -173,11 +174,11 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
       </div>
 
       <Card>
-        <SectionTitle step="3" hint="What they buy in the round after a pistol round, and how those rounds go.">After the pistol round</SectionTitle>
-        <div className="grid gap-4 md:grid-cols-3">
+        <SectionTitle hint="What they buy in the round after a pistol round, and how those rounds go.">After the pistol round</SectionTitle>
+        <div className="grid gap-x-10 gap-y-5 md:grid-cols-3">
           {followUp.map((f) => (
-            <div key={f.label} className="flex flex-col gap-2.5 rounded-lg bg-canvas p-3.5">
-              <span className="text-[13px] font-medium">{f.label}</span>
+            <div key={f.label} className="flex flex-col gap-2.5">
+              <span className="text-[0.8125rem] font-medium">{f.label}</span>
               <Stacked parts={BUYS.map((b) => ({ label: BUY_LABEL[b], value: f.rounds.filter((r) => r.buy === b).length, color: BUY_COLOR[b] }))} height={14} />
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
                 {BUYS.filter((b) => f.rounds.some((r) => r.buy === b)).map((b) => {
@@ -196,11 +197,11 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
       </Card>
 
       <Card>
-        <SectionTitle step="4" hint="What they bought in the next round after each situation, and how often they won it. Use it to guess their buy before the round starts.">
+        <SectionTitle hint="What they bought in the next round after each situation, and how often they won it. Use it to guess their buy before the round starts.">
           Predict their next buy
         </SectionTitle>
         <div className="overflow-x-auto">
-          <table className="t min-w-[560px]">
+          <table className="t min-w-[35rem]">
             <thead>
               <tr>
                 <th>Situation (last round)</th>
@@ -217,7 +218,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
                   <td>
                     <div className="flex flex-col gap-1">
                       <Stacked parts={BUYS.filter((b) => b !== "pistol").map((b) => ({ label: BUY_LABEL[b], value: x.rounds.filter((r) => r.buy === b).length, color: BUY_COLOR[b] }))} height={10} />
-                      <span className="text-[12px] text-slate-500">
+                      <span className="text-[0.75rem] text-slate-500">
                         {BUYS.filter((b) => b !== "pistol" && x.rounds.some((r) => r.buy === b))
                           .map((b) => `${BUY_LABEL[b]} ${pct(x.rounds.filter((r) => r.buy === b).length / Math.max(1, x.rounds.length))}`)
                           .join(" · ")}
@@ -233,10 +234,10 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
       </Card>
 
       <Card>
-        <SectionTitle step="5" hint="Every round of their last maps. Read along a row to see how they spend after wins and losses: a run of losses followed by Eco means they saved, Half right after a loss means they forced.">
+        <SectionTitle hint="Every round of their last maps. Read along a row to see how they spend after wins and losses: a run of losses followed by Eco means they saved, Half right after a loss means they forced.">
           Recent maps, round by round
         </SectionTitle>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-slate-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.75rem] text-slate-500">
           <span className="flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded" style={{ background: WIN }} /> Won
           </span>
@@ -250,28 +251,28 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
             const sorted = [...rounds].sort((a, b) => a.rn - b.rn);
             const halves = [sorted.filter((r) => r.rn <= 12), sorted.filter((r) => r.rn > 12 && r.rn <= 24), sorted.filter((r) => r.rn > 24)].filter((h) => h.length);
             return (
-              <div key={game.gid} className="flex flex-col gap-1.5 rounded-lg bg-canvas px-3 py-2.5">
-                <span className="flex flex-wrap items-baseline gap-x-2 text-[13px]">
+              <div key={game.gid} className="flex flex-col gap-1.5 border-t border-slate-100 pt-3 first:border-0 first:pt-0">
+                <span className="flex flex-wrap items-baseline gap-x-2 text-[0.8125rem]">
                   <span className="font-semibold text-slate-900">{title(game.map)}</span>
                   <span className="text-slate-400">vs</span>
                   <span>{game.opp}</span>
-                  <span className="font-display text-[15px] font-semibold tabular-nums" style={{ color: game.won ? WIN : LOSS }}>
+                  <span className="text-[0.875rem] font-semibold tabular-nums" style={{ color: game.won ? WIN : LOSS }}>
                     {game.score}–{game.oscore}
                   </span>
-                  <span className="text-[12px] text-slate-400">{game.date}</span>
+                  <span className="text-[0.75rem] text-slate-400">{game.date}</span>
                 </span>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {halves.map((h, hi) => (
                     <div key={hi} className="flex flex-col gap-1">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400">
-                        {hi === 2 ? "Overtime" : `${hi === 0 ? "1st" : "2nd"} half · ${h[0].side === "attacker" ? "attack" : "defense"}`}
+                      <span className="text-[0.75rem] text-slate-400">
+                        {hi === 2 ? "Overtime" : `${hi === 0 ? "1st" : "2nd"} half, ${h[0].side === "attacker" ? "attack" : "defense"}`}
                       </span>
                       <div className="flex gap-[3px]">
                         {h.map((r) => (
                           <span
                             key={r.rn}
                             title={`Round ${r.rn}: ${BUY_LABEL[r.buy]} vs ${BUY_LABEL[r.obuy].toLowerCase()}, ${r.won ? "won" : "lost"}`}
-                            className="flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold"
+                            className="flex h-6 w-6 items-center justify-center rounded text-[0.625rem] font-bold"
                             style={{ background: r.won ? WIN : LOSS, color: "#0B1120" }}
                           >
                             {LETTER[r.buy]}
@@ -285,7 +286,7 @@ function Economy({ us, league, scope, usScope }: { them: TeamProfile; us: TeamPr
             );
           })}
           {orderedGames.length > 4 && (
-            <button onClick={() => setShowAll((x) => !x)} className="self-start rounded-md bg-canvas px-3 py-1.5 text-[13px] font-medium text-slate-600 hover:text-slate-900">
+            <button onClick={() => setShowAll((x) => !x)} className={`self-start ${choice(false)}`}>
               {showAll ? "Show fewer maps" : `Show ${Math.min(10, orderedGames.length) - 4} more maps`}
             </button>
           )}

@@ -1,25 +1,39 @@
 # ValC9Scout
 
-VALORANT match prep for coaches. Pick your team and the opponent in the left panel, then move between the sections on the rail. Pages inside a section are tabs along the top.
+VALORANT match prep for coaches. Pick your team, the opponent and a map at the top left, then work through four steps. Each step has its pages along the top.
 
-- **Overview**
-  - **Game plan**: three things to know, a predicted Bo3 veto with recommended bans and picks, the map pool matchup and recent maps.
-  - **What's unusual**: every team metric against the league range and average, with our team alongside.
-  - **Brief**: printable summary (Save as PDF).
-- **Maps**
-  - **War room**: one map view at a time (opening duels, kills and deaths, utility, plants, Operator) with a legend and a round-phase picker, quick answers, and two advanced views you can switch on or off: movement across rounds (every filtered round stacked on the map at a chosen moment, per-player zones, composition filter) and a round replay that animates players from barrier drop with abilities shown while they are active.
-  - **Utility**: every ability of every agent: casts per round (vs the league on all rounds), attack and defense split, share before the first kill, timing, win % when used, hot zones, cast positions with aim arrows, an ultimate tracker and who carries the utility.
-  - **Operator**: who holds it, where each Operator came from (bought, kept, or picked up: pickups are inferred because the feed has no pickup events), how often by map, side and buy, kills per round, opening kills, deaths holding it, win % with and without it, when and where it kills, and how to play against it.
-- **Economy**: buy types and win % by side, buy-vs-buy matrix, what they do after pistols, and a round-by-round economy flow.
-- **Players**: a short scout card per player (K/D, kills, damage, first kills, KAST and one note), plus the full table.
-- **Board**: a tactic board to draw on, in 2D or 3D (same plan in both; see [docs/board-3d.md](docs/board-3d.md)).
-- **Ask AI**: a side panel (bottom of the rail, closed by default) that sees the page and filters; the live assistant comes next.
+- **Scout**: who they are.
+  - **Overview**: the three things to know on this map, what they start with and where it ends.
+  - **Map veto**: a predicted Bo3 veto with recommended bans and picks, the map pool and recent maps.
+  - **Opponent**: results, what changed with the last lineup, and where they stand in the league. *Every metric* lists all of them.
+  - **Players**: where one player stands, who with, first fights, utility and deaths, on one map. *Full stats* has the table for everybody.
+  - **Teams**: both teams on the same map, side by side.
+- **Read**: what gives them away.
+  - **Tells**: something you can see in the round, and what usually follows, put to the test. *The earlier pattern list* has every pattern in words.
+  - **Utility** and **Ability**: which ability follows which, and what one ability says about the round. *Against the league* compares every ability with the rest.
+  - **Fights**, **Operator**, **Economy**: duels, plants, movement across rounds and replays; who holds the Operator and how they got it; what they buy and when they win with it.
+- **Follow**: how a round runs.
+  - **Tree**: where they stand, who wins the first fight, where it ends.
+  - **Explorer**: the same rounds split in two by one event, such as winning or losing the first fight.
+  - **Two endings**: rounds that start alike and end at different sites, moment by moment.
+  - **Round**: one round on the map, with all ten players running down the clock beside it.
+- **Answer**: what we do about it.
+  - **War room**: set what you see, read what usually follows.
+  - **Counters**: where our five could stand, or where to hit them.
+  - **Call sheet**: what you see, what they do, what we say.
+  - **Board**: a tactic board to draw on, in 2D or 3D (same plan in both; see [docs/board-3d.md](docs/board-3d.md)).
+  - **Match brief**: one page for the team and one card for each player, ready to print.
+- **Present** shows the plan full screen, one call at a time. **Ask AI** opens a side panel that sees the page and the filters.
 
-The look is one accent color (sky blue) on dark gray. Rose marks the opponent only where their numbers sit next to ours. Explanations sit behind the small (i) icons instead of on the page.
+Sky blue is our team, rose is the opponent; green and red only mean won and lost.
+
+### How sure is a read?
+
+Every number opens the rounds behind it. A site counts as a read only when the rounds with the cue differ clearly from the rounds without it (90% ranges), and it says whether that still holds with the lineup the team plays now. With too few rounds the page says so and suggests nothing. Suggestions are marked *suggested* until staff edit or approve them. A gap shows what happened together, not that one caused the other.
 
 ### Filters
 
-The left panel shows the filters that apply to the open tab, and they carry over as you move between tabs. Map, side and round type are always shown; the rest sit under **More filters**.
+The bar at the bottom shows the filters of the open page. Map pages have matches, their buy and the opponent. The detailed pages carry these over from page to page, with the rest under **All filters**.
 
 | Filter | Options |
 | --- | --- |
@@ -47,12 +61,13 @@ git clone https://github.com/cloud9esports/stl-hackathon-2026-grid-starter ../st
 pip install -r pipeline/requirements.txt
 npm install
 npm run pipeline            # STL_EVENTS="VCT Americas,VALORANT Masters" for pro play only
+npm run positions           # recorded positions of all ten players, for the map pages
 
 # 3. App
 npm run dev                 # http://localhost:3000
 ```
 
-Set `STL_DATA_DIR` if the data repo lives elsewhere.
+Set `STL_DATA_DIR` if the data repo lives elsewhere. Without `npm run positions` the map pages still work, but rest on estimated positions, and they say so.
 
 ### Ask AI
 
@@ -72,8 +87,10 @@ If the page looks unstyled or panels overlap after a `git pull`, stop the dev se
 - `pipeline/assets.py` downloads the official minimaps (with their in-game to minimap transform and named callouts) and agent and ability icons from [valorant-api.com](https://valorant-api.com) into the gitignored `data/generated/`. GRID positions use the same in-game coordinates, so kills, casts and plants land on the real map, and zones use the real callout names.
 - `pipeline/geometry.py` uses those minimaps, turned so attackers spawn at the bottom and defenders at the top; if they could not be downloaded it falls back to drawing every map from player positions (there are no map images in the data), rotates it the same way and finds bomb sites by clustering plant positions. Site letters are inferred left to right; override them in `pipeline/common.py` (`SITE_ORDER`).
 - `pipeline/aggregate.py` builds per-team profiles, league baselines and round replays in `data/generated/`. Every map point, cast and per-player round line carries its round index, so the app can recount everything under any filter. It also writes player movement per round (`tracks/{team}-{map}.json` and inside each replay). The feed has no continuous movement stream: positions come from game events and from the frames around ability casts, so the app fills the gaps along walkable paths and marks estimated positions. Ability sizes, ranges and durations come from one table, `src/lib/abilityData.ts`, with a source and confidence for every figure ([docs/ability-data.md](docs/ability-data.md), [accuracy report](docs/ability-accuracy-report.md)); positions go through `src/lib/mapTransform.ts` ([docs/coordinates.md](docs/coordinates.md)). Rebuild the data after pulling this version (`npm run pipeline`).
-- `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. The Patterns tab under Maps shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
+- `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. *The earlier pattern list* on Tells shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
+- `pipeline/positions.py` adds the moments at which the feed records all ten players at once (`positions/{game}.json`). It only adds files of its own.
 - The Next.js app (`src/`) reads those files through `/api/data/...`.
+- The map pages count rounds in the browser. `src/app/api/playcall` puts the rounds of two teams on one map together, `src/lib/playcall/` holds the counting (model, cues, reads, moves, plans) and `src/components/playcall/` the drawing. Recorded positions have a solid ring, estimated ones a dashed ring.
 - Ask AI (`src/app/api/coach/route.ts`, `src/lib/coach/`) gives Gemini tools over those same aggregates only (team overview, round stats with every filter, opening duel to site, players, utility, Operator, economy, league comparison, head to head, team patterns, map callouts, draw a plan). Raw GRID data never leaves the machine except as the small summaries a tool returns. Drawn plans open on the tactics board.
 
 Buy types use team loadout value at barrier drop: eco under 6,000, half buy under 18,500, full buy above.
