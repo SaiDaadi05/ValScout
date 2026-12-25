@@ -243,7 +243,7 @@ test("versions: keep, go back, and nothing is lost on the way", () => {
 
 test("lineups, agent swaps and side swaps", () => {
   const w = spot(haven, "C Long");
-  let p = newPlan("haven", "x", { us: "atk", rosters: { atk: [{ agent: "omen", name: "v1c" }], def: [{ agent: "omen" }] }, pages: [newPage("x", { objs: [agent(w, { name: "v1c", moves: [{ t: 3, to: [w], pace: "run" }] }), ability("Dark Cover", w), agent(w, { id: 5, team: "def" })] })] });
+  let p = newPlan("haven", "x", { us: "atk", rosters: { atk: [{ agent: "omen", name: "P1" }], def: [{ agent: "omen" }] }, pages: [newPage("x", { objs: [agent(w, { name: "P1", moves: [{ t: 3, to: [w], pace: "run" }] }), ability("Dark Cover", w), agent(w, { id: 5, team: "def" })] })] });
   p = swapAgent(p, "atk", "omen", "astra");
   const o = p.pages[0].objs;
   assert.deepEqual(o.map((x) => x.kind === "agent" && [x.agent, x.team, x.moves.length]), [["astra", "atk", 1], ["omen", "def", 0]]);

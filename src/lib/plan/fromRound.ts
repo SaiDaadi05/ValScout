@@ -8,7 +8,7 @@ import { abilitySpec } from "../abilityData.ts";
 import type { Model, Round } from "../playcall/model.ts";
 import { leadOf } from "./clock.ts";
 import { newPlan, setPhases, uid } from "./edit.ts";
-import { type P, along, dist, len, lerp, simplify } from "./geo.ts";
+import { type P, along, dist, len, simplify } from "./geo.ts";
 import type { PlanMap } from "./maps.ts";
 import type { AbilityObj, AgentObj, Move, Page, Phase, Plan, Slot, Team } from "./types.ts";
 import { PLANT_TIME } from "./types.ts";
@@ -35,23 +35,40 @@ export function samplesOf(M: Model, r: Round, j: number): Sample[] {
   return out;
 }
 /**
- * The spike's spot is recorded, and whoever plants stands on it for the four seconds before. Where their
- * own positions are only estimated around then, they are led there and away again over two seconds.
+ * The spike's spot and the second it is down are recorded, and whoever plants stands on it for the four
+ * seconds before. That counts as two more records of theirs, so they arrive in time and not halfway there. A death before that didn't last: an ultimate or
+ * Sage brought them back.
  */
-export function atPlant(s: readonly Sample[], down: number, spot: P): Sample[] {
-  const from = down - PLANT_TIME;
-  return s.map((x) => {
-    const k = x.t < from ? 1 - (from - x.t) / 2 : x.t > down ? 1 - (x.t - down) / 2 : 1;
-    return x.est && k > 0 ? { ...x, p: lerp(x.p, spot, k) } : x;
-  });
+export function withPlant(r: Round): Round {
+  const [j, down, at] = [r.by, r.pt, r.puv];
+  if (j === null || down === null || !at) return r;
+  const from = Math.max(0, down - PLANT_TIME);
+  const before: number[] = [];
+  const after: number[] = [];
+  for (let i = 0; i < r.S[j].length; i += 3) {
+    const x = r.S[j].slice(i, i + 3);
+    if (x[0] < from) before.push(...x);
+    else if (x[0] > down) after.push(...x);
+  }
+  const S = [...r.S];
+  S[j] = [...before, from, at[0], at[1], down, at[0], at[1], ...after];
+  // a few rounds are cut short in the data, before their own plant
+  return { ...r, id: `${r.id}+plant`, dur: Math.max(r.dur, down), S, K: r.K.filter((k) => k[2] !== j || k[0] >= down) };
 }
-/** Turns samples into runs of even speed, a new one whenever the old one would be off by more than the tolerance. */
+/** A copied player who only shuffles about stays put until they are this far away, in metres. */
+const STILL_M = 1;
+/**
+ * Turns samples into runs of even speed, a new one whenever the old one would be off by more than the
+ * tolerance. Each run starts where the copy stands, so small steps nobody sees can't add up.
+ */
 export function runsFrom(s: readonly Sample[], unit: number): { t: number; dur: number; pts: P[] }[] {
   const tol = TOLERANCE_M * unit;
-  const still = 0.6 * unit;
+  const step = 0.25 * unit;
   const out: { t: number; dur: number; pts: P[] }[] = [];
+  if (!s.length) return out;
+  let at = s[0].p;
   const off = (i: number, k: number) => {
-    const line = s.slice(i, k + 1).map((x) => x.p);
+    const line = [at, ...s.slice(i + 1, k + 1).map((x) => x.p)];
     const L = len(line);
     let worst = 0;
     for (let n = i + 1; n < k; n++) worst = Math.max(worst, dist(s[n].p, along(line, (L * (n - i)) / (k - i)).p));
@@ -59,19 +76,19 @@ export function runsFrom(s: readonly Sample[], unit: number): { t: number; dur: 
   };
   let i = 0;
   while (i < s.length - 1) {
-    if (dist(s[i].p, s[i + 1].p) < still * 0.4) {
+    if (dist(at, s[i + 1].p) < STILL_M * unit) {
       i++;
       continue;
     }
     let k = i + 1;
     while (k + 1 < s.length) {
       // two samples in one place: they stopped here
-      const stopped = k + 2 < s.length && dist(s[k].p, s[k + 1].p) < still * 0.4 && dist(s[k].p, s[k + 2].p) < still * 0.4;
+      const stopped = k + 2 < s.length && dist(s[k].p, s[k + 1].p) < step && dist(s[k].p, s[k + 2].p) < step;
       if (stopped || off(i, k + 1) > tol) break;
       k++;
     }
-    const pts = simplify(s.slice(i, k + 1).map((x) => x.p), 0.25 * unit);
-    if (len(pts) > still) out.push({ t: s[i].t, dur: s[k].t - s[i].t, pts });
+    out.push({ t: s[i].t, dur: s[k].t - s[i].t, pts: simplify([at, ...s.slice(i + 1, k + 1).map((x) => x.p)], step) });
+    at = s[k].p;
     i = k;
   }
   return out;
@@ -83,9 +100,9 @@ export function pageOfRound(M: Model, m: PlanMap, r: Round): Page {
   const foe: Team = own === "atk" ? "def" : "atk";
   const world = (p: P) => m.tf.boxToWorld(p);
   const agents: AgentObj[] = [];
+  const planted = withPlant(r);
   for (let j = 0; j < 10; j++) {
-    const seen = samplesOf(M, r, j);
-    const s = r.by === j && r.pt !== null && r.puv ? atPlant(seen, r.pt, [r.puv[0] * 1000, r.puv[1] * 1000]) : seen;
+    const s = samplesOf(M, planted, j);
     if (!s.length) continue;
     const team = j < 5 ? own : foe;
     const [x, y] = world(s[0].p);
@@ -97,7 +114,7 @@ export function pageOfRound(M: Model, m: PlanMap, r: Round): Page {
       if (last && x.t - last[1] <= STEP + 0.01) last[1] = x.t;
       else soft.push([x.t, x.t]);
     }
-    const death = r.K.find((k) => k[2] === j);
+    const death = planted.K.find((k) => k[2] === j);
     agents.push({
       kind: "agent",
       id: j + 1,
@@ -133,7 +150,7 @@ export function pageOfRound(M: Model, m: PlanMap, r: Round): Page {
     id: uid(),
     name: `Round ${r.rn}`,
     start: 0,
-    end: Math.max(20, Math.ceil(r.dur)),
+    end: Math.max(20, Math.ceil(planted.dur)),
     phases,
     objs: [...agents, ...utility],
     plant: r.pt !== null && at ? { t: r1(Math.max(0, r.pt - PLANT_TIME)), x: at[0], y: at[1], by: r.by === null ? undefined : r.by + 1 } : null,

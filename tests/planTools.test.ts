@@ -7,11 +7,12 @@ import { poseAt } from "../src/lib/plan/clock.ts";
 import { eventsAfter, moveFrom, numbersOf, shiftTo } from "../src/lib/plan/compare.ts";
 import { newPage, newPlan } from "../src/lib/plan/edit.ts";
 import { factsOf, isSure, sizeSource } from "../src/lib/plan/facts.ts";
-import { TOLERANCE_M, atPlant, onlyThem, runsFrom, takeOver } from "../src/lib/plan/fromRound.ts";
+import { TOLERANCE_M, onlyThem, runsFrom, takeOver, withPlant } from "../src/lib/plan/fromRound.ts";
 import { type P, dist, within } from "../src/lib/plan/geo.ts";
 import { fromPx, nameRect, nameSides, spread, toPx } from "../src/lib/plan/labels.ts";
 import { ALL_MAPS, type MapFile, type PlanMap, toFloor, openMap } from "../src/lib/plan/maps.ts";
 import { pdfOf } from "../src/lib/plan/pdf.ts";
+import type { Round } from "../src/lib/playcall/model.ts";
 import { incomingKey, loadShelf, plansKey, saveShelf, takeIncoming } from "../src/lib/plan/persist.ts";
 import { blockersAt } from "../src/lib/plan/place.ts";
 import { type AbilityObj, type AgentObj, type Obj, PACE, type Page, type Plan, type Vec2 } from "../src/lib/plan/types.ts";
@@ -228,19 +229,27 @@ test("recorded movement becomes runs that stay within the tolerance at every hal
   for (let i = 1; i <= 8; i++) pts.push([300 + 27 * u, 300 + i * 2.4 * u]);
   for (let i = 0; i < 6; i++) pts.push(pts[pts.length - 1]);
   for (let i = 1; i <= 8; i++) pts.push([300 + 27 * u - i * 1.2 * u, 300 + 19.2 * u]);
+  // shuffles along slowly, never more than a small step at a time
+  for (let i = 0; i < 40; i++) pts.push([pts[pts.length - 1][0] - 0.2 * u, pts[pts.length - 1][1]]);
   const s = pts.map((p, i) => ({ t: i / 2, p, est: false }));
   const runs = runsFrom(s, u);
-  assert.ok(runs.length >= 2 && runs.length < 12, `${runs.length} runs`);
+  assert.ok(runs.length >= 3 && runs.length < 14, `${runs.length} runs`);
   const [x, y] = haven.tf.boxToWorld(pts[0]);
   const a = man(1, "atk", [x, y], { moves: runs.map((r) => ({ t: r.t, to: r.pts.slice(1).map((p) => haven.tf.boxToWorld(p)), pace: "run", dur: r.dur, free: true })) });
-  for (const q of s) assert.ok(dist(poseAt(a, haven, q.t).p, q.p) / u <= TOLERANCE_M + 0.3, `${q.t}`);
+  for (const q of s) assert.ok(dist(poseAt(a, haven, q.t).p, q.p) / u <= TOLERANCE_M + 1e-6, `${q.t}`);
 });
 
-test("the planter stands on the recorded spike spot, but recorded positions are never moved", () => {
-  const s = Array.from({ length: 41 }, (_, i) => ({ t: i / 2, p: [100, 100] as P, est: i !== 22 }));
-  const out = atPlant(s, 14, [120, 100]);
-  assert.deepEqual([9, 10, 12, 14, 16].map((t) => out[t * 2].p[0]), [110, 120, 120, 120, 100]);
-  assert.deepEqual(out[22].p, [100, 100]);
+test("the planter is on the spike for the four seconds before it is down", () => {
+  const r = { id: "x", dur: 12, by: 1, pt: 14, puv: [0.12, 0.1], S: [[0, 0.5, 0.5], [2, 0.1, 0.1, 9, 0.11, 0.1, 12, 0.119, 0.1, 16, 0.2, 0.1]], K: [[3, 7, 0], [5, 6, 1], [20, 6, 1]] } as unknown as Round;
+  const out = withPlant(r);
+  assert.deepEqual(out.S[1], [2, 0.1, 0.1, 9, 0.11, 0.1, 10, 0.12, 0.1, 14, 0.12, 0.1, 16, 0.2, 0.1]);
+  assert.equal(out.S[0], r.S[0]);
+  // they were brought back: someone who plants is alive
+  assert.deepEqual(out.K.map((k) => k[0]), [3, 20]);
+  assert.equal(out.dur, 14);
+  assert.notEqual(out.id, r.id);
+  const none = { ...r, pt: null } as Round;
+  assert.equal(withPlant(none), none);
 });
 
 test("a recorded round can become our plan, or keep only the opponent", () => {
