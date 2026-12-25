@@ -34,7 +34,7 @@ export function newPlan(map: string, name = "New plan", over: Partial<Plan> = {}
   return { v: 3, id: uid(), name, map, us: "def", rosters: { atk: [], def: [] }, pages: [newPage()], made: now, saved: now, versions: [], ...over };
 }
 /** Nothing in it that would be lost. */
-export const isBlank = (p: Plan) => !p.versions.length && p.pages.every((g) => !g.objs.length && !g.plant && !g.notes) && !p.rosters.atk.length && !p.rosters.def.length;
+export const isBlank = (p: Plan) => !p.versions.length && p.pages.every((g) => !g.objs.length && !g.plant && !g.notes);
 
 export const nextId = (p: Plan) => 1 + p.pages.reduce((m, g) => g.objs.reduce((n, o) => Math.max(n, o.id, o.group ?? 0), m), 0);
 

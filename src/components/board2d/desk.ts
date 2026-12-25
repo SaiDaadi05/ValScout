@@ -120,6 +120,8 @@ interface Ui {
   note: { text: string; undo?: boolean; at: number } | null;
   /** text being typed on the map */
   typing: number | null;
+  /** a step that needs a yes first */
+  asking: "clear" | "plan" | "page" | null;
 }
 interface Clock {
   t: number;
@@ -139,13 +141,13 @@ const quiet = () => typeof window !== "undefined" && window.matchMedia("(prefers
 
 class Desk {
   doc = new Store<Doc | null>(null);
-  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, view3d: false, no3d: null, show: SHOW, look: LOOK, over: null, menu: null, note: null, typing: null });
+  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, view3d: false, no3d: null, show: SHOW, look: LOOK, over: null, menu: null, note: null, typing: null, asking: null });
   clock = new Store<Clock>({ t: 0, playing: false, rate: 1 });
   view = new Store<View>({ w: 0, h: 0, x: 500, y: 500, z: 0.8, turn: 0, whole: true });
   /** where the pointer is on the map, while something is being placed or measured */
   hover = new Store<{ at: Vec2; alt: boolean } | null>(null);
   /** the plan's opponent and fives, filled in by the page when match data is there */
-  fives: { us: Slot[]; them: Slot[]; against?: { id: string; name: string }; side: Team } = { us: [], them: [], side: "def" };
+  fives: { us: Slot[]; them: Slot[]; usName?: string; against?: { id: string; name: string }; side: Team } = { us: [], them: [], side: "def" };
   private pad: Inset = { l: 60, r: 24, t: 58, b: 24 };
   private clip: Obj[] = [];
   private pasted = 0;
@@ -526,13 +528,21 @@ class Desk {
     this.put((x) => x);
     if (note) this.say(note);
   };
+  /** Puts the known fives and the side we play in a plan nobody has touched yet. Not a step to undo. */
+  ready = () => {
+    const d = this.doc.get();
+    const { us, them, against, side } = this.fives;
+    if (!d || !isBlank(d.hist.now) || (!us.length && !them.length)) return;
+    const now = d.hist.now;
+    if (now.rosters.atk.length || now.rosters.def.length) return;
+    this.doc.set({ ...d, hist: begin({ ...now, us: side, against, rosters: { atk: side === "atk" ? us : them, def: side === "atk" ? them : us } }) });
+  };
   /** A new plan with both fives ready, when we know them. */
   fresh = (name?: string) => {
     const d = this.doc.get();
     if (!d) return;
     const { us, them, against, side } = this.fives;
-    const other = side === "atk" ? "def" : "atk";
-    this.addPlan(newPlan(d.map, name ?? `Plan ${this.plans().filter((p) => !isBlank(p)).length + 1}`, { us: side, against, rosters: { atk: [], def: [], [side]: us, [other]: them } as Plan["rosters"] }));
+    this.addPlan(newPlan(d.map, name ?? `Plan ${this.plans().filter((p) => !isBlank(p)).length + 1}`, { us: side, against, rosters: side === "atk" ? { atk: us, def: them } : { atk: them, def: us } }));
   };
   copyPlan = (id: string) => {
     const p = this.plans().find((x) => x.id === id);
@@ -631,6 +641,21 @@ class Desk {
       if (k < 1) this.anim = requestAnimationFrame(step);
     };
     this.anim = requestAnimationFrame(step);
+  };
+  /** Zoom at which the whole map fits, for the number in the corner. */
+  base = () => {
+    const v = this.view.get();
+    return this.fitted(turnTo(v, 0)).z || 1;
+  };
+  /** Only the map: no kit, no side panel, no top bar. */
+  full = (on = !this.ui.get().full) => {
+    this.ui.patch({ full: on });
+    try {
+      if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+      else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } catch {
+      // not allowed here: the map still fills the window
+    }
   };
   /** The whole map again, attackers at the bottom. */
   reset = () => this.glide(this.fitted(turnTo(this.view.get(), 0)));

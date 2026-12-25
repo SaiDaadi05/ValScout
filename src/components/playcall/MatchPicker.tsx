@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMatch } from "../MatchContext";
 import { effectiveMap, mapsPlayed } from "@/lib/filters";
 import { title } from "@/lib/format";
+import { ALL_MAPS, boardMap } from "@/lib/plan/maps";
 import { shortTeam } from "@/lib/playcall/names";
 import type { TeamMeta } from "@/lib/types";
 import type { NavPage } from "../nav";
@@ -61,7 +62,11 @@ export function MatchPicker({ page }: { page: NavPage }) {
   }, [open]);
   const teams = index?.teams ?? [];
   const name = (id: string) => shortTeam(teams.find((t) => t.id === id)?.name ?? "");
-  const map = them ? (page.singleMap ? effectiveMap(them, filters.map) : filters.map) : null;
+  // the board draws every map, also the ones they never played
+  const board = page.href === "/coach";
+  const map = board ? boardMap(filters.map, them ? effectiveMap(them, filters.map) : undefined) : them ? (page.singleMap ? effectiveMap(them, filters.map) : filters.map) : null;
+  const played = them ? mapsPlayed(them) : [];
+  const maps = board ? [...played, ...ALL_MAPS.filter((m) => !played.some(([x]) => x === m)).map((m): [string, number] => [m, 0])] : played;
   return (
     <div className="match-pick" ref={ref}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="dialog" aria-label="Change teams or map">
@@ -78,9 +83,9 @@ export function MatchPicker({ page }: { page: NavPage }) {
           <section>
             <h3>Map</h3>
             <div className="match-list" role="listbox" aria-label="Map" style={{ height: 422 }}>
-              {them &&
-                mapsPlayed(them).map(([m, n]) => {
-                  const p = them.pool[m];
+              {(them || board) &&
+                maps.map(([m, n]) => {
+                  const p = them?.pool[m];
                   const ours = us?.pool[m];
                   return (
                     <button
@@ -88,14 +93,14 @@ export function MatchPicker({ page }: { page: NavPage }) {
                       role="option"
                       aria-selected={m === map}
                       className={cx(m === map && "on")}
-                      data-tip={`${title(m)}|${name(themId)} played it ${n} times, ${name(usId)} ${ours ? ours.w + ours.l : 0} times`}
+                      data-tip={n ? `${title(m)}|${name(themId)} played it ${n} times, ${name(usId)} ${ours ? ours.w + ours.l : 0} times` : `${title(m)}|${name(themId) || "They"} never played it in this data. The board works, scouting doesn't`}
                       onClick={() => {
                         setFilters({ map: m });
                         setOpen(false);
                       }}
                     >
                       <span>{title(m)}</span>
-                      <i>{p ? `${p.w} to ${p.l}` : `${n} maps`}</i>
+                      <i>{p ? `${p.w} to ${p.l}` : n ? `${n} maps` : "not played"}</i>
                     </button>
                   );
                 })}

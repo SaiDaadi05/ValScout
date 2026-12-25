@@ -253,7 +253,7 @@ export const SECTIONS: NavSection[] = [
       {
         href: "/coach",
         title: "Board",
-        screen: "scroll",
+        screen: "map",
         singleMap: true,
         filters: ["map"],
         prompts: (t, m) => [`Draw a retake for B on ${m} against ${t}.`, `Plan our pistol round on ${m}.`],

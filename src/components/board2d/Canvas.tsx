@@ -53,6 +53,8 @@ class Hands {
   private touches = new Map<number, P>();
   private n = 0;
   private read = wheelReader();
+  /** something was dragged since Space went down */
+  busy = false;
   constructor(private el: () => HTMLElement | null) {}
 
   /** Position in the window's own pixels, whatever the page is scaled by. */
@@ -137,6 +139,7 @@ class Hands {
     if (e.button !== 0) return;
     const tag = `d${++this.n}`;
     if (ui.held) {
+      this.busy = true;
       this.drag = on.id !== null ? this.grab(on.id, p, tag, false) : { mode: "turn", last: q };
       return;
     }
