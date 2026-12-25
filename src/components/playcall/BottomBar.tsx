@@ -8,6 +8,7 @@ import { BUY_LABEL, title } from "@/lib/format";
 import { day, plural } from "@/lib/playcall/math";
 import type { Buy } from "@/lib/types";
 import { EVERY_ROUND, type RoundFilter } from "@/lib/playcall/engine";
+import { Transport } from "../board2d/Transport";
 import { Pick, Row, type Option } from "./kit";
 import { useFrame, usePlaycall, useRounds } from "./PlaycallContext";
 
@@ -118,6 +119,7 @@ function PageFilters({ page, open, setOpen }: { page: NavPage; open: boolean; se
 export function BottomBar({ page, filtersOpen, setFiltersOpen }: { page: NavPage; filtersOpen: boolean; setFiltersOpen: (o: boolean) => void }) {
   const { engine, plan, calls } = useFrame();
   const ok = plan.filter((id) => calls(id).ok).length;
+  if (page.href === "/coach") return <Transport />;
   return (
     <>
       {page.screen === "scroll" ? (

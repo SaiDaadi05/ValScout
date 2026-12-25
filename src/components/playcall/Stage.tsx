@@ -58,7 +58,7 @@ export function Stage({ children, overlay }: { children: ReactNode; overlay?: Re
           } as CSSProperties
         }
       >
-        <div className="pc stage" style={{ width, height, transform: `scale(${s})` }}>
+        <div className="pc stage" style={{ width, height, transform: `scale(${s})`, "--s": s } as CSSProperties}>
           <div className="stage-page">{children}</div>
           {overlay}
         </div>

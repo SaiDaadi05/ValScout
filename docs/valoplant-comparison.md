@@ -34,8 +34,8 @@ ValoPlant multiplies every ability by one hand-set factor per map (Bind = 1). Th
 
 - Measurements compared: 83 (70 abilities across 27 agents)
 - matches: 48
-- kept: ours verified: 24
-- kept: ours better sourced: 9
+- kept: ours verified: 23
+- kept: ours better sourced: 10
 - adopted ValoPlant: 2
 - Not comparable: abilities ValoPlant shows only as an icon (flashes, heals, movement, most ultimates without an area) are listed at the end.
 
@@ -96,10 +96,10 @@ Before = this app on main before this comparison. Now = this app after it. Diffe
 | Chamber | E Rendezvous | radius | 18.62 | 18 | -3.3% | 18 | -3.3% | verified: patch-notes v9.05 | matches |  |
 | Cypher | C Trapwire | length | 7.64 | 15 | +96.3% | 15 | +96.3% | verified: patch-notes v5.10 | kept: ours verified | ValoPlant default length; its handle resizes it |
 | Cypher | Q Cyber Cage | radius | 3.58 | 3.72 | +3.9% | 3.72 | +3.9% | verified: game-files | matches |  |
-| Deadlock | E Barrier Mesh | span | 11.36 | 10 | -12% | 10 | -12% | verified: patch-notes v8.0 | kept: ours verified | centre to orb, from the X drawing 82 px across |
+| Deadlock | C Barrier Mesh | span | 22.72 | 10 | -56% | 20 | -12% | derived: derived | kept: ours better sourced | orb to orb: 2 x 11.36 m from the centre, from the X drawing 82 px across |
 | Deadlock | Q Sonic Sensor | length | 9.6 | 9 | -6.2% | 9 | -6.2% | verified: game-files | kept: ours verified |  |
 | Deadlock | Q Sonic Sensor | width | 8.23 | 8 | -2.8% | 8 | -2.8% | verified: game-files | matches |  |
-| Deadlock | C GravNet | radius | 6.07 | 6.5 | +7.1% | 6.5 | +7.1% | verified: patch-notes v10.04 | kept: ours verified |  |
+| Deadlock | E GravNet | radius | 6.07 | 6.5 | +7.1% | 6.5 | +7.1% | verified: patch-notes v10.04 | kept: ours verified |  |
 | Killjoy | C Nanoswarm | radius | 4.16 | 4.5 | +8.2% | 4.5 | +8.2% | verified: game-files | kept: ours verified |  |
 | Killjoy | Q Alarmbot | leash | 39.78 | 40 | +0.6% | 40 | +0.6% | verified: patch-notes v1.11 | matches | ValoPlant draws the 40 m leash ring |
 | Killjoy | E Turret | leash | 39.78 | 40 | +0.6% | 40 | +0.6% | verified: patch-notes v1.11 | matches | ValoPlant draws the 40 m leash ring |
@@ -124,7 +124,7 @@ Before = this app on main before this comparison. Now = this app after it. Diffe
 | Neon | C Fast Lane | gap | 5.1 | 3.5 | -31.4% | 3.5 | -31.4% | verified: game-files | kept: ours verified | The wiki gives 3.5 m between the walls (game files); ValoPlant draws them 5.1 m apart. |
 | Neon | Q Relay Bolt | radius | 5.24 | 5 | -4.6% | 5 | -4.6% | verified: game-files | matches |  |
 | Phoenix | C Blaze | length | 20.77 | 21 | +1.1% | 21 | +1.1% | community-tested: estimated | matches |  |
-| Phoenix | E Hot Hands | radius | 4.46 | 4.5 | +0.9% | 4.5 | +0.9% | community-tested: estimated | matches |  |
+| Phoenix | Q Hot Hands | radius | 4.46 | 4.5 | +0.9% | 4.5 | +0.9% | community-tested: estimated | matches |  |
 | Waylay | C Saturate | radius | 5.83 | 6 | +2.9% | 6 | +2.9% | verified: patch-notes v11.00 | matches |  |
 | Waylay | X Convergent Paths | length | 38.41 | 36 | -6.3% | 36 | -6.3% | verified: game-files | kept: ours verified |  |
 | Waylay | X Convergent Paths | width | 14.11 | 13.5 | -4.3% | 13.5 | -4.3% | verified: patch-notes v11.08 | matches |  |

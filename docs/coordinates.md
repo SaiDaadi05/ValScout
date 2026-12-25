@@ -53,7 +53,7 @@ ValoPlant's drawings of the same maps line up with the official minimaps under o
 
 ## Seeing it
 
-Add `?debug=scale` to the URL or press **Scale check** on the planning board. It shows a world grid (1, 5, 10 or 25 m), a scale bar, the transform formula and matrix, the cursor in world meters and map uv, a Measure tool, every zone's size and source, and pixels per meter at the current zoom. It is off by default.
+Add `?debug=scale` to the board's URL. It draws a world grid (1, 5, 10 or 25 m) over the map and shows the transform formula and matrix, the cursor in world meters and map uv, and pixels per meter at the current zoom. The scale bar, the Measure tool (M) and the size and source of every zone (click an ability) are always there.
 
 ## Tests
 

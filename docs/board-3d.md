@@ -1,15 +1,15 @@
 # 3D tactics board
 
 The Board page (`/coach`) has a **2D / 3D** switch above the map. Both views edit the same plan:
-the board state lives in `TacticsBoard` (`src/lib/board.ts` for its types and storage), and the 3D
-view only reads it and sends edits back. Switching never copies, resets or duplicates anything.
+the plan lives in `src/components/board2d/desk.ts` (types and storage in `src/lib/plan/`, see
+[board-2d.md](board-2d.md)), and the 3D view only reads it and sends edits back. Switching never copies, resets or duplicates anything.
 
 ## How it fits together
 
 | Piece | File | What it does |
 |---|---|---|
-| Shared state | `src/lib/board.ts` | Board types, saved-board migration, `localStorage` per map. `Item.lift` (optional) is height above the floor for items standing on a box. |
-| Switch + lazy load | `src/components/TacticsBoard.tsx` | `next/dynamic(..., { ssr: false })`: three.js loads only when 3D is opened. 2D stays the default on every page load. |
+| Shared state | `src/lib/plan/bridge.ts` | Turns the open page of a plan, at the time on the clock, into the 3D view's `BoardState` (`src/lib/board.ts`) and its edits back into the plan. `Item.lift` (optional) is height above the floor for items standing on a box. |
+| Switch + lazy load | `src/components/board2d/View3D.tsx` | `next/dynamic(..., { ssr: false })`: three.js loads only when 3D is opened. 2D stays the default on every page load. |
 | Coordinates | `src/lib/board3d/coordinates.ts` | World units (cm) and yaw <-> scene meters and `rotation.y`. |
 | Map model | `src/lib/board3d/geometry.ts` | Builds the 3D map from the minimap picture + `mapRegistry.ts`. |
 | Map settings | `src/lib/board3d/mapRegistry.ts` | Per-map colours, estimated heights, notes, missing references. |

@@ -482,10 +482,10 @@
    "agent": "deadlock",
    "ability": "Barrier Mesh",
    "measure": "span",
-   "valoplant": 11.36,
+   "valoplant": 22.72,
    "method": "screen",
    "field": "span",
-   "note": "centre to orb, from the X drawing 82 px across",
+   "note": "orb to orb: 2 x 11.36 m from the centre, from the X drawing 82 px across",
    "oursBefore": 10
   },
   {

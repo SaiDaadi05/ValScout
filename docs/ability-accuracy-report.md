@@ -1,15 +1,15 @@
 # Ability accuracy report
 
-Generated from `src/lib/abilityData.ts` by `npm run report:abilities`. Data checked against patch 13.11, read on 2026-12-20. Do not edit by hand.
+Generated from `src/lib/abilityData.ts` by `npm run report:abilities`. Data checked against patch 13.11, read on 2026-12-25. Do not edit by hand.
 
 Tiers: **verified** = game files, patch notes or in-game figure quoted on the wiki; **community-tested** = wiki "estimated (manually tested)" or a named community measurement; **derived** = worked out from verified figures; **unverified** = carried over without a source this pass; **unknown** = no figure, drawn as a dashed "size unknown" marker.
 
 ## Summary
 
 - Abilities: 120 across 30 agents
-- Main shape verified: 61
+- Main shape verified: 60
 - Main shape community-tested: 13
-- Main shape derived: 7
+- Main shape derived: 8
 - Main shape unverified: 0
 - Main shape unknown: 39
 - Drawn to scale: 63, approximate: 36, marker only: 21
@@ -43,9 +43,9 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Cypher | Q Cyber Cage | circle | verified | n/a | drawn | conflict: The replay's old table drew Cyber Cage at 3.3 m; the wiki gives 3.72 m (game files). | [wiki](https://wiki.playvalorant.com/en-us/Cyber_Cage) |
 | Cypher | E Spycam | cone | unknown | 20 (game-files) | approximate | Camera field of view | [wiki](https://wiki.playvalorant.com/en-us/Spycam) |
 | Cypher | X Neural Theft | global | verified | 18 (patch-notes v5.10) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Neural_Theft) |
-| Deadlock | C GravNet | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/GravNet) |
+| Deadlock | E GravNet | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/GravNet) |
 | Deadlock | Q Sonic Sensor | rect | verified | 14 (game-files) | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Sonic_Sensor) |
-| Deadlock | E Barrier Mesh | cross | verified | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Barrier_Mesh) |
+| Deadlock | C Barrier Mesh | cross | derived | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Barrier_Mesh) |
 | Deadlock | X Annihilation | rect | derived | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Annihilation) |
 | Fade | C Prowler | path | derived | n/a | approximate | Detection cone angle | [wiki](https://wiki.playvalorant.com/en-us/Prowler) |
 | Fade | Q Seize | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Seize) |
@@ -92,8 +92,8 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 | Omen | E Dark Cover | circle | verified | 80 (game-files) | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Dark_Cover) |
 | Omen | X From the Shadows | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/From_the_Shadows) |
 | Phoenix | C Blaze | wall | unknown | n/a | approximate | conflict: The replay's old table drew Blaze 18 m long; the wiki gives up to 21 m (estimated). | [wiki](https://wiki.playvalorant.com/en-us/Blaze) |
-| Phoenix | Q Curveball | sight | unknown | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Curveball) |
-| Phoenix | E Hot Hands | circle | community-tested | n/a | drawn | conflict: The replay's old table drew Hot Hands at 4 m; the wiki gives 4.5 m (estimated). | [wiki](https://wiki.playvalorant.com/en-us/Hot_Hands) |
+| Phoenix | E Curveball | sight | unknown | n/a | approximate |  | [wiki](https://wiki.playvalorant.com/en-us/Curveball) |
+| Phoenix | Q Hot Hands | circle | community-tested | n/a | drawn | conflict: The replay's old table drew Hot Hands at 4 m; the wiki gives 4.5 m (estimated). | [wiki](https://wiki.playvalorant.com/en-us/Hot_Hands) |
 | Phoenix | X Run it Back | none | unknown | n/a | marker-only |  | [wiki](https://wiki.playvalorant.com/en-us/Run_it_Back) |
 | Raze | C Boom Bot | cone | unknown | n/a | approximate | Travel speed; detection cone angle | [wiki](https://wiki.playvalorant.com/en-us/Boom_Bot) |
 | Raze | Q Blast Pack | circle | verified | n/a | drawn |  | [wiki](https://wiki.playvalorant.com/en-us/Blast_Pack) |
@@ -207,8 +207,9 @@ Tiers: **verified** = game files, patch notes or in-game figure quoted on the wi
 - duration: 2.5 (patch-notes v11.08), concuss
 - quake length: 56 (estimated), 8 to 56 m depending on charge (1 s to full, v3.0)
 - quake width: 8 (patch-notes v12.00)
+- quake start: 8 (patch-notes v1.11), distance between Breach and the area
 - line of sight needed: unknown, goes through walls: true
-- drawing limits: Drawn at full charge, from Breach. The wiki gives 8 m between Breach and the area (v1.11), which reads as the shortest charge; the strip is drawn from Breach to the full 56 m.; The minimap is flat: height, ledges and elevation changes are not modelled.
+- drawing limits: Drawn at full charge. It starts 8 m in front of Breach, like Rolling Thunder; the wiki does not say outright that the 56 m is counted from there.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: yes
 
 ### Breach: Rolling Thunder (X)
@@ -365,7 +366,7 @@ No figures.
 - drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: yes
 
-### Deadlock: GravNet (C)
+### Deadlock: GravNet (E)
 
 - windup: 0.4 (game-files)
 - net radius: 6.5 (patch-notes v10.04)
@@ -386,13 +387,13 @@ No figures.
 - drawing limits: The wiki gives 9 m length x 8 m width x 2 m depth without saying which way each runs; drawn 9 m out from the wall and 8 m across.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
-### Deadlock: Barrier Mesh (E)
+### Deadlock: Barrier Mesh (C)
 
 - windup: 3 (game-files), fortify
-- duration: 30 (game-files)
-- mesh span: 10 (patch-notes v8.0), barrier length
+- duration: 30 (game-files), deploy included
+- mesh span: 20 (derived), a barrier runs 10 m from the centre orb to each outer orb (v8.0)
 - line of sight needed: false, goes through walls: unknown
-- drawing limits: Drawn as two crossing 10 m walls; in game each of the four orbs only forms where there is ground.; The minimap is flat: height, ledges and elevation changes are not modelled.
+- drawing limits: Drawn with all four barriers, 10 m from the centre each; in game an orb only forms where there is ground.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
 ### Deadlock: Annihilation (X)
@@ -716,7 +717,7 @@ No figures.
 ### Miks: M-pulse (C)
 
 - windup: 1 (game-files)
-- duration: 6 (estimated), 3 pulses at 0.5 per second
+- duration: 4 (derived), 3 pulses, one every 2 s, the first 1 s after landing: the last at 5 s
 - pulse radius: 5.5 (game-files)
 - line of sight needed: unknown, goes through walls: unknown
 - drawing limits: The minimap is flat: height, ledges and elevation changes are not modelled.
@@ -829,7 +830,7 @@ No figures.
 - drawing limits: Steerable in game; drawn straight at its longest. Wall thickness is not published; drawn as a line.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
-### Phoenix: Curveball (Q)
+### Phoenix: Curveball (E)
 
 - windup: 0.6 (patch-notes v11.00)
 - duration: 1.5 (patch-notes v5.01), max blind
@@ -838,7 +839,7 @@ No figures.
 - drawing limits: Blinds anyone with line of sight to the detonation, with no range limit; the drawn area is line of sight on the minimap's floor plan, which has no doors, boxes, heights or smokes.; Curves left or right in game; place it where it pops.; The minimap is flat: height, ledges and elevation changes are not modelled.
 - drawn: no
 
-### Phoenix: Hot Hands (E)
+### Phoenix: Hot Hands (Q)
 
 - duration: 4 (game-files)
 - fire radius: 4.5 (estimated)
@@ -911,7 +912,7 @@ No figures.
 
 ### Reyna: Dismiss (E)
 
-- duration: 2 (community ValoReview abilityfacts.py (github.com/dhinakar-v/ValoReview), citing valorant.fandom.com)
+- duration: 1.5 (patch-notes v8.11)
 - line of sight needed: unknown, goes through walls: unknown
 - drawing limits: Self or ally effect with no area on the map; shown as a marker only.
 - drawn: no
@@ -927,7 +928,7 @@ No figures.
 
 - cast range: 15 (patch-notes v11.04)
 - windup: 2 (patch-notes v11.08), fortify
-- duration: 40 (game-files)
+- duration: 40 (game-files), deploy included
 - wall length: 10.4 (game-files), 4 x 2.6 m
 - wall thickness: 1.5 (game-files)
 - wall height: 2 (unverified), not published; set by eye
@@ -1114,7 +1115,7 @@ No figures.
 
 ### Viper: Poison Cloud (Q)
 
-- windup: 1.75 (estimated)
+- windup: 0.75 (estimated)
 - duration: unknown
 - smoke radius: 4.5 (patch-notes v0.50), same size as Snake Bite
 - smoke expansion: 1 (estimated), time to fully form

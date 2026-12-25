@@ -11,6 +11,8 @@ import { BottomBar } from "./playcall/BottomBar";
 import { Evidence } from "./playcall/Evidence";
 import { Seg, Tip } from "./playcall/kit";
 import { MatchPicker } from "./playcall/MatchPicker";
+import { desk } from "./board2d/desk";
+import { useStore } from "./board2d/store";
 import { useFrame } from "./playcall/PlaycallContext";
 import { Present } from "./playcall/Present";
 import { ScaledBar, Stage } from "./playcall/Stage";
@@ -24,6 +26,7 @@ type Page = ReturnType<typeof pageFor>;
 function TopBar({ page }: { page: Page }) {
   const { them, coachOpen, setCoachOpen } = useMatch();
   const { side, setSide, engine, present } = useFrame();
+  const board = page.href === "/coach";
   const name = engine?.M.them.name ?? (them ? shortTeam(them.team.name) : "They");
   const at = page.parent ?? page.href;
   // a long name would push the pages out of the bar
@@ -66,8 +69,8 @@ function TopBar({ page }: { page: Page }) {
           ]}
         />
       )}
-      {engine && (
-        <button className="act" onClick={() => present(true)}>
+      {(engine || board) && (
+        <button className="act" onClick={() => (board ? desk.ui.patch({ over: "present" }) : present(true))}>
           Present
         </button>
       )}
@@ -84,6 +87,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { engine, evidence, close, presenting, present } = useFrame();
   const [filtersOn, setFiltersOn] = useState<string | null>(null);
   const filtersOpen = filtersOn === page.href;
+  // the board can take the whole window
+  const alone = useStore(desk.ui, (u) => u.full) && page.href === "/coach";
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || (e.target instanceof HTMLElement && (e.target.isContentEditable || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)))) return;
@@ -95,14 +100,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [evidence, close]);
   return (
     <div className="app">
-      <ScaledBar height="header">
-        {(style) => (
-          <header className="pc app-head" style={style}>
-            <TopBar page={page} />
-          </header>
-        )}
-      </ScaledBar>
-      <StaleData page={page} />
+      {!alone && (
+        <ScaledBar height="header">
+          {(style) => (
+            <header className="pc app-head" style={style}>
+              <TopBar page={page} />
+            </header>
+          )}
+        </ScaledBar>
+      )}
+      {page.href !== "/coach" && <StaleData page={page} />}
       <div className="app-main">
         <main className="app-page">
           {page.screen === "map" ? (

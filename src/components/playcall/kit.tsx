@@ -650,9 +650,15 @@ export function Tip() {
     };
     window.addEventListener("pointermove", show);
     window.addEventListener("pointerdown", show);
+    // a click often puts something else in place of what the words were about
+    const done = (e: MouseEvent) => {
+      if ((e as globalThis.PointerEvent).pointerType !== "touch" && ref.current) ref.current.style.opacity = "0";
+    };
+    window.addEventListener("click", done);
     return () => {
       window.removeEventListener("pointermove", show);
       window.removeEventListener("pointerdown", show);
+      window.removeEventListener("click", done);
     };
   }, []);
   return <div ref={ref} className="pc-tip" role="presentation" />;

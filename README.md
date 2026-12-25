@@ -21,7 +21,7 @@ VALORANT match prep for coaches. Pick your team, the opponent and a map at the t
   - **War room**: set what you see, read what usually follows.
   - **Counters**: where our five could stand, or where to hit them.
   - **Call sheet**: what you see, what they do, what we say.
-  - **Board**: a tactic board to draw on, in 2D or 3D (same plan in both; see [docs/board-3d.md](docs/board-3d.md)).
+  - **Board**: plans on a clock. Both fives with real walking times and utility at its real size, drawing tools, their usual spots and real rounds on top, a check of the plan, side by side with a recorded round, 2D or 3D, and export as picture, PDF, video or file ([docs/board-2d.md](docs/board-2d.md), [docs/board-3d.md](docs/board-3d.md)).
   - **Match brief**: one page for the team and one card for each player, ready to print.
 - **Present** shows the plan full screen, one call at a time. **Ask AI** opens a side panel that sees the page and the filters.
 
