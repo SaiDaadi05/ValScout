@@ -79,7 +79,7 @@ export function LayerPanel() {
               return (
                 <div key={o.id} className={cx("lay", sel.has(o.id) && "on", o.hide && "gone")} data-layer={o.id}>
                   <button onClick={(e) => { desk.pick([o.id], e.shiftKey || e.metaKey || e.ctrlKey ? "flip" : "only"); if (o.kind === "ability") desk.seek(o.t); }}>
-                    {o.kind === "agent" ? <Face agent={o.agent} size={22} color={colorOf(o.team, plan.us)} /> : o.kind === "ability" ? <AbilityIcon name={(o as AbilityObj).ability} size={22} color={colorOf(o.team, plan.us)} /> : <span style={{ color: "color" in o ? o.color : undefined, display: "flex" }}><Ic n={o.kind === "line" ? (o.made === "pen" ? "pen" : o.closed ? "zone" : "arrow") : ICON[o.kind]} s={17} /></span>}
+                    {o.kind === "agent" ? <Face agent={o.agent} size={22} color={colorOf(o.team, plan)} /> : o.kind === "ability" ? <AbilityIcon name={(o as AbilityObj).ability} size={22} color={colorOf(o.team, plan)} /> : <span style={{ color: "color" in o ? o.color : undefined, display: "flex" }}><Ic n={o.kind === "line" ? (o.made === "pen" ? "pen" : o.closed ? "zone" : "arrow") : ICON[o.kind]} s={17} /></span>}
                     <span>
                       {a}
                       <em>{b}</em>

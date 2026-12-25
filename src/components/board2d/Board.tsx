@@ -5,14 +5,21 @@ import { swapAgent } from "@/lib/plan/edit";
 import type { Slot } from "@/lib/plan/types";
 import { useSize } from "../playcall/kit";
 import { Canvas } from "./Canvas";
+import { CheckOver, CheckPanel, CheckUnder, useCheck } from "./Check";
 import { ClockPanel } from "./ClockPanel";
 import { type Tab, desk } from "./desk";
 import { Ic } from "./Ic";
+import { Compare } from "./Compare";
 import { Inspector } from "./Inspector";
 import { onKeyDown, onKeyUp } from "./keys";
 import { AgentPicker, Kit } from "./Kit";
 import { LayerPanel, NotesPanel } from "./LayerPanel";
+import { Library } from "./Library";
+import { useZoomStep } from "./MapArt";
+import { Asking, Keys, Present } from "./Over";
+import { RoundCard } from "./Recorded";
 import { useStore } from "./store";
+import { ThemOver, ThemPanel, ThemUnder, UsedToo, useThem } from "./Them";
 import { Corner, Note, Top } from "./Top";
 import { Menu, StyleBar, Tools, Typing } from "./Tools";
 
@@ -68,10 +75,23 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
   const side = ui.side && !ui.full;
   const kit = ui.kit && !ui.full;
   const page = doc && (doc.hist.now.pages.find((g) => g.id === doc.page) ?? doc.hist.now.pages[0]);
+  const zoom = useZoomStep(desk.view);
+  const turn = useStore(desk.view, (v) => Math.round(v.turn / 10) * 10);
+  const looking = side && ready && ui.tab;
+  const s = useThem(looking === "them" || (ready && ui.show.usual));
+  const c = useCheck(looking === "check");
+  const [seen, setSeen] = useState({ seen: true, runs: true });
+  const layers = c
+    ? { under: <CheckUnder c={c} show={seen} />, over: <CheckOver c={c} show={seen} /> }
+    : s
+      ? { under: <ThemUnder s={s} />, over: <ThemOver s={s} zoom={zoom} turn={turn} faint={looking !== "them"} />, plan: looking === "them" ? 0.38 : 1 }
+      : undefined;
   const man = swap && page?.objs.find((o) => o.id === swap.id);
   const tabs: [Tab, string][] = [
     ["clock", "Clock"],
     ["map", "On the map"],
+    ["them", `${doc?.hist.now.against?.name ?? fives.against?.name ?? "They"} here`],
+    ["check", "Check"],
     ["notes", "Notes"],
   ];
   return (
@@ -79,6 +99,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
       {kit && <Kit />}
       <div className="b2-mid" ref={mid}>
         <Canvas
+          layers={layers}
           over={
             <>
               <Corner />
@@ -129,13 +150,21 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
             ))}
           </div>
           <div className={`b2-body ${ui.tab}`}>
-            {(ui.tab === "clock" || ui.tab === "map") && <Inspector />}
+            {ui.tab === "clock" && doc && <RoundCard plan={doc.hist.now} />}
+            {(ui.tab === "clock" || ui.tab === "map") && <Inspector extra={(o) => doc && <UsedToo ability={o.ability} agent={o.agent} team={o.team} plan={doc.hist.now} />} />}
             {ui.tab === "clock" && <ClockPanel />}
             {ui.tab === "map" && <LayerPanel />}
+            {ui.tab === "them" && doc && page && <ThemPanel s={s} plan={doc.hist.now} pageId={page.id} />}
+            {ui.tab === "check" && c && <CheckPanel c={c} show={seen} setShow={(p) => setSeen((v) => ({ ...v, ...p }))} />}
             {ui.tab === "notes" && <NotesPanel />}
           </div>
         </aside>
       )}
+      {ready && ui.over === "library" && <Library />}
+      {ready && ui.over === "compare" && <Compare />}
+      {ready && ui.over === "present" && <Present />}
+      {ui.over === "keys" && <Keys />}
+      {ui.asking && <Asking />}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import type { Dash, Obj } from "@/lib/plan/types";
-import { downAt } from "@/lib/plan/clock";
+import type { Dash, Obj, Vec2 } from "@/lib/plan/types";
+import { downAt, worldAt } from "@/lib/plan/clock";
+import { toScreen } from "@/lib/plan/view";
 import { cx } from "../playcall/kit";
 import { COLORS, type Tool, desk } from "./desk";
 import { Ic, type IconName } from "./Ic";
@@ -66,6 +67,19 @@ const has = (o: Obj, k: string) => k in o;
 export function StyleBar() {
   const ui = useStore(desk.ui, (u) => u);
   const doc = useStore(desk.doc, (d) => d);
+  // what is picked may sit right where the bar goes
+  const low = useStore(desk.view, (v) => {
+    const n = desk.now;
+    if (!n || !ui.sel.size) return false;
+    return n.page.objs.some((o) => {
+      if (!ui.sel.has(o.id)) return false;
+      const pts: Vec2[] = o.kind === "line" ? o.pts : "a" in o ? [o.a, o.b] : [o.kind === "agent" ? [worldAt(o, n.m, desk.t).x, worldAt(o, n.m, desk.t).y] : [o.x, o.y]];
+      return pts.some((p) => {
+        const [x, y] = toScreen(v, n.m.tf.worldToBox(p));
+        return y > 20 && y < 118 && Math.abs(x - v.w / 2) < 200;
+      });
+    });
+  });
   if (!doc) return null;
   const page = doc.hist.now.pages.find((g) => g.id === doc.page) ?? doc.hist.now.pages[0];
   const objs = page.objs.filter((o) => ui.sel.has(o.id));
@@ -84,7 +98,7 @@ export function StyleBar() {
   const arrow = drawing ? ui.tool === "arrow" : drawn.some((o) => o.kind === "line" && !o.closed && o.made !== "pen");
   const locked = objs.length > 0 && objs.every((o) => o.lock);
   return (
-    <div className="b2-props" role="toolbar" aria-label={drawing ? "Drawing style" : "Selection"} data-ui="">
+    <div className={cx("b2-props", low && "low")} role="toolbar" aria-label={drawing ? "Drawing style" : "Selection"} data-ui="">
       {ui.tool === "ruler" && !objs.length && (
         <span className="seg">
           <button className={ui.pen.curve ? "" : "on"} onClick={() => desk.setPen({ curve: false })}>

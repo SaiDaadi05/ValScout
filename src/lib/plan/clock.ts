@@ -116,10 +116,13 @@ export function leadOf(spec: AbilitySpec | null): number {
   const T = spec.timing;
   return (T.windup?.v ?? 0) + (T.activation?.v ?? 0) + spec.zones.reduce((m, z) => Math.max(m, z.role === "area" ? (z.expand?.v ?? 0) : 0), 0);
 }
-export function lifeOf(o: Pick<AbilityObj, "t" | "dur" | "ability">, spec: AbilitySpec | null = abilitySpec(o.ability)): Life {
+/** Seconds the icon of recorded utility stays on the map. Where it landed, and so when it ended, is not in the data. */
+export const THROWN_FOR = 6;
+export function lifeOf(o: Pick<AbilityObj, "t" | "dur" | "ability" | "thrown">, spec: AbilitySpec | null = abilitySpec(o.ability)): Life {
   const T = spec?.timing ?? {};
   const cast = o.t - leadOf(spec);
   const end = (off: number, known = true): Life => ({ cast, on: o.t, off, known });
+  if (o.thrown) return { cast, on: cast, off: cast + THROWN_FOR, known: false };
   if (o.dur === null) return end(Infinity);
   if (o.dur !== undefined) return end(o.t + o.dur);
   if (T.persists) return end(Infinity);

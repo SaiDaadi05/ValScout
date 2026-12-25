@@ -54,7 +54,7 @@ function AgentCard({ o, m, plan, page }: { o: AgentObj; m: PlanMap; plan: Plan; 
   return (
     <div className="b2-card" data-testid="inspector">
       <div className="b2-title">
-        <Face agent={o.agent} size={34} color={colorOf(o.team, plan.us)} />
+        <Face agent={o.agent} size={34} color={colorOf(o.team, plan)} />
         <span>
           <input aria-label="Player" value={o.name ?? ""} placeholder={agentName(o.agent)} onChange={(e) => set((a) => ({ ...a, name: e.target.value || undefined }), `name${o.id}`)} />
           <em>
@@ -125,7 +125,7 @@ function AbilityCard({ o, m, plan, page, extra }: { o: AbilityObj; m: PlanMap; p
   return (
     <div className="b2-card" data-testid="inspector">
       <div className="b2-title">
-        <AbilityIcon name={o.ability} size={34} color={colorOf(o.team, plan.us)} />
+        <AbilityIcon name={o.ability} size={34} color={colorOf(o.team, plan)} />
         <span>
           <b>{o.ability}</b>
           <em>

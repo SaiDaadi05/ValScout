@@ -7,13 +7,14 @@ import { useIcons } from "@/lib/icons";
 import { agentName } from "@/lib/playcall/names";
 import { SOON, downAt, leftAt, legsOf, lifeOf, measure, phaseAt, poseAt, stageAt, type Pose } from "@/lib/plan/clock";
 import { type Blockers, type P, curved, dist, len, lerp, path, rest, rounded, sees } from "@/lib/plan/geo";
+import { nameSides, toPx, widthOf } from "@/lib/plan/labels";
 import type { PlanMap } from "@/lib/plan/maps";
 import { blockersAt, casterOf, hides, issuesOf } from "@/lib/plan/place";
 import { type AbilityObj, type AgentObj, type CircleObj, type LineObj, type MarkObj, type MeasureObj, type Obj, type Page, type Plan, type SightObj, type TextObj } from "@/lib/plan/types";
 import { DEEP, INK } from "../playcall/colors";
 import type { Shown } from "./desk";
 import { NS, pin } from "./MapArt";
-import { Arrow, Cone, Cover, GOLD, SpikeIcon, type Side, Token, Txt, UtilIcon, colorOf, dashOf, seen, unsure } from "./marks";
+import { Arrow, Cone, Cover, GOLD, SpikeIcon, Token, Txt, UtilIcon, colorOf, dashOf, seen, unsure } from "./marks";
 
 const FATTER = { fill: "none", stroke: "transparent", strokeWidth: 14, pointerEvents: "stroke" as const, style: NS };
 
@@ -118,28 +119,6 @@ export const Line2 = memo(function Line2({ o, m, b, dim = 1, hit }: { o: SightOb
   );
 });
 
-const SIDES = [
-  ["b", 0, 26],
-  ["r", 40, 0],
-  ["l", -40, 0],
-  ["t", 0, -24],
-] as const;
-/** The side of a token its name has the most room on. */
-export function bestSide(p: P, others: readonly P[], k: number): Side {
-  let best: Side = "b";
-  let cost = Infinity;
-  for (const [s, dx, dy] of SIDES) {
-    const q: P = [p[0] + dx * k, p[1] + dy * k];
-    let c = s === "b" ? 0 : 3 * k;
-    for (const o of others) if (o !== p) c += Math.max(0, 34 * k - dist(q, o));
-    if (c < cost) {
-      cost = c;
-      best = s;
-    }
-  }
-  return best;
-}
-
 /** What is left of a run, starting clear of the token. */
 const ahead = (pts: P[], from: number, gap: number) => {
   const p = rest(pts, from + gap);
@@ -158,6 +137,8 @@ export interface SceneProps {
   sel?: ReadonlySet<number>;
   /** can be clicked and dragged */
   live?: boolean;
+  /** how far the map is turned, so names go where there is room on screen */
+  turn?: number;
   /** size of players */
   r?: number;
   names?: boolean;
@@ -175,12 +156,19 @@ export interface Now {
 }
 export const playersAt = (page: Page, m: PlanMap, t: number): Now[] => page.objs.filter((o): o is AgentObj => o.kind === "agent" && !o.hide).map((o) => ({ o, q: poseAt(o, m, t) }));
 
+/** Recorded rounds hold positions, not where people looked: a direction is only shown while they run or once staff set one. */
+const knows = (o: AgentObj, q: Pose) => o.basis !== "recorded" || q.moving || o.looks.length > 0;
+/** The spot is worked out at this second, not recorded. */
+const guessed = (o: AgentObj, t: number) => unsure(o.basis) || !!o.soft?.some(([a, b]) => t >= a - 0.25 && t <= b + 0.25);
+/** Seconds a dead player stays on the map at full size. */
+const GONE = 4;
+
 const EMPTY: ReadonlySet<number> = new Set();
 /** A page of a plan at one second. The same drawing is used to edit, play, present, compare and export. */
-export function PlanScene({ plan, page, m, t, zoom, show, strength = 1, sel = EMPTY, live, r = 15, names = true, dim = 1, id = "", under }: SceneProps) {
+export function PlanScene({ plan, page, m, t, zoom, show, strength = 1, sel = EMPTY, live, turn = 0, r = 15, names = true, dim = 1, id = "", under }: SceneProps) {
   const icons = useIcons();
   const k = 1 / zoom;
-  const color = (o: { team: "atk" | "def" }) => colorOf(o.team, plan.us);
+  const color = (o: { team: "atk" | "def" }) => colorOf(o.team, plan);
   const phase = phaseAt(page, t);
   const utils = page.objs.filter((o): o is AbilityObj => o.kind === "ability" && !o.hide && (show.utility || sel.has(o.id)));
 
@@ -191,7 +179,17 @@ export function PlanScene({ plan, page, m, t, zoom, show, strength = 1, sel = EM
   const bare: Blockers = m;
 
   const men = playersAt(page, m, t);
-  const spots = men.map((x) => x.q.p);
+  const small = (o: AgentObj, q: Pose) => q.dead && t > o.out! + GONE;
+  const nameOf = (o: AgentObj, q: Pose) => (names && show.names && !small(o, q) ? o.name || agentName(o.agent) : null);
+  const tagOf = (o: AgentObj) => (o.often ? `${o.often[0]} of ${o.often[1]}` : null);
+  // in steps of a few pixels, so names don't jump around while players run
+  const sides = nameSides(
+    men.map(({ o, q }) => {
+      const [x, y] = toPx(q.p, k, turn);
+      const n = nameOf(o, q);
+      return { p: [Math.round(x / 5) * 5, Math.round(y / 5) * 5], w: n ? widthOf(tagOf(o) ? `${n} ${tagOf(o)}` : n) : 0, r: small(o, q) ? r * 0.55 : r, must: sel.has(o.id) };
+    }),
+  );
   const one = sel.size === 1 ? [...sel][0] : null;
   const down = downAt(page);
   const planted = page.plant && down !== null && t >= down;
@@ -255,7 +253,7 @@ export function PlanScene({ plan, page, m, t, zoom, show, strength = 1, sel = EM
   return (
     <g opacity={dim}>
       {covers.map((c) => c && !solid(c) && cover(c))}
-      {show.agents && men.map(({ o, q }) => !q.dead && (o.cone || (show.cones && o.team === plan.us) || o.id === one) && <Cone key={`v${o.id}`} d={seen(q.p, q.h, AGENT_FOV, block)} color={color(o)} opacity={o.id === one ? 0.15 : 0.11} />)}
+      {show.agents && men.map(({ o, q }) => !q.dead && knows(o, q) && (o.cone || (show.cones && o.team === plan.us) || o.id === one) && <Cone key={`v${o.id}`} d={seen(q.p, q.h, AGENT_FOV, block)} color={color(o)} opacity={o.id === one ? 0.15 : 0.11} />)}
       {covers.map((c) => c && solid(c) && cover(c))}
       {flat.map(drawn)}
       {under}
@@ -299,19 +297,25 @@ export function PlanScene({ plan, page, m, t, zoom, show, strength = 1, sel = EM
       )}
       {top.map(drawn)}
       {show.agents &&
+        men.map(({ o, q }) => {
+          const by = o.outBy !== undefined && o.out !== undefined && t >= o.out && t < o.out + 2 ? men.find((x) => x.o.id === o.outBy) : null;
+          return by && <Arrow key={`k${o.id}`} pts={[by.q.p, q.p]} color={color(by.o)} w={1.8} opacity={1 - (t - o.out!) / 2.4} head={false} />;
+        })}
+      {show.agents &&
         men.map(({ o, q }, i) => (
           <g key={o.id} data-id={o.id}>
+            {!sides[i] && <title>{nameOf(o, q) ?? agentName(o.agent)}</title>}
             <Token
               x={q.p[0]}
               y={q.p[1]}
-              h={q.h}
+              h={knows(o, q) ? q.h : null}
               src={icons.agent(o.agent)}
               color={color(o)}
-              r={r}
-              name={names && show.names ? o.name || agentName(o.agent) : null}
-              tag={o.often ? `${o.often[0]} of ${o.often[1]}` : null}
-              at={bestSide(spots[i], spots, k)}
-              dash={unsure(o.basis)}
+              r={q.dead && t > o.out! + GONE ? r * 0.55 : r}
+              name={sides[i] && nameOf(o, q)}
+              tag={tagOf(o)}
+              at={sides[i] ?? "b"}
+              dash={guessed(o, t)}
               share={o.often ? o.often[0] / o.often[1] : null}
               picked={sel.has(o.id)}
               lock={o.lock}

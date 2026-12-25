@@ -62,6 +62,10 @@ export interface AgentObj extends Common {
   often?: [number, number];
   /** second they die */
   out?: number;
+  /** who kills them */
+  outBy?: number;
+  /** stretches of a recorded round in which the spot is worked out, not recorded: [from, to] */
+  soft?: [number, number][];
 }
 
 export interface AbilityObj extends Common {
@@ -206,6 +210,10 @@ export interface Plan {
   against?: { id: string; name: string };
   /** where it came from: a recorded round, a counter, a file */
   from?: string;
+  /** the recorded round it was opened from */
+  round?: string;
+  /** a third team plays our side, as in a recorded round we weren't in */
+  guest?: string;
   /** id of the call in the match brief it belongs to */
   call?: string;
   versions: Version[];

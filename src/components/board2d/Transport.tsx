@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { downAt, phaseAt, stamp } from "@/lib/plan/clock";
+import { PLANT_TIME } from "@/lib/plan/types";
 import { cx, useDrag } from "../playcall/kit";
 import { desk } from "./desk";
 import { Ic } from "./Ic";
@@ -28,6 +29,7 @@ export function Transport() {
   const span = page.end - page.start || 1;
   const st = stamp(t, downAt(page));
   const cur = phaseAt(page, t);
+  const plant = page.plant && page.plant.t + PLANT_TIME > page.start ? [Math.max(page.start, page.plant.t), Math.min(page.end, page.plant.t + PLANT_TIME)] : null;
   const at = (s: number) => `${((s - page.start) / span) * 100}%`;
   return (
     <div className="b2-trans">
@@ -54,7 +56,7 @@ export function Transport() {
             </span>
           );
         })}
-        {page.plant && <u style={{ left: at(page.plant.t), width: `${(4 / span) * 100}%` }} />}
+        {plant && <u style={{ left: at(plant[0]), width: `${((plant[1] - plant[0]) / span) * 100}%` }} />}
         <i style={{ left: at(t) }} />
       </div>
       <span className="seg" role="group" aria-label="Speed">

@@ -93,6 +93,8 @@ export function readPlan(raw: unknown): Plan | null {
     saved: num(p.saved) ? p.saved : Date.now(),
     against: p.against && str(p.against.id) && str(p.against.name) ? { id: p.against.id, name: p.against.name } : undefined,
     from: str(p.from) ? p.from : undefined,
+    round: str(p.round) ? p.round : undefined,
+    guest: str(p.guest) ? p.guest : undefined,
     call: str(p.call) ? p.call : undefined,
     versions: list(p.versions).flatMap((v) => {
       const x = v as Plan["versions"][number];

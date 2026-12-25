@@ -1,8 +1,8 @@
 import { MapTransform } from "../mapTransform.ts";
 import type { MapMeta } from "../types.ts";
 import { inShutDoor } from "../mapRoutes.ts";
-import type { WalkGrid } from "../route.ts";
-import type { P, Seg } from "./geo.ts";
+import { type WalkGrid, nearestOk } from "../route.ts";
+import { type P, type Seg, within } from "./geo.ts";
 
 /** One map as lines instead of a picture, traced from the official minimap. Points are flat [x, y, x, y, ...] in the 1000-unit map box. */
 export interface MapFile {
@@ -169,3 +169,10 @@ export function calloutAt(m: PlanMap, u: number, v: number): string {
 
 /** The board opens on any map: the one picked at the top, else the one the app is on. */
 export const boardMap = (picked: string, frame: string | undefined): string => (ALL_MAPS.includes(picked) ? picked : frame && ALL_MAPS.includes(frame) ? frame : "ascent");
+/** The same point, or the closest one players can stand on when it is outside the floor. */
+export function onFloor(m: PlanMap, p: P): P {
+  if (within(p, m.floor)) return p;
+  const g = m.grid;
+  const c = nearestOk(g, Math.floor((p[0] / 1000) * g.n), Math.floor((p[1] / 1000) * g.n));
+  return c === null ? p : [(((c % g.n) + 0.5) / g.n) * 1000, ((Math.floor(c / g.n) + 0.5) / g.n) * 1000];
+}

@@ -8,9 +8,8 @@ import { dragTurn } from "@/lib/mapTransform";
 import { blockersAt, casterOf, issuesOf, landing, lengthRange } from "@/lib/plan/place";
 import { poseAt } from "@/lib/plan/clock";
 import { faceAt, retarget, sendTo, shifted, turned, withMove } from "@/lib/plan/edit";
-import { type P, dist, heading, simplify, within } from "@/lib/plan/geo";
-import { nearestOk } from "@/lib/route";
-import type { PlanMap } from "@/lib/plan/maps";
+import { type P, dist, heading, simplify } from "@/lib/plan/geo";
+import { type PlanMap, onFloor } from "@/lib/plan/maps";
 import type { AgentObj, Obj, Vec2 } from "@/lib/plan/types";
 import { matrix, slide, toBox, toScreen } from "@/lib/plan/view";
 import { useSize } from "../playcall/kit";
@@ -35,6 +34,7 @@ type Drag =
   | { mode: "two"; id: number; tag: string }
   | { mode: "run"; id: number; pts: P[] }
   | { mode: "erase"; tag: string }
+  | { mode: "type"; id: number }
   | { mode: "none" };
 
 /** Which way a click counts: on a handle, on a thing, or on the map. */
@@ -100,10 +100,7 @@ class Hands {
   }
   /** Players stand on the floor: a drop just outside it slides back in. */
   private ground(p: P): P {
-    if (!desk.ui.get().look.snap || within(p, this.m.floor)) return p;
-    const g = this.m.grid;
-    const c = nearestOk(g, Math.floor((p[0] / 1000) * g.n), Math.floor((p[1] / 1000) * g.n));
-    return c === null ? p : [(((c % g.n) + 0.5) / g.n) * 1000, ((Math.floor(c / g.n) + 0.5) / g.n) * 1000];
+    return desk.ui.get().look.snap ? onFloor(this.m, p) : p;
   }
 
   // ---- down
@@ -223,8 +220,7 @@ class Hands {
         const id = desk.add((i) => ({ kind: "text", id: i, x: w[0], y: w[1], text: "", color: u.pen.color, size: 14 }), { pick: false });
         desk.use("select");
         desk.pick([id]);
-        desk.ui.patch({ typing: id });
-        return { mode: "none" };
+        return { mode: "type", id };
       }
       case "mark": {
         const last = desk.objs.reduce((n, o) => (o.kind === "mark" ? Math.max(n, o.n) : n), 0);
@@ -459,6 +455,9 @@ class Hands {
         const way = simplify(d.pts, 2).slice(1).map((x) => this.world(x));
         desk.set([a.id], (o) => withMove(o as AgentObj, { t: r1(desk.t), to: way, pace: "run", free: true }));
       } else this.send(a, p, e.altKey);
+    } else if (d.mode === "type") {
+      // only once the button is up: pressing it takes the focus away from the text again
+      desk.ui.patch({ typing: d.id });
     } else if (d.mode === "none" && desk.ui.get().tool === "select" && !desk.ui.get().armed) desk.hover.set(null);
   };
   /** All the things inside a box drawn on screen. */
@@ -563,7 +562,7 @@ function Ghost({ m, a }: { m: PlanMap; a: Armed }) {
   const icons = useIcons();
   if (!h || !n || !desk.now) return null;
   const { plan, page } = desk.now;
-  const color = colorOf(a.team, plan.us);
+  const color = colorOf(a.team, plan);
   const q = desk.aim(a, h.at, !h.alt);
   const p = m.tf.worldToBox([q.x, q.y]);
   if (a.kind === "agent") return <Token x={p[0]} y={p[1]} h={m.tf.yawToMapHeading(q.yaw)} src={icons.agent(a.agent)} color={color} dim={0.75} name={a.name} />;
@@ -640,6 +639,7 @@ export function Canvas({ layers, over }: { /** scouting drawn under and over the
   const t = useStore(desk.clock, (c) => c.t);
   const ui = useStore(desk.ui, (u) => u);
   const zoom = useZoomStep(desk.view);
+  const turn = useStore(desk.view, (v) => Math.round(v.turn / 10) * 10);
   const m = doc?.m;
 
   useLayoutEffect(() => desk.size(w, h), [w, h]);
@@ -694,9 +694,9 @@ export function Canvas({ layers, over }: { /** scouting drawn under and over the
               <MapLines m={m} walls={ui.look.walls} />
               <SiteNames m={m} size={ui.look.text} />
               {ui.show.callouts && <Callouts m={m} zoom={zoom} size={ui.look.text} avoid={avoid} />}
-              <PlanScene plan={plan} page={page} m={m} t={t} zoom={zoom} show={ui.show} strength={ui.look.cover} sel={ui.sel} live dim={layers?.plan ?? 1} />
+              <PlanScene plan={plan} page={page} m={m} t={t} zoom={zoom} turn={turn} show={ui.show} strength={ui.look.cover} sel={ui.sel} live dim={layers?.plan ?? 1} />
               {layers?.over}
-              <Handles m={m} page={page} sel={ui.sel} t={t} us={plan.us} zoom={zoom} />
+              <Handles m={m} page={page} sel={ui.sel} t={t} plan={plan} zoom={zoom} />
               <Drafts />
               {ui.armed && <Ghost m={m} a={ui.armed} />}
             </>

@@ -6,7 +6,7 @@ import { legsOf, lifeOf, poseAt, walkTo } from "@/lib/plan/clock";
 import { type P, along, dirOf, dist, heading, len } from "@/lib/plan/geo";
 import type { PlanMap } from "@/lib/plan/maps";
 import { casterOf, issuesOf, lengthRange, steerLimit, steers, turns } from "@/lib/plan/place";
-import { type AbilityObj, type AgentObj, type Obj, PACE, type Page, type Team } from "@/lib/plan/types";
+import { type AbilityObj, type AgentObj, type Obj, PACE, type Page, type Plan } from "@/lib/plan/types";
 import { DEEP, OUR } from "../playcall/colors";
 import { desk } from "./desk";
 import { draft } from "./drafts";
@@ -35,13 +35,13 @@ const off = (p: P, h: number, d: number): P => {
 };
 const deg = (h: number) => `${Math.round(((h % 360) + 360) % 360)}°`;
 
-function AgentHandles({ o, m, t, us, k }: { o: AgentObj; m: PlanMap; t: number; us: Team; k: number }) {
+function AgentHandles({ o, m, t, plan, k }: { o: AgentObj; m: PlanMap; t: number; plan: Plan; k: number }) {
   const icons = useIcons();
   const run = useStore(draft, (d) => (d?.kind === "run" ? d : null));
   const q = poseAt(o, m, t);
   const legs = legsOf(o, m);
   const cur = q.leg ? legs.indexOf(q.leg) : -1;
-  const color = colorOf(o.team, us);
+  const color = colorOf(o.team, plan);
   const base = legs[legs.length - 1];
   const from = q.moving || !base || base.t0 <= t ? q.p : base.path[base.path.length - 1];
   const to = run?.pts[run.pts.length - 1];
@@ -203,14 +203,14 @@ function Together({ objs, m, t, k }: { objs: Obj[]; m: PlanMap; t: number; k: nu
 }
 
 /** What can be grabbed on the selection. */
-export function Handles({ m, page, sel, t, us, zoom }: { m: PlanMap; page: Page; sel: ReadonlySet<number>; t: number; us: Team; zoom: number }) {
+export function Handles({ m, page, sel, t, plan, zoom }: { m: PlanMap; page: Page; sel: ReadonlySet<number>; t: number; plan: Plan; zoom: number }) {
   const objs = page.objs.filter((o) => sel.has(o.id) && !o.hide);
   const k = 1 / zoom;
   if (!objs.length) return null;
   if (objs.length > 1) return <Together objs={objs} m={m} t={t} k={k} />;
   const o = objs[0];
   if (o.lock) return null;
-  if (o.kind === "agent") return <AgentHandles o={o} m={m} t={t} us={us} k={k} />;
+  if (o.kind === "agent") return <AgentHandles o={o} m={m} t={t} plan={plan} k={k} />;
   if (o.kind === "ability") return <AbilityHandles o={o} m={m} page={page} k={k} />;
   return <DrawnHandles o={o} m={m} />;
 }

@@ -43,6 +43,7 @@ const D = {
   full: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  two: <path d="M3.5 5h7.5v14H3.5zM13 5h7.5v14H13z" />,
   layers: <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />,
   lock: (
     <>

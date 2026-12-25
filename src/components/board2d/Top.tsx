@@ -157,7 +157,7 @@ export function Top({ narrow }: { narrow: boolean }) {
   return (
     <div className="b2-top" data-ui="">
       {!ui.kit && <Sq icon="user" tip="Show the agents" run={() => desk.panels({ kit: true })} />}
-      <button className="b2-name" onClick={() => desk.ui.patch({ over: "library" })} data-tip="All plans|Open, copy, share or go back to an older version">
+      <button className="b2-name" onClick={() => desk.ui.patch({ over: "library", libTab: "plans" })} data-tip="All plans|Open, copy, share or go back to an older version">
         <b>{plan.name}</b>
         <span>v{plan.versions.length + 1}</span>
         <Ic n="more" s={14} />
@@ -170,6 +170,7 @@ export function Top({ narrow }: { narrow: boolean }) {
           {chip("cones", "Vision", "What our players see|Smokes, walls and closed doors block it")}
         </>
       )}
+      <Sq icon="two" tip="Side by side|This plan next to another one, an older version or a real round" run={() => desk.ui.patch({ over: "compare", menu: null })} />
       <ViewMenu />
       <span className="seg" role="group" aria-label="View">
         <button className={ui.view3d ? "" : "on"} data-testid="view-2d" aria-pressed={!ui.view3d} onClick={() => desk.ui.patch({ view3d: false })}>

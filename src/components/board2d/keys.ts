@@ -43,7 +43,7 @@ export function onKeyDown(e: KeyboardEvent) {
       x: desk.cut,
       v: () => desk.paste(),
       a: desk.pickAll,
-      o: () => desk.ui.patch({ over: "library" }),
+      o: () => desk.ui.patch({ over: "library", libTab: "plans" }),
       s: () => desk.keep("Kept by hand"),
       enter: () => desk.ui.patch({ over: "present" }),
       "]": () => desk.order(1),

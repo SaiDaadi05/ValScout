@@ -8,12 +8,16 @@ import { setFive, swapAgent, swapSides } from "@/lib/plan/edit";
 import { factsOf } from "@/lib/plan/facts";
 import type { Slot, Team } from "@/lib/plan/types";
 import { agentName } from "@/lib/playcall/names";
-import { OPP, OUR } from "../playcall/colors";
+import { OUR } from "../playcall/colors";
 import { cx } from "../playcall/kit";
 import { hands } from "./Canvas";
 import { type Armed, desk } from "./desk";
 import { Ic } from "./Ic";
+import { colorOf } from "./marks";
 import { useStore } from "./store";
+
+/** The match data and the icons spell some abilities differently. */
+const sameAbility = (a: string, b: string) => a === b || (abilitySpec(a)?.name ?? a) === (abilitySpec(b)?.name ?? b);
 
 /** A round portrait. Dashed: not on the map yet. */
 export function Face({ agent, size = 32, color = OUR, dash, dim }: { agent: string; size?: number; color?: string; dash?: boolean; dim?: boolean }) {
@@ -137,7 +141,7 @@ function Row({ s, team, on }: { s: Slot; team: Team; on: boolean }) {
   const page = plan.pages.find((g) => g.id === doc.page) ?? plan.pages[0];
   const o = page.objs.find((x) => x.kind === "agent" && x.team === team && x.agent === s.agent);
   const kit = icons.agents().find((a) => a.key === s.agent)?.abilities ?? [];
-  const color = team === plan.us ? OUR : OPP;
+  const color = colorOf(team, plan);
   const armed = ui.armed?.team === team && ui.armed.agent === s.agent ? ui.armed : null;
   const mine: Armed = { kind: "agent", team, agent: s.agent, name: s.name };
   return (
@@ -165,10 +169,10 @@ function Row({ s, team, on }: { s: Slot; team: Team; on: boolean }) {
         </b>
         <span>
           {kit.map((a) => {
-            const uses = page.objs.filter((x) => x.kind === "ability" && x.team === team && x.agent === s.agent && x.ability === a.name);
+            const uses = page.objs.filter((x) => x.kind === "ability" && x.team === team && x.agent === s.agent && sameAbility(x.ability, a.name));
             const gone = uses.filter((x) => x.kind === "ability" && lifeOf(x).on <= t).length;
             const it: Armed = { kind: "ability", team, agent: s.agent, name: s.name, ability: a.name, by: o?.id };
-            const isOn = armed?.kind === "ability" && armed.ability === a.name;
+            const isOn = armed?.kind === "ability" && sameAbility(armed.ability!, a.name);
             return (
               <button key={a.slot} className="b2-pickup" aria-label={a.name} aria-pressed={isOn} data-tip={`${a.name}|${line(a.name)}`} onPointerDown={(e) => carry(e, it, () => desk.arm(isOn ? null : it))}>
                 <AbilityIcon name={a.name} on={isOn} dim={uses.length > 0 && gone === uses.length} count={uses.length} />
@@ -209,17 +213,17 @@ export function Kit() {
   const names = desk.fives;
   const side = (team: Team) => {
     const ours = team === plan.us;
-    const name = ours ? (names.usName ?? "Our team") : (plan.against?.name ?? names.against?.name ?? "Opponent");
+    const name = ours ? (plan.guest ?? names.usName ?? "Our team") : (plan.against?.name ?? names.against?.name ?? "Opponent");
     const five = plan.rosters[team];
     const missing = five.filter((s) => !page.objs.some((o) => o.kind === "agent" && o.team === team && o.agent === s.agent));
-    const known = ours ? names.us : names.them;
+    const known = ours ? (plan.guest ? [] : names.us) : names.them;
     const same = known.length > 0 && known.length === five.length && known.every((k) => five.some((s) => s.agent === k.agent));
     return (
       <section key={team} aria-label={name}>
         <div className="b2-kit-head">
-          <b className={ours ? "we" : "op"}>{name}</b>
+          <b className={ours ? (plan.guest ? "" : "we") : "op"}>{name}</b>
           <span>{team === "atk" ? "attack" : "defend"}</span>
-          {ours && (
+          {ours && !plan.round && (
             <button aria-label="Swap sides" data-tip="Swap sides|Turns the plan around: who attacks and who defends" onClick={() => desk.plan(swapSides)}>
               <Ic n="swap" s={15} />
             </button>

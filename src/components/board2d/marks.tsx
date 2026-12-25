@@ -3,9 +3,10 @@
 import { memo, type ReactNode } from "react";
 import { type AbilitySpec, abilitySpec } from "@/lib/abilityData";
 import { type Blockers, type P, cut, curved, heading, len, path, rounded, view } from "@/lib/plan/geo";
+import type { Side } from "@/lib/plan/labels";
 import type { PlanMap } from "@/lib/plan/maps";
 import { type Shape, shapesOf } from "@/lib/plan/place";
-import type { AbilityObj, Basis, Dash } from "@/lib/plan/types";
+import type { AbilityObj, Basis, Dash, Plan } from "@/lib/plan/types";
 import { DEEP, INK, OPP, OUR } from "../playcall/colors";
 import { NS, floorClip, pin, pinTurned } from "./MapArt";
 
@@ -13,7 +14,6 @@ export const GOLD = "#FACC15";
 /** the recorded team that is neither ours nor the opponent */
 export const THIRD = "#D3DEEE";
 const CASE = "#060A12";
-export type Side = "b" | "t" | "l" | "r";
 
 /** Words on the map, readable over anything. */
 export const Txt = ({ p, children, color = INK, size = 11.5, dx = 0, dy = 0, anchor = "middle", weight = 650 }: { p: P; children: ReactNode; color?: string; size?: number; dx?: number; dy?: number; anchor?: "middle" | "start" | "end"; weight?: number }) => (
@@ -229,7 +229,8 @@ export const arc = (c: P, r: number, k: number): string => {
   return `M${c[0]} ${c[1] - r}A${r} ${r} 0 ${k > 0.5 ? 1 : 0} 1 ${c[0] + Math.sin(a) * r} ${c[1] - Math.cos(a) * r}`;
 };
 
-export const colorOf = (team: "atk" | "def", us: "atk" | "def") => (team === us ? OUR : OPP);
+/** Blue is us and rose is the opponent, everywhere in the app. A third team in a recorded round is neither. */
+export const colorOf = (team: "atk" | "def", plan: Pick<Plan, "us" | "guest">) => (team === plan.us ? (plan.guest ? THIRD : OUR) : OPP);
 export const unsure = (b?: Basis) => b === "guess" || b === "estimated";
 export { abilitySpec };
 /** How far a cast can go. */

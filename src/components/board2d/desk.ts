@@ -36,16 +36,18 @@ import {
 } from "@/lib/plan/edit";
 import { downAt, eventsOf, poseAt, stamp, walkTo } from "@/lib/plan/clock";
 import { type P, dist, len } from "@/lib/plan/geo";
-import { type PlanMap, calloutAt, loadMap } from "@/lib/plan/maps";
+import { type PlanMap, calloutAt, loadMap, onFloor } from "@/lib/plan/maps";
 import { type Shelf, loadShelf, plansKey, readPlan, saveShelf, takeIncoming } from "@/lib/plan/persist";
 import { casterOf, landing, turns } from "@/lib/plan/place";
-import type { AbilityObj, AgentObj, Dash, Obj, Page, Plan, Slot, Team, Vec2 } from "@/lib/plan/types";
+import type { AbilityObj, AgentObj, Basis, Dash, Obj, Page, Plan, Slot, Team, Vec2 } from "@/lib/plan/types";
 import { type Inset, type View, between, fit, hold, turnTo, zoomAt } from "@/lib/plan/view";
 import { Store } from "./store";
 
 export type Tool = "select" | "path" | "arrow" | "pen" | "zone" | "shape" | "text" | "mark" | "ruler" | "eye" | "spike" | "erase";
 export type Tab = "clock" | "map" | "them" | "check" | "notes";
-export type Over = "library" | "present" | "keys" | "compare" | "export" | null;
+export type Over = "library" | "present" | "keys" | "compare" | null;
+/** What the open plan is compared with. */
+export type Other = { kind: "plan"; id: string; page?: string; v?: number } | { kind: "round"; id: string };
 export interface Armed {
   kind: "agent" | "ability";
   team: Team;
@@ -115,6 +117,8 @@ interface Ui {
   show: Shown;
   look: Look;
   over: Over;
+  /** what the list of plans opens on */
+  libTab: "plans" | "rounds" | "start";
   menu: { x: number; y: number; at: Vec2; id: number | null } | null;
   /** a short word about what just happened, with a way back */
   note: { text: string; undo?: boolean; at: number } | null;
@@ -122,6 +126,19 @@ interface Ui {
   typing: number | null;
   /** a step that needs a yes first */
   asking: "clear" | "plan" | "page" | null;
+}
+/** Which parts of the opponent's rounds are on the map. */
+export interface Scout {
+  heat: boolean;
+  spots: boolean;
+  used: boolean;
+  moves: boolean;
+  first: boolean;
+  plants: boolean;
+  /** one of their players only */
+  who: string | null;
+  site: string | null;
+  won: "all" | "won" | "lost";
 }
 interface Clock {
   t: number;
@@ -137,11 +154,23 @@ export const DEFAULT_LOOK = LOOK;
 export const COLORS = ["#38BDF8", "#FB7185", "#FACC15", "#4ADE80", "#EAF0F9"];
 const NONE: ReadonlySet<number> = new Set();
 
+/** Something from a recorded round or a habit that staff move is no longer recorded: from then on it is our plan, or our guess about them. */
+function madeOurs(was: Obj, is: Obj, us: Team): Obj {
+  if (is === was) return is;
+  const basis = (team: Team): Basis => (team === us ? "placed" : "guess");
+  if (is.kind === "agent" && was.kind === "agent" && is.basis !== "placed" && is.basis !== "guess" && (is.x !== was.x || is.y !== was.y || is.moves !== was.moves)) return { ...is, basis: basis(is.team), soft: undefined, often: undefined };
+  // moved by hand, it is where staff want it to land, not where it was thrown from
+  if (is.kind === "ability" && was.kind === "ability" && is.thrown && (is.x !== was.x || is.y !== was.y)) return { ...is, basis: basis(is.team), thrown: undefined };
+  return is;
+}
+
 const quiet = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 class Desk {
   doc = new Store<Doc | null>(null);
-  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, view3d: false, no3d: null, show: SHOW, look: LOOK, over: null, menu: null, note: null, typing: null, asking: null });
+  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, view3d: false, no3d: null, show: SHOW, look: LOOK, over: null, libTab: "plans", menu: null, note: null, typing: null, asking: null });
+  scout = new Store<Scout>({ heat: true, spots: true, used: false, moves: false, first: false, plants: false, who: null, site: null, won: "all" });
+  cmp = new Store<{ b: Other | null; how: "side" | "over"; by: "plant" | "clock" }>({ b: null, how: "side", by: "plant" });
   clock = new Store<Clock>({ t: 0, playing: false, rate: 1 });
   view = new Store<View>({ w: 0, h: 0, x: 500, y: 500, z: 0.8, turn: 0, whole: true });
   /** where the pointer is on the map, while something is being placed or measured */
@@ -176,6 +205,7 @@ class Desk {
     const now = plans.find((p) => p.id === open) ?? plans[0];
     this.doc.set({ map, m, hist: begin(now), shelf: plans, page: now.pages[0].id, saved: now.saved, dirty: false });
     this.ui.patch({ sel: NONE, armed: null, menu: null, typing: null, tool: "select" });
+    this.cmp.patch({ b: null });
     this.clock.patch({ t: now.pages[0].start, playing: false });
     this.whole(false);
   }
@@ -283,7 +313,8 @@ class Desk {
   };
   set = (ids: Iterable<number>, f: (o: Obj) => Obj, tag: string | null = null) => {
     const s = new Set(ids);
-    this.edit((g) => patch(g, s, (o) => (o.lock ? o : f(o))), tag);
+    const us = this.now?.plan.us ?? "def";
+    this.edit((g) => patch(g, s, (o) => (o.lock ? o : madeOurs(o, f(o), us))), tag);
   };
   add = (make: (id: number) => Obj | Obj[], then: { pick?: boolean; tag?: string } = {}) => {
     const n = this.now;
@@ -444,14 +475,18 @@ class Desk {
     const c = n.m.file.callouts.find((x) => (team === "atk" ? /^attacker/i : /^defender/i).test(x.name));
     const missing = n.plan.rosters[team].filter((s) => !n.page.objs.some((o) => o.kind === "agent" && o.team === team && o.agent === s.agent));
     if (!c || !missing.length) return;
-    const gap = 3.4 * n.m.unit;
+    const gap = 6.2 * n.m.unit;
+    // two rows, three in front, so faces and names stay apart
+    const front = Math.min(3, missing.length);
+    const back = missing.length - front;
+    const out = team === "atk" ? -1 : 1;
+    const y0 = c.v * 1000 + out * gap * 0.4;
     this.add((id) =>
       missing.map((s, i): AgentObj => {
-        // a row of up to five, kept on the floor
-        const want: P = [c.u * 1000 + (i - (missing.length - 1) / 2) * gap, c.v * 1000];
+        const want: P = i < front ? [c.u * 1000 + (i - (front - 1) / 2) * gap, y0] : [c.u * 1000 + (i - front - (back - 1) / 2) * gap, y0 - out * gap];
         const way = walkTo(n.m, [c.u * 1000, c.v * 1000], want);
-        const at = len(way) > dist(way[0], want) * 1.5 ? ([c.u * 1000, c.v * 1000 + (i - 2) * gap] as P) : want;
-        const [x, y] = n.m.tf.boxToWorld(at);
+        const at = len(way) > dist(way[0], want) * 1.5 ? ([c.u * 1000, c.v * 1000 + (i - 2) * gap * 0.5] as P) : want;
+        const [x, y] = n.m.tf.boxToWorld(onFloor(n.m, at));
         return { kind: "agent", id: id + i, team, agent: s.agent, name: s.name, x, y, yaw: this.facing(team), moves: [], looks: [], basis: team === n.plan.us ? "placed" : "guess" };
       }),
     );
@@ -548,6 +583,11 @@ class Desk {
     const p = this.plans().find((x) => x.id === id);
     if (p) this.addPlan({ ...structuredClone(p), id: uid(), name: `${p.name} copy`, made: Date.now(), saved: Date.now() });
   };
+  rename = (id: string, name: string) => {
+    const d = this.doc.get();
+    if (d?.hist.now.id === id) this.plan((p) => ({ ...p, name }), "name");
+    else this.put((x) => ({ ...x, shelf: x.shelf.map((p) => (p.id === id ? { ...p, name } : p)) }));
+  };
   delPlan = (id: string) => {
     const d = this.doc.get();
     if (!d) return;
@@ -637,7 +677,10 @@ class Desk {
     const t0 = performance.now();
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / ms);
-      this.view.set(k >= 1 ? to : { ...between(from, to, 1 - (1 - k) ** 3), whole: false });
+      // the window may have changed size on the way
+      const { w, h } = this.view.get();
+      const end = { ...to, w, h };
+      this.view.set(k >= 1 ? (to.whole ? this.fitted(end) : end) : { ...between(from, to, 1 - (1 - k) ** 3), w, h, whole: false });
       if (k < 1) this.anim = requestAnimationFrame(step);
     };
     this.anim = requestAnimationFrame(step);
