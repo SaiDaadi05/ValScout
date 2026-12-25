@@ -75,14 +75,14 @@ export interface AbilityObj extends Common {
   lift?: number;
   /** the player who uses it */
   by?: number;
-  /** second it is used */
+  /** second it is up, the moment teams call. It is cast a little earlier, see clock.ts */
   t: number;
   /** seconds it lasts when set by hand, null = until the end */
   dur?: number | null;
   /** steered abilities: the way it flies or runs, after the first point */
   path?: Vec2[];
-  /** walls that bend: how far the far end swings from the aim, in degrees */
-  bend?: number;
+  /** metres, for abilities whose length the player picks */
+  len?: number;
   /** range rings hidden */
   quiet?: boolean;
   basis?: Basis;
