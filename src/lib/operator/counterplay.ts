@@ -24,6 +24,8 @@ export interface Observed {
   k: number;
   n: number;
   rounds: OpRound[];
+  /** all n rounds it was looked for in, those without it too */
+  among: OpRound[];
 }
 export interface Answer {
   text: string;
@@ -89,7 +91,7 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
     if (out.length < 2) out.push({ text: general, basis: "general" });
     return out.slice(0, 3);
   }
-  const observed = (text: string, rounds: OpRound[], n: number): Observed => ({ text, k: rounds.length, n, rounds });
+  const observed = (text: string, rounds: OpRound[], among: OpRound[]): Observed => ({ text, k: rounds.length, n: among.length, rounds, among });
 
   function afterContact(os: OpRound[]) {
     const all = V.reactions(os, "contact");
@@ -97,7 +99,7 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
     const outs = V.outcomes(all);
     const move = outs.find((x) => x.move === "back" || x.move === "rotates") ?? null;
     const stay = alive.filter((x) => x.move === "stays" || x.move === "repeeks");
-    return { all, alive, move, stay };
+    return { all, alive, move, stay, ran: all.map((x) => x.o), lived: alive.map((x) => x.o) };
   }
 
   function build(os: OpRound[], setups: Setup[], tells: Tell[]): Counter[] {
@@ -124,16 +126,16 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: `setup.${s.key}`,
         aim: forward ? "Deny it the early angle" : alone ? "Cut it off from help" : "Force it off the angle",
         threat: s.name,
-        recognise: s.marks.length ? [observed(s.marks[0], s.rounds, s.of)] : [],
+        recognise: s.marks.length ? [observed(s.marks[0], s.rounds, s.among)] : [],
         tell: locate(s.z),
         observed: [
-          observed(`Opens at ${spot}`, s.rounds, s.of),
-          ...(s.contact.length ? [observed(`First contact by 1:20${t !== null ? `, usually around ${clock(t)}` : ""}`, early, s.rounds.length)] : []),
-          observed("Lives", s.survived, s.rounds.length),
+          observed(`Opens at ${spot}`, s.rounds, s.among),
+          ...(s.contact.length ? [observed(`First contact by 1:20${t !== null ? `, usually around ${clock(t)}` : ""}`, early, s.rounds)] : []),
+          observed("Lives", s.survived, s.rounds),
         ],
         why: s.weakness ? `They lose ${s.weakness.c.a.k} of ${s.weakness.c.a.n} when ${s.weakness.text}, ${s.weakness.c.b.k} of ${s.weakness.c.b.n} otherwise.` : `They lost ${s.lost.length} of these ${s.rounds.length} rounds.`,
         answers: answersFor(s.rounds, habits, `Clear ${spot} with utility before anybody peeks, and never dry`),
-        next: a.move && a.move.list.length >= 3 ? observed(`${a.move.label} after the first contact`, a.move.list.map((x) => x.o), a.all.length) : null,
+        next: a.move && a.move.list.length >= 3 ? observed(`${a.move.label} after the first contact`, a.move.list.map((x) => x.o), a.ran) : null,
         beat: s.lost,
         held: s.won,
         setup: s,
@@ -159,14 +161,15 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         const there = hits.filter((x) => x.z === best.s.z).map((x) => x.o);
         const into = hits.filter((x) => x.z === best.z).map((x) => x.o);
         const c = contrast(trials(there), trials(into));
-        const thin = best.at.filter((o) => S.readable(o, 15) && (best.s.key.endsWith(".none") ? S.around(o, 15, best.s.z) === 0 : S.around(o, 15, best.s.z) <= 1));
+        const seen = best.at.filter((o) => S.readable(o, 15));
+        const thin = seen.filter((o) => (best.s.key.endsWith(".none") ? S.around(o, 15, best.s.z) === 0 : S.around(o, 15, best.s.z) <= 1));
         out.push({
           key: "opposite",
           aim: "Attack where it is not",
           threat: `Operator ${inZone(best.z)}, ${best.s.text.toLowerCase()}`,
-          recognise: [observed(`${best.s.text} at 1:25`, thin, best.s.c.a.n)],
+          recognise: [observed(`${best.s.text} at 1:25`, thin, seen)],
           tell: locate(best.z),
-          observed: [observed(`${best.s.text}, against ${best.s.c.b.k} of ${best.s.c.b.n} with the Operator elsewhere`, thin, best.s.c.a.n)],
+          observed: [observed(`${best.s.text}, against ${best.s.c.b.k} of ${best.s.c.b.n} with the Operator elsewhere`, thin, seen)],
           why: `Fewer players ${inZone(best.s.z)} when the Operator commits ${inZone(best.z)}.`,
           answers: [
             there.length >= 4 && into.length >= 4 && works(c)
@@ -193,9 +196,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: "again",
         aim: "Punish the same angle",
         threat: "It stays, or comes back to the same spot",
-        recognise: [observed("Still there 10 s after the first contact", again, a.alive.length)],
+        recognise: [observed("Still there 10 s after the first contact", again, a.lived)],
         tell: null,
-        observed: [observed("Same spot 10 s after the first contact, when it lives", again, a.alive.length)],
+        observed: [observed("Same spot 10 s after the first contact, when it lives", again, a.lived)],
         why: "The next peek comes from a place you already know.",
         answers: answersFor(again, [{ text: "Hold your flash until it has fired, then use it on the same spot", basis: "habit" }], "Pre-aim the spot and swing with two"),
         next: null,
@@ -213,9 +216,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: "fallback",
         aim: "Cut off the way out",
         threat: `It falls back to ${H.place(a.move.callout)}`,
-        recognise: [observed(`Off the spot${t !== null ? ` after about ${Math.round(t)} s` : ""}`, L, a.all.length)],
+        recognise: [observed(`Off the spot${t !== null ? ` after about ${Math.round(t)} s` : ""}`, L, a.ran)],
         tell: null,
-        observed: [observed(`Goes to ${H.place(a.move.callout)} within 10 s of the first contact`, L, a.all.length)],
+        observed: [observed(`Goes to ${H.place(a.move.callout)} within 10 s of the first contact`, L, a.ran)],
         why: "The way out is known before the fight starts.",
         answers: answersFor(L, [{ text: `Save area denial for ${H.place(a.move.callout)} and use it as soon as the Operator has fired`, basis: "habit" }], "Push the space it leaves right away, with two"),
         next: null,
@@ -238,9 +241,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: "recovery",
         aim: "Keep it on the ground",
         threat: "They pick the Operator up again",
-        recognise: [observed("The carrier dies", downs.map((x) => x.o), op.length)],
+        recognise: [observed("The carrier dies", downs.map((x) => x.o), op)],
         tell: null,
-        observed: [observed("A teammate picks it up after the carrier dies", back.map((x) => x.o), downs.length)],
+        observed: [observed("A teammate picks it up after the carrier dies", back.map((x) => x.o), downs.map((x) => x.o))],
         why: `An Operator costs them 4,700 credits. They got it back in ${back.length} of ${downs.length}.`,
         answers: [
           { text: share_.rate >= 0.35 ? "Watch the drop, or take it yourself: somebody comes for it" : "They rarely come back for it, so move on with the extra player", basis: "habit" },
@@ -250,7 +253,7 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
           ? observed(
               `Picked up after about ${Math.round(median(back.map(({ o, c }) => o.own.find((x) => x.from >= (c.to ?? 0) && x !== c)!.from - (c.to ?? 0))) ?? 0)} s`,
               back.map((x) => x.o),
-              downs.length,
+              downs.map((x) => x.o),
             )
           : null,
         beat: gone.filter(lost),
@@ -271,9 +274,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: "passive",
         aim: "Punish a passive Operator",
         threat: "It waits instead of fighting early",
-        recognise: [observed("No contact with the Operator by 1:15", late, op.length)],
+        recognise: [observed("No contact with the Operator by 1:15", late, op)],
         tell: null,
-        observed: [observed("No contact by 1:15", late, op.length)],
+        observed: [observed("No contact by 1:15", late, op)],
         why: "An Operator that waits gives up the ground in front of it.",
         answers: [
           { text: "Take the space it leaves free and make it guess, then hit late with utility", basis: c && works(c) ? "seen" : "habit", ...(c && works(c) ? { proof: { c, rounds: late } } : {}) },
@@ -297,9 +300,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         key: "two",
         aim: "Answer two Operators",
         threat: "Two Operators in one round",
-        recognise: [observed("Two at the barrier drop", two, op.length)],
+        recognise: [observed("Two at the barrier drop", two, op)],
         tell: null,
-        observed: [observed("On two parts of the map", apart, two.length)],
+        observed: [observed("On two parts of the map", apart, two)],
         why: "Two Operators are 9,400 credits and two players who do not want to fight up close.",
         answers: answersFor(two, [], "Fight close and fast, on the site with one of them, never through the long angles"),
         next: null,

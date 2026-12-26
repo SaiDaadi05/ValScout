@@ -172,7 +172,12 @@ test("rounds without a habit give almost no tells", () => {
 });
 
 test("findings never rest on too few rounds, and every one leads to its rounds", () => {
-  for (const f of defense(planted).findings) {
+  const O = open(planted);
+  const B = O.brief(1, EVERY_ROUND);
+  const from = { findings: B.findings, tells: B.tells.tells, counters: B.counters, setups: B.setups.setups };
+  const picked = [...from.tells.map((t) => `tell.${t.key}`), ...from.counters.map((c) => `counter.${c.key}`), ...from.setups.map((s) => `setup.${s.name}`)].map((k) => O.F.resolve(k, from)!);
+  assert.ok(picked.length > 6 && picked.every(Boolean));
+  for (const f of [...B.findings, ...picked]) {
     assert.ok(f.n >= 6, f.text);
     assert.ok(f.k <= f.n && f.k > 0, f.text);
     assert.equal(f.right.length, f.k, f.text);

@@ -57,7 +57,11 @@ export function FindingMap({
   const { M, frames } = usePlaycall();
   const fill = useZoneFill();
   const s = f?.show;
-  const rounds = useMemo(() => (f && s && s.k !== "open" && s.k !== "money" && f.right.length + f.wrong.length ? [...f.right, ...f.wrong] : os), [f, s, os]);
+  const rounds = useMemo(() => {
+    if (!f || !s || s.k === "open" || s.k === "money" || !f.right.length) return os;
+    // a set-up or a threat is drawn from the rounds that have it
+    return s.k === "setup" || s.k === "counter" ? f.right : [...f.right, ...f.wrong];
+  }, [f, s, os]);
   const marks = useOpenings(rounds);
   const groups = useMemo(() => O.P.groups(marks), [O, marks]);
   const heat = useMemo(() => ({ points: marks, sigma: 2.4, opacity: 0.85 }), [marks]);

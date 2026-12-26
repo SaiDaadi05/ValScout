@@ -17,6 +17,8 @@ export interface Setup {
   rounds: OpRound[];
   /** all rounds it could have come up in */
   of: number;
+  /** those rounds */
+  among: OpRound[];
   callout: number;
   z: string;
   /** the round closest to all the others */
@@ -236,6 +238,7 @@ export function createSetups(M: Model, H: Holders, P: Positions, U: Utility, S: 
       marks,
       rounds,
       of: of.length,
+      among: of,
       callout,
       z,
       typical,

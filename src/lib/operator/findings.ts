@@ -1,7 +1,7 @@
 import { clock, count, pct } from "../playcall/math.ts";
 import type { Model } from "../playcall/model.ts";
 import { abilityName, inZone } from "../playcall/names.ts";
-import type { Counter } from "./counterplay.ts";
+import type { Counter, Observed } from "./counterplay.ts";
 import type { Economy, EcoPattern } from "./economy.ts";
 import { contrast, LEVEL_ORDER, share, type Level } from "./evidence.ts";
 import type { Entry } from "./ledger.ts";
@@ -69,6 +69,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
         ? `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: think Operator ${t.target.short}.`
         : `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: ${t.c.a.rate >= 0.5 ? `expect that ${t.target.short}` : `${t.target.short} more often than usual`}. ${t.response}`,
   });
+  const rest = (o: Observed) => o.among.filter((x) => !o.rounds.includes(x));
   const ofCounter = (c: Counter): Omit<Finding, "score"> => ({
     key: `counter.${c.key}`,
     topic: "weak",
@@ -78,8 +79,8 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
     against: c.observed[0].text.replace(/^./, (x) => x.toLowerCase()),
     base: null,
     level: c.level,
-    right: c.beat,
-    wrong: c.held,
+    right: c.observed[0].rounds,
+    wrong: rest(c.observed[0]),
     view: "counterplay",
     show: { k: "counter", counter: c },
     brief: `${c.answers[0].text}.`,
@@ -93,8 +94,8 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
     against: `they won ${x.won.length} of ${x.rounds.length}`,
     base: null,
     level: x.level,
-    right: x.won,
-    wrong: x.lost,
+    right: x.rounds,
+    wrong: x.among.filter((o) => !x.rounds.includes(o)),
     view: "utility",
     show: { k: "setup", setup: x },
     brief: x.weakness ? `They lose it when ${x.weakness.text}.` : `${x.marks[0] ?? x.name}.`,
@@ -299,7 +300,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
           base: proof ? proof.c.b.rate : null,
           level: proof ? proof.c.level : weak.level,
           right,
-          wrong: proof ? proof.rounds.filter((x) => x.r.w) : [],
+          wrong: proof ? proof.rounds.filter((x) => x.r.w) : rest(o),
           view: "counterplay",
           show: { k: "counter", counter: weak },
           brief: `${weak.answers[0].text}.`,
