@@ -126,11 +126,16 @@ export function Track({ o, clock: c }: { o: OpRound; clock: ReplayClock }) {
   const { O } = useOperator();
   const { ability: icon } = useIcons();
   const beats = useMemo(() => O.W.beats(o), [O, o]);
-  const throws = useMemo(() => O.W.throws(o), [O, o]);
+  // what is thrown far from the Operator stays a dot on the line, so the rest can be read
+  const [throws, far] = useMemo(() => {
+    const all = O.W.throws(o);
+    return [all.filter((q) => q.relation !== "away"), all.filter((q) => q.relation === "away")];
+  }, [O, o]);
   const { max, jump, p } = c;
   const r = o.r;
   const [name, left] = [64, 142];
   const drag = useDrag((x) => jump(x * max));
+  const about = ({ q, relation, tip }: (typeof throws)[number]) => `${tip} ${q.t <= 0 ? "before the barriers drop" : `at ${clock(q.t, r.pt)}`}|${RELATION_TEXT[relation]}`;
   return (
     <div className="op-track">
       <Fit>
@@ -190,12 +195,14 @@ export function Track({ o, clock: c }: { o: OpRound; clock: ReplayClock }) {
                     <line x1={x(r.pt)} x2={x(r.pt)} y1="2" y2="88" stroke="#fff" strokeWidth="1.5" strokeDasharray="3 3" />
                   </g>
                 )}
+                {far.map((f, i) => (
+                  <circle key={i} cx={f.q.t > 0 ? x(f.q.t) : name + 8 + ((i * 9) % (left - name - 24))} cy="43" r="3" fill={INK3} data-tip={about(f)} />
+                ))}
                 {throws.map(({ q, relation, tip }, i) => {
                   const src = icon(q.a)?.src;
-                  const close = relation !== "away";
                   return (
-                    <g key={i} transform={`translate(${at[i].x} ${at[i].row ? 52 : 34})`} opacity={close ? 1 : 0.45} data-tip={`${tip} ${q.t <= 0 ? "before the barriers drop" : `at ${clock(q.t, r.pt)}`}|${RELATION_TEXT[relation]}`}>
-                      <rect x="-8.5" y="-8.5" width="17" height="17" rx="3" fill={DEEP} stroke={relation === "support" ? "#fff" : relation === "away" ? INK3 : OPP} strokeWidth={relation === "support" ? 2 : 1.2} />
+                    <g key={i} transform={`translate(${at[i].x} ${at[i].row ? 52 : 34})`} data-tip={about({ q, relation, tip })}>
+                      <rect x="-8.5" y="-8.5" width="17" height="17" rx="3" fill={DEEP} stroke={relation === "support" ? "#fff" : OPP} strokeWidth={relation === "support" ? 2 : 1.2} />
                       {src && <image href={src} x="-6.5" y="-6.5" width="13" height="13" />}
                     </g>
                   );

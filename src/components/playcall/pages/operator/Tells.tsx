@@ -11,7 +11,7 @@ import { cx, Fit, Row, Seg } from "../../kit";
 import { setOf, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { useOpenings } from "./FindingMap";
-import { ByGame, Count, Cues, LevelMark, Marks, PinButton, Quiet, roundLine, Share, Throws, useProof, useZoneFill } from "./parts";
+import { ByGame, Count, Cues, LevelMark, Marks, More, PinButton, Quiet, roundLine, Share, Throws, useProof, useZoneFill } from "./parts";
 import { Controls, ReplayMap, Track, useReplay, useReplayKeys } from "./Replay";
 
 /** Short name of what a tell says, for the list. */
@@ -21,15 +21,22 @@ const says = (x: Tell) => x.target.short;
 export function TellsView() {
   const { O, B, pick, set } = useOperator();
   const [kind, setKind] = useState<TellKind | "all">("all");
+  const [tail, setTail] = useState(false);
   const { tells, tried } = B.tells;
   const has = KINDS.filter((k) => tells.some((x) => x.target.kind === k.key));
   const list = kind === "all" || !has.some((k) => k.key === kind) ? [...tells] : tells.filter((x) => x.target.kind === kind);
   // where it is matters most in the round, so that question comes first
   const order = (x: Tell) => KINDS.findIndex((k) => k.key === x.target.kind);
   list.sort((a, b) => order(a) - order(b) || b.score - a.score);
-  const live = list.filter((x) => x.sight !== "record");
-  const record = list.filter((x) => x.sight === "record");
-  const cur = list.find((x) => x.key === pick.tell) ?? live[0] ?? record[0];
+  const cur = list.find((x) => x.key === pick.tell);
+  // one cue can answer two questions. The list names it once and keeps the rest back
+  const short = (rows: Tell[], n: number) => {
+    const once = rows.filter((x, i) => rows.findIndex((y) => y.cue.label === x.cue.label) === i).slice(0, n);
+    return kind !== "all" || tail ? rows : cur && rows.includes(cur) && !once.includes(cur) ? [...once, cur] : once;
+  };
+  const live = short(list.filter((x) => x.sight !== "record"), 5);
+  const record = short(list.filter((x) => x.sight === "record"), 3);
+  const shown = cur ?? live[0] ?? record[0];
   const checks = useMemo(
     () =>
       (["location", "presence"] as const).flatMap((k) => {
@@ -38,7 +45,7 @@ export function TellsView() {
       }),
     [O, B],
   );
-  if (!cur)
+  if (!shown)
     return (
       <Quiet title="No reliable tell in these rounds">
         {tried ? `${tried} possible cues were tried on ${plural(B.rounds.length, "round")}. None says clearly more than a guess.` : "There are too few Operator rounds to try any."} Clear a filter to look at more rounds.
@@ -61,7 +68,7 @@ export function TellsView() {
                 <div key={label}>
                   <h3>{label}</h3>
                   {rows.map((x) => (
-                    <button key={x.key} className={cx(x === cur && "on")} aria-pressed={x === cur} onClick={() => set({ tell: x.key })}>
+                    <button key={x.key} className={cx(x === shown && "on")} aria-pressed={x === shown} onClick={() => set({ tell: x.key })}>
                       <Cues icons={x.cue.icons} size={24} />
                       <span>
                         <b>{x.cue.label}</b>
@@ -74,6 +81,7 @@ export function TellsView() {
                 </div>
               ),
           )}
+          {kind === "all" && <More n={tail ? 1 : list.length - live.length - record.length} open={tail} set={setTail} />}
         </div>
         <p className="small" data-tip="How they were found|Every cue is tried on every question. The levels allow for the number of tries, so luck gets few through. Rounds in which the Operator had already shown itself do not count. For the check on later matches, tells are found again in the first half of the matches only.">
           {tried} cues tried, {tells.length} kept.
@@ -87,7 +95,7 @@ export function TellsView() {
           {checks.length > 0 && "."}
         </p>
       </div>
-      <OneTell key={cur.key} x={cur} />
+      <OneTell key={shown.key} x={shown} />
     </div>
   );
 }

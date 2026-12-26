@@ -265,6 +265,36 @@
     color: var(--ink3);
     font-variant-numeric: tabular-nums;
   }
+  .op-tail {
+    padding: 7px 0;
+    font-size: 13.5px;
+    color: var(--ink3);
+  }
+  .op-list .op-tail {
+    width: auto;
+    margin: 0;
+    padding: 6px 0;
+    font-size: 13.5px;
+    color: var(--ink3);
+    background: none;
+  }
+  .op-tail:hover,
+  .op-list .op-tail:hover {
+    color: #fff;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .op-draw {
+    display: grid;
+    gap: 11px;
+  }
+  .op-draw .pick-list em {
+    width: 70px;
+  }
+  .op-none {
+    padding: 12px 0 6px;
+  }
   .op-words {
     display: flex;
     flex-wrap: wrap;
@@ -399,24 +429,6 @@
     align-items: center;
     gap: 5px;
     font-variant-numeric: tabular-nums;
-  }
-  .op-examples {
-    display: grid;
-    gap: 1px;
-  }
-  .op-examples button {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    padding: 3px 0;
-    color: var(--ink2);
-  }
-  .op-examples button:hover {
-    color: #fff;
-  }
-  .op-examples em {
-    font-style: normal;
-    color: var(--ink3);
   }
   .op-one-line {
     white-space: nowrap;
@@ -885,21 +897,6 @@
     font-size: 13px;
     color: var(--ink2);
   }
-  .op-zones {
-    display: flex;
-    justify-content: center;
-    gap: 26px;
-    font-size: 13px;
-    color: var(--ink3);
-    font-variant-numeric: tabular-nums;
-  }
-  .op-zones b {
-    font-weight: 640;
-    color: var(--ink2);
-  }
-  .op-zones .on b {
-    color: #fff;
-  }
 
   /* tells */
   .op-tells {
@@ -1258,8 +1255,8 @@
   }
   .op-sources {
     display: grid;
-    grid-template-columns: 320px 260px 1fr;
-    gap: 36px;
+    grid-template-columns: 320px 1fr;
+    gap: 72px;
     border-top: 1px solid var(--hl);
     padding-top: 14px;
     flex: none;
@@ -1279,32 +1276,9 @@
   .op-sources > div:first-child b {
     text-align: right;
   }
-  .op-firsts {
-    display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: 4px;
-    align-items: end;
-    height: 80px;
-  }
-  .op-firsts span {
-    display: grid;
-    gap: 5px;
-    justify-items: center;
-  }
-  .op-firsts i {
-    display: block;
-    width: 100%;
-    min-height: 1px;
-    background: var(--them);
-  }
-  .op-firsts em {
-    font-style: normal;
-    font-size: 11px;
-    color: var(--ink3);
-  }
   .op-money p {
     display: grid;
-    grid-template-columns: 74px 1fr;
+    grid-template-columns: 82px 1fr;
     gap: 10px;
     font-size: 14px;
     line-height: 1.3;

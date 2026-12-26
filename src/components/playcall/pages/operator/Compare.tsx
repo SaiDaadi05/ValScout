@@ -11,7 +11,7 @@ import { Ability, cx, Fit, Pick } from "../../kit";
 import { setOf, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { useOpenings } from "./FindingMap";
-import { LevelMark, Marks, Quiet, spread, Throws, useProof } from "./parts";
+import { LevelMark, Marks, More, Quiet, spread, Throws, useProof } from "./parts";
 
 const WHEN = [
   ["start", "up to 1:20", 0, 20],
@@ -59,6 +59,8 @@ export function Compare({ parts }: { parts: ReactNode }) {
   const [use, setUse] = useState<Use | "all">("all");
   const [by, setBy] = useState<By>("all");
   const [zone, setZone] = useState("all");
+  const [narrow, setNarrow] = useState(false);
+  const [tail, setTail] = useState(false);
   const known = (c: Condition | undefined) => c && options.some(([k]) => k === c);
   const a = known(chosen?.a) ? chosen!.a : first;
   const b = known(chosen?.b) ? chosen!.b : against;
@@ -80,8 +82,9 @@ export function Compare({ parts }: { parts: ReactNode }) {
   const name = (c: Condition) => options.find(([k]) => k === c)?.[1] ?? "";
   const short = (c: Condition) => name(c).replace(/^(the|an|a) /, "").replace(/^./, (x) => x.toUpperCase());
   const openings = [useOpenings(A), useOpenings(rest)];
-  const top = list.filter((r) => r.c.level !== "thin").slice(0, 6);
-  const shown = cur ? [cur] : top.length ? top : list.slice(0, 5);
+  const top = list.filter((r) => r.c.level !== "thin");
+  const lines = tail || (cur && !top.includes(cur)) ? list : top;
+  const shown = cur ? [cur] : top.slice(0, 6);
   const chains = useMemo(() => O.U.chains(A, { to: Math.max(20, to) }).slice(0, 2), [O, A, to]);
   return (
     <div className="op-compare">
@@ -89,16 +92,24 @@ export function Compare({ parts }: { parts: ReactNode }) {
         {parts}
         <div className="op-asks">
           <span>With</span>
-        <Pick value={a} on={(k) => setChosen({ a: k, b })} options={options.filter(([k]) => k !== b)} />
-        <span>against</span>
-        <Pick value={b} on={(k) => setChosen({ a, b: k })} options={options.filter(([k]) => k !== a)} />
-        <span>thrown</span>
-        <Pick value={when} on={setWhen} options={WHEN.map(([k, text]) => [k, text] as const)} />
-        <span className="op-asks-more">
-          <Pick value={use} on={setUse} options={[["all", "Every kind"], ...kinds.map((u) => [u, USE_NAME[u]] as const)]} />
-          <Pick value={by} on={setBy} options={[["all", "Everyone"], ...M.them.roster.filter((n) => B.rounds.some((o) => o.r.pn.indexOf(n) < 5 && o.r.pn.includes(n))).map((n) => [n, n] as const)]} />
-          <Pick value={zone} on={setZone} options={[["all", "From anywhere"], ...M.zones.map((z) => [z, inZone(z).replace(/^./, (x) => x.toUpperCase())] as const)]} />
-        </span>
+          <Pick value={a} on={(k) => setChosen({ a: k, b })} options={options.filter(([k]) => k !== b)} />
+          <span>against</span>
+          <Pick value={b} on={(k) => setChosen({ a, b: k })} options={options.filter(([k]) => k !== a)} />
+          <span>thrown</span>
+          <Pick value={when} on={setWhen} options={WHEN.map(([k, text]) => [k, text] as const)} />
+          <span className="op-asks-more">
+            {narrow || use !== "all" || by !== "all" || zone !== "all" ? (
+              <>
+                <Pick value={use} on={setUse} options={[["all", "Every kind"], ...kinds.map((u) => [u, USE_NAME[u]] as const)]} />
+                <Pick value={by} on={setBy} options={[["all", "Everyone"], ...M.them.roster.filter((n) => B.rounds.some((o) => o.r.pn.indexOf(n) < 5 && o.r.pn.includes(n))).map((n) => [n, n] as const)]} />
+                <Pick value={zone} on={setZone} options={[["all", "From anywhere"], ...M.zones.map((z) => [z, inZone(z).replace(/^./, (x) => x.toUpperCase())] as const)]} />
+              </>
+            ) : (
+              <button className="link" onClick={() => setNarrow(true)}>
+                Narrow it down
+              </button>
+            )}
+          </span>
         </div>
       </div>
       {A.length < 4 || rest.length < 4 ? (
@@ -116,10 +127,12 @@ export function Compare({ parts }: { parts: ReactNode }) {
               <span />
             </div>
             <div className="op-abilities-list">
-              {list.map((r) => (
+              {lines.map((r) => (
                 <Line key={r.key} r={r} on={cur === r} set={() => set({ ability: cur === r ? null : r.a })} />
               ))}
               {!list.length && <Quiet title="Nothing thrown here">Widen the time or the kind of utility.</Quiet>}
+              {list.length > 0 && !top.length && !tail && <p className="small op-none">No ability is thrown clearly more in one of the two.</p>}
+              <More n={list.length - top.length} open={tail} set={setTail} text="more without a clear difference" />
             </div>
             {cur ? (
               <Detail
@@ -257,7 +270,7 @@ const WORD: Record<Exclude<Moment["kind"], "cast">, string> = { spot: "In positi
 /** What usually happens and when, one lane per group of rounds on the same clock. */
 export function Timeline({ lanes, to, on, set }: { lanes: [string, OpRound[]][]; to: number; on?: string | null; set?: (a: string | null) => void }) {
   const { O } = useOperator();
-  const data = useMemo(() => lanes.map(([name, os]) => ({ name, of: os.length, list: O.U.timeline(os, { to, max: 10 }).filter((m) => m.t <= to) })), [O, lanes, to]);
+  const data = useMemo(() => lanes.map(([name, os]) => ({ name, of: os.length, list: O.U.timeline(os, { to, max: 6 }).filter((m) => m.t <= to) })), [O, lanes, to]);
   return (
     <div className="op-time">
       <Fit>

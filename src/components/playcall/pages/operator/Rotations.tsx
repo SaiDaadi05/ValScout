@@ -52,7 +52,7 @@ export function RotationsView() {
       <div className="op-side">
         <div className="op-list" role="radiogroup" aria-label="After what">
           <h3>After</h3>
-          {TRIGGERS.map((t) => (
+          {TRIGGERS.filter((t) => (counts.get(t.key) ?? 0) > 0 || t.key === trigger).map((t) => (
             <button
               key={t.key}
               role="radio"

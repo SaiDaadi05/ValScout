@@ -3,7 +3,7 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import type { Shape } from "@/lib/operator/structure";
 import type { Condition } from "@/lib/operator/utility";
-import { clock, mean, pct, plural } from "@/lib/playcall/math";
+import { clock, pct, plural } from "@/lib/playcall/math";
 import { inZone } from "@/lib/playcall/names";
 import { GRAY } from "../../colors";
 import { Field, Formation } from "../../field";
@@ -16,7 +16,6 @@ import { Count, LevelMark, Quiet, Spots, useProof } from "./parts";
 
 /** Where the whole team stands, one map per part of the map the Operator opens on, all at the same scale. */
 export function FivePart() {
-  const { M } = usePlaycall();
   const { O, B } = useOperator();
   const proof = useProof();
   const { zones } = useConditions();
@@ -101,7 +100,7 @@ export function FivePart() {
             </div>
           </dl>
         )}
-        <p className="small">Only rounds in which all five have a record close to that second are counted. {M.them.name} players only.</p>
+        <p className="small">Only rounds in which all five have a record close to that second.</p>
       </div>
     </div>
   );
@@ -116,7 +115,6 @@ function Card({ title, os, z, t, on, pick }: { title: string; os: ReturnType<typ
   const rs = useMemo(() => os.map((o) => o.r), [os]);
   const main = O.H.players(os)[0]?.[0];
   const names = useMemo(() => M.them.roster.filter((n) => n !== main || !z), [M, main, z]);
-  const read = useMemo(() => os.filter((o) => O.S.readable(o, t)), [O, os, t]);
   const heat = useMemo(
     () => ({
       points: os.flatMap((o) =>
@@ -144,17 +142,6 @@ function Card({ title, os, z, t, on, pick }: { title: string; os: ReturnType<typ
           </Field>
         )}
       </Fit>
-      {read.length >= 3 && (
-        <p className="op-zones" data-tip={`Players around each part of the map at ${clock(t)}|On average, over ${plural(read.length, "round")} with a close record of all five`}>
-          {O.S.zones
-            .filter((q) => q !== "Spawn")
-            .map((q) => (
-              <span key={q} className={cx(q === z && "on")}>
-                {q} <b>{mean(read.map((o) => O.S.around(o, t, q))).toFixed(1)}</b>
-              </span>
-            ))}
-        </p>
-      )}
     </div>
   );
 }

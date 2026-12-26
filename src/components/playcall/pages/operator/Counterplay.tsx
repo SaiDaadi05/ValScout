@@ -120,7 +120,7 @@ function One({ c }: { c: Counter }) {
       <div className="op-inspect op-plan">
         <h2>{c.aim}</h2>
         <section>
-          <h3>How to recognise it</h3>
+          <h3>How to recognize it</h3>
           {c.tell ? (
             <button className="op-fact" onClick={() => show("tells", { tell: c.tell!.key })}>
               <Cues icons={c.tell.cue.icons} size={24} />
@@ -142,7 +142,7 @@ function One({ c }: { c: Counter }) {
           <h3>What they do</h3>
           {c.observed.slice(0, 3).map(line)}
           {c.next && line({ ...c.next, text: `Then: ${c.next.text.replace(/^./, (x) => x.toLowerCase())}` })}
-          <p className="small">{c.why}</p>
+          {!/^They lost \d+ of these/.test(c.why) && <p className="small">{c.why}</p>}
         </section>
         <section>
           <h3>What to do</h3>

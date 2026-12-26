@@ -11,7 +11,7 @@ import { Field } from "../../field";
 import { Agent, cx, Pick, Row, type Option } from "../../kit";
 import { useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
-import { Share, SpotNames, Spots, useProof } from "./parts";
+import { More, Share, SpotNames, Spots, useProof } from "./parts";
 
 interface Version {
   key: string;
@@ -115,6 +115,9 @@ export function VersionMap({ versions: { a, b }, w, h }: { versions: Versions; w
   );
 }
 
+/** What tells most about how somebody plays the Operator. The rest opens below. */
+const MAIN = ["forward", "first", "won", "company", "rotates", "kill", "lives", "wins"];
+
 const valueOf = (f: Fact) => (f.k !== undefined ? `${f.k}/${f.n}` : f.value == null ? "none" : f.unit === "s" ? `${Math.round(f.value)} s in` : `${Math.round(f.value)} ${f.unit}`);
 
 /** The short brief on one player, or on two next to each other. */
@@ -126,7 +129,9 @@ export function Profile({ versions: { player, a, b } }: { versions: Versions }) 
   const other = useMemo(() => (b ? O.Y.profile(b.player, B.op, b.keep) : null), [O, B, b]);
   const maps = useMemo(() => O.Y.everywhere(player), [O, player]);
   const top = A.spots[0];
-  const facts = A.facts.filter((f) => f.n > 0);
+  const [tail, setTail] = useState(false);
+  const known = A.facts.filter((f) => f.n > 0);
+  const facts = known.filter((f) => tail || MAIN.includes(f.key));
   const agent = A.agents[0]?.[0] ?? M.agentNow(M.them, a.player);
   const from = (f: Fact) => other?.facts.find((x) => x.key === f.key);
   return (
@@ -161,6 +166,7 @@ export function Profile({ versions: { player, a, b } }: { versions: Versions }) 
             </button>
           );
         })}
+        <More n={known.filter((f) => !MAIN.includes(f.key)).length} open={tail} set={setTail} />
       </div>
       <p className="small">
         {other

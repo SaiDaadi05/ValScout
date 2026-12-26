@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import { ANY, priceOn, type Cell, type Credits, type EcoPattern, type Situation, type Streak } from "@/lib/operator/economy";
 import type { Entry } from "@/lib/operator/ledger";
 import { HOW_NAME, type OpRound } from "@/lib/operator/ownership";
-import { day, pct, plural } from "@/lib/playcall/math";
+import { day, median, pct, plural } from "@/lib/playcall/math";
 import { title } from "@/lib/format";
 import { cx, Pick, Seg } from "../../kit";
 import { useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
-import { Count, LevelMark, Quiet, Share, useProof } from "./parts";
+import { Count, LevelMark, More, Quiet, Share, useProof } from "./parts";
 
 const credits = (n: number | null) => (n === null ? "?" : n.toLocaleString("en-US"));
 
@@ -159,7 +159,7 @@ function Sources({ list }: { list: Entry[] }) {
   const s = useMemo(() => O.E.sources(list), [O, list]);
   const first = useMemo(() => O.E.firstOf(list), [O, list]);
   const pay = useMemo(() => O.E.canPay(list), [O, list]);
-  const top = Math.max(1, ...first.by);
+  const usual = median(first.by.flatMap((n, i) => Array<number>(n).fill(i + 1)));
   const price = priceOn(list[list.length - 1]?.game.patch ?? null);
   if (!s.n) return <p className="small">No Operator at the start of any of these rounds.</p>;
   return (
@@ -174,18 +174,6 @@ function Sources({ list }: { list: Entry[] }) {
           </p>
         ))}
       </div>
-      <div>
-        <h3>First Operator of a half, {plural(first.halves, "half").replace("halfs", "halves")}</h3>
-        <div className="op-firsts">
-          {first.by.map((n, i) => (
-            <span key={i} data-tip={`Round ${i + 1} of the half|The first one in ${n} of ${first.halves} halves`}>
-              <i style={{ height: `${(n / top) * 58}px` }} />
-              <em>{i + 1}</em>
-            </span>
-          ))}
-        </div>
-        <p className="small">{first.halves - first.firsts.length > 0 ? `None at all in ${first.halves - first.firsts.length}.` : "In every half."}</p>
-      </div>
       <div className="op-money">
         <h3>Money</h3>
         {O.main && pay.yes.n >= 3 && (
@@ -196,14 +184,6 @@ function Sources({ list }: { list: Entry[] }) {
             {`bought one when ${O.main} could pay ${credits(price)}`}
           </p>
         )}
-        {pay.short.k > 0 && (
-          <p>
-            <b>
-              {pay.short.k} of {pay.short.n}
-            </b>
-            bought one when {O.main} could not pay
-          </p>
-        )}
         {s.given > 0 && (
           <p>
             <b>
@@ -212,18 +192,16 @@ function Sources({ list }: { list: Entry[] }) {
             paid by a teammate{s.payers[0] && `, mostly ${s.payers[0][0]}`}
           </p>
         )}
-        {s.news > 0 && (
-          <p>
-            <b>
-              {s.forced.length} of {s.news}
-            </b>
-            while two or more teammates had no rifle and armor
-          </p>
-        )}
         {s.lasts !== null && (
           <p>
             <b>{plural(s.lasts, "round")}</b>
             is how long one usually lasts
+          </p>
+        )}
+        {usual !== null && (
+          <p>
+            <b>Round {Math.round(usual)}</b>
+            of a half is when the first one usually comes, none in {first.halves - first.firsts.length} of {first.halves} halves
           </p>
         )}
       </div>
@@ -235,6 +213,7 @@ function Patterns({ list }: { list: Entry[] }) {
   const { M } = usePlaycall();
   const { O } = useOperator();
   const [what, setWhat] = useState<"has" | "buys">("has");
+  const [tail, setTail] = useState(false);
   const all = useMemo(() => O.E.patterns(list, what), [O, list, what]);
   const good = all.filter((p) => p.c.level !== "thin");
   return (
@@ -252,9 +231,10 @@ function Patterns({ list }: { list: Entry[] }) {
         />
       </div>
       <div className="op-shapes">
-        {good.slice(0, 5).map((p) => (
+        {good.slice(0, tail ? 8 : 3).map((p) => (
           <Pattern key={p.key} p={p} />
         ))}
+        <More n={Math.min(8, good.length) - 3} open={tail} set={setTail} />
       </div>
       {!good.length && (
         <p className="small">

@@ -229,7 +229,7 @@ export function createSetups(M: Model, H: Holders, P: Positions, U: Utility, S: 
       .join(" ");
     const marks = [
       forward ? "Forward, on ground attackers usually hold" : "",
-      lonely ? `No teammate within 20 m in ${support.alone.length} of ${support.of}` : mates.length ? `${mates.map(([n, k]) => `${n} ${k} of ${list.length}`).join(", ")} within 20 m` : "",
+      lonely ? `No teammate within 20 m at 1:25 in ${support.alone.length} of ${support.of}` : mates.length ? `${mates.map(([n, k]) => `${n} ${k} of ${list.length}`).join(", ")} within 20 m` : "",
       ...help.slice(0, 2).map(([a, k]) => `${abilityName(a)} near it by 1:20 in ${k} of ${list.length}`),
     ].filter(Boolean);
     return {

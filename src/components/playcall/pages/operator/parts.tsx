@@ -333,6 +333,16 @@ export function Cues({ icons, size = 26 }: { icons: CueIcon[]; size?: number }) 
   );
 }
 
+/** The tail of a list, kept back until somebody asks for it. */
+export function More({ n, open, set, text = "more" }: { n: number; open: boolean; set: (open: boolean) => void; text?: string }) {
+  if (n < 1) return null;
+  return (
+    <button className="op-tail" aria-expanded={open} onClick={() => set(!open)}>
+      {open ? "Show less" : `${n} ${text}`}
+    </button>
+  );
+}
+
 export const Rail = ({ w = 1 }: { w?: number }) => <div style={{ height: w, background: RAIL }} />;
 export const who = (name: string, agent: string) => `${name}, ${agentName(agent)}`;
 

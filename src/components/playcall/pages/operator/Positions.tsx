@@ -1,17 +1,17 @@
 "use client";
 
 import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { HOW_NAME, isCarried, isNew, type OpRound } from "@/lib/operator/ownership";
+import { isCarried, isNew, type OpRound } from "@/lib/operator/ownership";
 import { LAYERS, OPENING, SPANS, type Layer, type Mark, type Span } from "@/lib/operator/positions";
-import { clamp, clock, count, day, pct, plural } from "@/lib/playcall/math";
+import { clamp, clock, pct, plural } from "@/lib/playcall/math";
 import { polyline } from "@/lib/playcall/heat";
-import { abilityName, agentName } from "@/lib/playcall/names";
+import { abilityName } from "@/lib/playcall/names";
 import { GRAY, INK, OPP, RAIL } from "../../colors";
 import { Field, MapText, useScale, type HeatLayer } from "../../field";
 import { Ability, cx, Fit, Pick, Row, Seg, useSize } from "../../kit";
 import { setOf, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
-import { Marks, Quiet, roundLine, Share, SpotNames, Spots, useProof } from "./parts";
+import { Marks, More, Quiet, roundLine, Share, SpotNames, Spots, useProof } from "./parts";
 import { Profile, useVersions, VersionMap, VersionPicker } from "./Profile";
 
 type Draw = "spots" | "heat" | "areas" | "rounds" | "paths";
@@ -22,6 +22,8 @@ const DRAWS: [Draw, string][] = [
   ["rounds", "Every round"],
   ["paths", "Paths"],
 ];
+/** The moments most people come for. The others open below them. */
+const FIRST: Layer[] = ["stand", "fight", "kill", "death", "turn", "plant"];
 type Split = "none" | "won" | "new" | "helped" | "players";
 const WHOLE = SPANS.find((s) => s.key === "all")!.span;
 /** Layers that are about one moment have nothing between two of them to draw. */
@@ -35,6 +37,7 @@ export function PositionsView() {
   const [draw, setDraw] = useState<Draw>("spots");
   const [split, setSplit] = useState<Split>("none");
   const [over, setOver] = useState(false);
+  const [tail, setTail] = useState(false);
   const os = B.op;
   const layers = useMemo(() => {
     const has = O.P.available(os);
@@ -94,7 +97,7 @@ export function PositionsView() {
         {player === null ? (
           <>
             <div className="op-list" role="radiogroup" aria-label="Moments">
-              {layers.map((l) => {
+              {layers.filter((l) => tail || FIRST.includes(l.key) || l.key === layer).map((l) => {
                 const n = l.key === layer ? O.P.roundsIn(marks) : null;
                 return (
                   <button
@@ -114,20 +117,11 @@ export function PositionsView() {
                   </button>
                 );
               })}
+              <More n={layers.filter((l) => !FIRST.includes(l.key)).length} open={tail} set={setTail} />
             </div>
-            <div>
-              <h3>Drawn as</h3>
-              <div className="op-words">
-                {DRAWS.filter(([k]) => k !== "paths" || layer === "stand").map(([k, label]) => (
-                  <button key={k} className={cx("toggle", draw === k && "on")} aria-pressed={draw === k} onClick={() => setDraw(k)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <h3>Compare</h3>
-              <Pick value={split} on={setSplit} options={[["none", "Nothing"], ...splits.map(([k, label]) => [k, label] as const)]} />
+            <div className="op-draw">
+              <Pick label="Drawn as" value={draw} on={setDraw} options={DRAWS.filter(([k]) => k !== "paths" || layer === "stand")} />
+              <Pick label="Compare" value={split} on={setSplit} options={[["none", "Nothing"], ...splits.map(([k, label]) => [k, label] as const)]} />
               {parts && (
                 <div style={{ marginTop: 10 }}>
                   <Seg
@@ -409,7 +403,7 @@ function Places({ list, title, about, on }: { list: Mark[]; title: string; about
         <p className="small">{about}.</p>
       </div>
       <div className="op-places">
-        {areas.slice(0, 13).map((a) => (
+        {areas.slice(0, 8).map((a) => (
           <button key={a.callout} onClick={() => on(a.callout)}>
             <span>{O.H.place(a.callout)}</span>
             <Share k={a.n} n={total} width="100%" />
@@ -417,7 +411,7 @@ function Places({ list, title, about, on }: { list: Mark[]; title: string; about
           </button>
         ))}
       </div>
-      <p className="small">{plural(total, "round")}. Pick a place here or on the map to see who, when and what happens there.</p>
+      <p className="small">Pick a place here or on the map to see who, when and what happens there.</p>
     </>
   );
 }
@@ -431,14 +425,11 @@ function Place({ name, list, of, close, around, callout }: { name: string; list:
     return O.P.inspect(list, of, (p) => (c ? M.meters(p, c) <= 9 : O.H.callout(p) === callout));
   }, [O, M, list, of, around, callout]);
   const rest = of.filter((o) => !x.rounds.includes(o));
-  const how = count(list, (m) => HOW_NAME[m.c.how]);
   const names = (l: [string, number][], n = 2) => l.slice(0, n).map(([k, v]) => `${k} ${v}`).join(", ");
   const rows: [string, ReactNode][] = [
     ["Who", names(x.players)],
-    ["Agent", names(x.agents.map(([a, n]) => [agentName(a), n]))],
-    ["Got it", names(how)],
     ["There from", x.arrive === null ? "not read" : `${clock(x.arrive)}${x.leave !== null ? `, leaves around ${clock(x.leave)}` : ""}${x.stayed ? `, never left in ${x.stayed}` : ""}`],
-    ["Company", x.known ? `${x.company.length ? names(x.company) : "nobody"}${x.alone ? `, alone in ${x.alone}` : ""} of ${x.known}` : "not read"],
+    ["Company early", x.known ? `${x.company.length ? names(x.company) : "nobody"}${x.alone ? `, alone in ${x.alone}` : ""} of ${x.known}` : "not read"],
     ["Contact there", `${x.contacts} of ${list.length}, hit first in ${x.hitFirst}`],
     ["Kills, deaths", `${x.kills} and ${x.died}`],
     ["Then goes to", x.next.length ? names(x.next, 3) : "stays or dies"],
@@ -486,19 +477,6 @@ function Place({ name, list, of, close, around, callout }: { name: string; list:
           </div>
         )}
       </dl>
-      <div className="op-examples">
-        {[...x.rounds]
-          .reverse()
-          .slice(0, 4)
-          .map((o) => (
-            <button key={o.id} onClick={() => proof(name, [o], [], { t: () => list.find((m) => m.o === o)!.t })}>
-              <span>
-                {o.r.T.games[o.r.g].opp}, {day(o.r.T.games[o.r.g].date)} R{o.r.rn}
-              </span>
-              <em>{o.r.w ? "won" : "lost"}</em>
-            </button>
-          ))}
-      </div>
       <Row gap={18}>
         <button className="act" onClick={() => proof(`${name}, ${plural(x.n, "round")}`, x.rounds, [], { t: (o) => list.find((m) => m.o === o)?.t ?? null })}>
           Open {plural(x.n, "round")}

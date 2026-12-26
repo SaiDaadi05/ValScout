@@ -136,7 +136,7 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
           observed("Lives", s.survived, s.rounds),
         ],
         why: s.weakness ? `They lose ${s.weakness.c.a.k} of ${s.weakness.c.a.n} when ${s.weakness.text}, ${s.weakness.c.b.k} of ${s.weakness.c.b.n} otherwise.` : `They lost ${s.lost.length} of these ${s.rounds.length} rounds.`,
-        answers: answersFor(s.rounds, habits, `Clear ${spot} with utility before anybody peeks, and never dry`),
+        answers: answersFor(s.rounds, habits, `Clear ${spot} with utility before anybody peeks`),
         next: a.move && a.move.list.length >= 3 ? observed(`${a.move.label} after the first contact`, a.move.list.map((x) => x.o), a.ran) : null,
         beat: s.lost,
         held: s.won,

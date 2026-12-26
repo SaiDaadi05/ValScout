@@ -35,27 +35,27 @@ function Filters({ on }: { on: boolean }) {
   const all = useMemo(() => O.H.all.filter((o) => o.r.s === s), [O, s]);
   const rows = <T extends string>(list: [string, number][], name: (k: string) => string): Option<T>[] => list.map(([k, n]) => [k as T, name(k), n]);
   const set = <K extends keyof OpFilter>(k: K) => ({ value: filter[k], on: (v: OpFilter[K]) => setFilter({ [k]: v }) });
-  const more = filtersOn(filter).filter((k) => k !== "player" && k !== "how");
+  const more = filtersOn(filter).filter((k) => k !== "player");
   const any = on || filtersOn(filter).length > 0;
   const months = [...new Set(M.them.games.map((g) => g.date.slice(0, 7)))];
   return (
     <>
       <Pick label="Carried by" {...set("player")} options={[["all", "Anyone"], ...rows(O.H.players(op), (n) => n)]} />
-      <Pick
-        label="Got it"
-        {...set("how")}
-        options={[
-          ["all", "Any way"],
-          ["new", "New this round"],
-          ["carried", "Kept from before"],
-        ]}
-      />
       <span className="op-more" ref={box}>
         <button className={cx("link", more.length > 0 && "waiting")} aria-expanded={open} onClick={() => setOpen(!open)}>
           {more.length ? `More filters, ${more.length} on` : "More filters"}
         </button>
         {open && (
           <span className="op-more-box">
+            <Pick
+              label="Got it"
+              {...set("how")}
+              options={[
+                ["all", "Any way"],
+                ["new", "New this round"],
+                ["carried", "Kept from before"],
+              ]}
+            />
             <Pick
               label="Opens"
               {...set("zone")}

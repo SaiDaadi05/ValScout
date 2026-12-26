@@ -29,6 +29,7 @@ export function LibraryView() {
   const { O, B, pick, set, saved } = useOperator();
   const { setups } = B.setups;
   const [facets, setFacets] = useState<Facets>(ALL);
+  const [tail, setTail] = useState(false);
   const [part, setPart] = useState<"all" | "right" | "wrong">("all");
   const [beside, setBeside] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -88,6 +89,8 @@ export function LibraryView() {
     [...facts.values()].flatMap((x) => x.help),
     (a) => a,
   );
+  // the other four stay in view while one of them is on
+  const deep = (["help", "fight", "after", "setup"] as const).some((k) => facets[k] !== ALL[k]);
   const narrowed = (Object.keys(ALL) as (keyof Facets)[]).some((k) => facets[k] !== ALL[k]);
   return (
     <div className="op-library">
@@ -133,26 +136,30 @@ export function LibraryView() {
             />
           )}
           <Pick label="Opens" value={facets.spot} on={(v) => change({ spot: v })} options={options("spot", "Anywhere", spots.map(([p]) => [p, p]))} />
-          <Pick label="Help" value={facets.help} on={(v) => change({ help: v })} options={options("help", "Any", helps.map(([a]) => [a, abilityName(a)]))} />
-          <Pick
-            label="Fight"
-            value={facets.fight}
-            on={(v) => change({ fight: v as Facets["fight"] })}
-            options={options("fight", "Any", [
-              ["first", "Operator hits first"],
-              ["hurt", "Operator is hit first"],
-              ["opener", "In the first kill"],
-              ["early", "By 1:20"],
-              ["none", "No contact"],
-            ])}
-          />
-          <Pick
-            label="Then"
-            value={facets.after}
-            on={(v) => change({ after: v as Facets["after"] })}
-            options={options("after", "Any", [...(["stays", "repeeks", "back", "rotates", "dies"] as const).map((k): [Move, string] => [k, MOVE_NAME[k]]), ["lives", "Lives through the round"]])}
-          />
-          {setups.length > 0 && <Pick label="Set-up" value={facets.setup} on={(v) => change({ setup: v })} options={options("setup", "Any", setups.map((s) => [s.name, s.name]))} />}
+          {(tail || deep) && (
+            <>
+                <Pick label="Help" value={facets.help} on={(v) => change({ help: v })} options={options("help", "Any", helps.map(([a]) => [a, abilityName(a)]))} />
+                <Pick
+                  label="Fight"
+                  value={facets.fight}
+                  on={(v) => change({ fight: v as Facets["fight"] })}
+                  options={options("fight", "Any", [
+                    ["first", "Operator hits first"],
+                    ["hurt", "Operator is hit first"],
+                    ["opener", "In the first kill"],
+                    ["early", "By 1:20"],
+                    ["none", "No contact"],
+                  ])}
+                />
+                <Pick
+                  label="Then"
+                  value={facets.after}
+                  on={(v) => change({ after: v as Facets["after"] })}
+                  options={options("after", "Any", [...(["stays", "repeeks", "back", "rotates", "dies"] as const).map((k): [Move, string] => [k, MOVE_NAME[k]]), ["lives", "Lives through the round"]])}
+                />
+                {setups.length > 0 && <Pick label="Set-up" value={facets.setup} on={(v) => change({ setup: v })} options={options("setup", "Any", setups.map((s) => [s.name, s.name]))} />}
+            </>
+          )}
         </div>
         <Row justify="space-between">
           <span className="small">
@@ -163,6 +170,11 @@ export function LibraryView() {
             <button className={cx("toggle", facets.kept && "on")} aria-pressed={facets.kept} onClick={() => change({ kept: !facets.kept })}>
               Bookmarked
             </button>
+            {!deep && (
+              <button className="link" aria-expanded={tail} onClick={() => setTail(!tail)}>
+                {tail ? "Fewer filters" : "More filters"}
+              </button>
+            )}
             {narrowed && (
               <button className="link" onClick={() => setFacets(ALL)}>
                 Clear
@@ -251,7 +263,7 @@ function Watch({ o, at, n, prev, next, choosing, compare }: { o: OpRound; at: nu
   const mark = saved.rounds[o.id] ?? { kept: false, note: "" };
   const keep = (patch: Partial<typeof mark>) => save((s) => ({ ...s, rounds: { ...s.rounds, [o.id]: { ...mark, ...patch } } }));
   const setup = B.setups.setups.find((s) => s.rounds.includes(o));
-  const tells = B.tells.tells.filter((t) => t.right.includes(o) || t.wrong.includes(o)).slice(0, 4);
+  const tells = B.tells.tells.filter((t) => t.right.includes(o) || t.wrong.includes(o)).slice(0, 2);
   return (
     <>
       <div className="op-map">

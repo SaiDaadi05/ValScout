@@ -180,7 +180,11 @@ function Every({ s }: { s: Setup }) {
   const { O } = useOperator();
   const marks = useOpenings(s.rounds);
   const rs = useMemo(() => s.rounds.map((o) => o.r), [s]);
-  const casts = useMemo(() => s.rounds.flatMap((o) => O.W.throws(o, 25).filter((x) => x.relation === "support" || x.relation === "near").map((x) => x.q)), [O, s]);
+  // only what comes back in a third of the rounds belongs to the set-up
+  const casts = useMemo(() => {
+    const all = s.rounds.map((o) => O.W.throws(o, 25).filter((x) => x.relation === "support" || x.relation === "near").map((x) => x.q));
+    return all.flat().filter((q) => all.filter((l) => l.some((x) => x.a === q.a)).length * 3 >= all.length);
+  }, [O, s]);
   const main = s.players[0]?.[0];
   const names = M.them.roster.filter((x) => x !== main);
   return (
@@ -188,14 +192,14 @@ function Every({ s }: { s: Setup }) {
       <Fit>
         {(w, h) => (
           <Field w={w} h={h} box={frames.full} heat={{ points: marks, sigma: 1.8, opacity: 0.8 }}>
-            <Formation rs={rs} t={15} names={names} r={17} color={GRAY} second={false} min={0.3} />
             <Throws casts={casts} />
+            <Formation rs={rs} t={15} names={names} r={17} color={GRAY} second={false} min={0.3} />
             <Marks marks={marks.map((m) => ({ ...m, good: !!m.o.r.w }))} />
           </Field>
         )}
       </Fit>
       <Timeline lanes={[["Usual", s.rounds]]} to={45} />
-      <p className="op-caption">Dots: the Operator, filled when they won. Portraits: teammates at 1:25, the ring shows how often. Icons: thrown near the Operator by 1:15</p>
+      <p className="op-caption">Dots: the Operator, filled when they won. Portraits: teammates at 1:25. Icons: the utility that comes back around it</p>
     </>
   );
 }

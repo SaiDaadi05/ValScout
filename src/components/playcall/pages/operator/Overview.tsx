@@ -38,7 +38,7 @@ export function OverviewView() {
   }, [O, B, M, side]);
   const goTo = useGoTo();
   const facts: [string, ReactNode, (() => void)?][] = [
-    ["Carries it", <Who key="who" players={players} />, () => show("positions", { player: first?.[0] ?? null })],
+    ...(second ? [["Carries it", <Who key="who" players={players} />, () => show("positions", { player: first[0] })] as [string, ReactNode, () => void]] : []),
     ...(normal
       ? [
           [
@@ -111,7 +111,7 @@ export function OverviewView() {
           {first ? `${T} have an Operator in ${B.op.length} of ${B.all.length} ${here} rounds. ${second && second[1] >= first[1] * 0.35 ? `${first[0]} and ${second[0]} share it.` : `${first[0]} plays it.`}` : ""}
         </h1>
         <dl className="op-facts">
-          {facts.map(([label, value, on]) => (
+          {facts.slice(0, 6).map(([label, value, on]) => (
             <button key={label} onClick={on} disabled={!on}>
               <dt>{label}</dt>
               <dd>{value}</dd>
