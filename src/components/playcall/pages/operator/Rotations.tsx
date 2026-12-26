@@ -157,7 +157,7 @@ export function RotationsView() {
                     Open {plural(cur.list.length, "round")}
                   </button>
                   <button className="link" onClick={() => show("rounds", { set: setOf(`${cur.label} after ${about.label.toLowerCase()}`, roundsOf(cur), without(list, cur)), round: null })}>
-                    In the library
+                    Library
                   </button>
                 </Row>
               </>

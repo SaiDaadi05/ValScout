@@ -32,6 +32,7 @@ import { usePlaycall, type Call } from "../PlaycallContext";
 import { Suggested } from "../Present";
 import { Checks, five, later, quote, ReadMap, useReadData } from "../ReadMap";
 import { useMapLeague } from "../useMapLeague";
+import { OperatorCalls } from "./operator/Elsewhere";
 import { Empty } from "./shared";
 
 type Group = "phase" | "area" | "sure" | "caller" | "often";
@@ -131,6 +132,7 @@ export function CallSheet() {
             {notes.map(line)}
           </>
         )}
+        <OperatorCalls />
       </div>
     </div>
   );

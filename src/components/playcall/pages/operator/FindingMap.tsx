@@ -41,6 +41,7 @@ export function FindingMap({
   box,
   onSpot,
   selected,
+  small,
 }: {
   f: Finding | null;
   os: OpRound[];
@@ -49,6 +50,8 @@ export function FindingMap({
   box?: Box;
   onSpot?: (g: Group) => void;
   selected?: Group | null;
+  /** a thumbnail: only where the Operator opened */
+  small?: boolean;
 }) {
   const { O } = useOperator();
   const { M, frames } = usePlaycall();
@@ -67,6 +70,7 @@ export function FindingMap({
     if (s?.k === "tell") return [...f!.right, ...f!.wrong].flatMap((o) => s.tell.cue.casts?.(o) ?? []);
     return [];
   }, [s, f, O]);
+  if (small) return <Field w={w} h={h} box={frames.near} heat={{ points: marks, sigma: 2.8 }} fill={lit} />;
   return (
     <Field w={w} h={h} box={box ?? frames.full} heat={plain ? heat : null} fill={lit}>
       {plain && <Spots groups={groups} total={marks.length} on={onSpot} selected={selected} />}

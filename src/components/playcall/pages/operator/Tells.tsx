@@ -11,7 +11,7 @@ import { cx, Fit, Row, Seg } from "../../kit";
 import { setOf, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { useOpenings } from "./FindingMap";
-import { ByGame, Count, Cues, LevelMark, Marks, Quiet, roundLine, Share, Throws, useProof, useZoneFill } from "./parts";
+import { ByGame, Count, Cues, LevelMark, Marks, PinButton, Quiet, roundLine, Share, Throws, useProof, useZoneFill } from "./parts";
 import { Controls, ReplayMap, Track, useReplay, useReplayKeys } from "./Replay";
 
 /** Short name of what a tell says, for the list. */
@@ -235,8 +235,9 @@ function OneTell({ x }: { x: Tell }) {
           <button className="act" onClick={() => proof(`${x.cue.label}: ${x.target.short}`, x.right, x.wrong, { base: Math.round(x.base * 100), t: at })}>
             Open {plural(all.length, "round")}
           </button>
+          <PinButton k={`tell.${x.key}`} />
           <button className="link" onClick={() => show("rounds", { set: setOf(`${x.cue.label}: ${x.target.short}`, x.right, x.wrong), round: null })}>
-            In the library
+            Library
           </button>
         </Row>
       </div>

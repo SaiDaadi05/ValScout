@@ -245,7 +245,7 @@ function Detail({ r, proof, library }: { r: UtilityRow; proof: () => void; libra
           See the rounds
         </button>
         <button className="link" onClick={library}>
-          In the library
+          Library
         </button>
       </div>
     </div>

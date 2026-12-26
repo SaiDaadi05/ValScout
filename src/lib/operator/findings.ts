@@ -67,7 +67,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
     brief:
       t.target.kind === "location"
         ? `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: think Operator ${t.target.short}.`
-        : `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: expect that ${t.target.short}. ${t.response}`,
+        : `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: ${t.c.a.rate >= 0.5 ? `expect that ${t.target.short}` : `${t.target.short} more often than usual`}. ${t.response}`,
   });
   const ofCounter = (c: Counter): Omit<Finding, "score"> => ({
     key: `counter.${c.key}`,
@@ -112,7 +112,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
     return f && { ...f, score: 0 };
   }
 
-  function build(os: OpRound[], ctx: { tells: Tell[]; counters: Counter[]; entries: Entry[] }): Finding[] {
+  function build(os: OpRound[], ctx: { tells: Tell[]; counters: Counter[]; entries: Entry[]; roundsOf: (list: Entry[]) => OpRound[] }): Finding[] {
     const op = os.filter((o) => o.start.length);
     const out: Finding[] = [];
     const add = (f: Omit<Finding, "score">, worth: number) => out.push({ ...f, score: level(f.level) * 1.1 + worth + reach(f.n) });
@@ -147,7 +147,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
           wrong,
           view: "positions",
           show: { k: "open", callout: best[0].callout },
-          brief: `The Operator moves around. It opens ${inZone(z)} most, at ${best.map((x) => H.place(x.callout)).join(" or ")}.`,
+          brief: `It moves around, most ${inZone(z)}: ${best.map((x) => H.place(x.callout)).join(" or ")}.`,
         },
         0.9,
       );
@@ -235,8 +235,8 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
       const L = same ? still : move!.list;
       const best = same ? stay[0] : move!;
       const s = share(reactions.map((x) => ({ g: x.o.g, hit: L.includes(x) })));
-      // a way it goes in a third of the rounds or less is no habit
-      if (s.rate >= 0.35) add(
+      // a way it goes a few times, or in a third of the rounds, is no habit
+      if (s.k >= 5 && s.rate >= 0.35) add(
         {
           key: "after",
           topic: "move",
@@ -258,7 +258,8 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
 
     // ---- when to expect one
     const buys = E.patterns(ctx.entries, "has").filter((p) => p.c.d > 0 && !["def", "second"].includes(p.key));
-    const buy = buys[0];
+    // "expect one" needs one in about every second round, however much more than usual the rest is
+    const buy = buys.find((p) => p.c.a.rate >= 0.45);
     if (buy && LEVEL_ORDER[buy.c.level] <= 2) {
       add(
         {
@@ -270,8 +271,8 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
           against: `${Math.round(buy.base * 100)}% of all rounds after the pistol`,
           base: buy.base,
           level: buy.c.level,
-          right: [],
-          wrong: [],
+          right: ctx.roundsOf(buy.entries.filter((e) => e.op.length)),
+          wrong: ctx.roundsOf(buy.entries.filter((e) => !e.op.length)),
           view: "economy",
           show: { k: "money", pattern: buy },
           brief: `Expect an Operator ${buy.when}.`,

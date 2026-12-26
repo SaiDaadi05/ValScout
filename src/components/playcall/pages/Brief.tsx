@@ -13,6 +13,7 @@ import { Ability, Agent, cx, Edit, evidenceOf, Fit, Row, Seg, useSince } from ".
 import { usePlaycall } from "../PlaycallContext";
 import { Suggested } from "../Present";
 import { ReadMap, useReadData } from "../ReadMap";
+import { OperatorToKnow } from "./operator/Elsewhere";
 
 /** The plan on one printable page, and one card for each of our players. */
 export function Brief() {
@@ -92,20 +93,22 @@ function TeamPage({ pick }: { pick: (name: string) => void }) {
         </div>
         <div>
           <h3>Players to know</h3>
-          {watch.map((w) => (
-            <button key={w.name} className="watch" onClick={() => go("/players", { player: w.name, side: "att" })}>
-              <Agent a={M.agentNow(M.them, w.name)} size={44} color={OPP} />
-              <span>
-                <b>{w.name}</b>
-                {w.line}
-                {w.habit && (
-                  <em>
-                    {w.habit.callout} at {clock(w.habit.t)}, {w.habit.k} of {w.habit.n}
-                  </em>
-                )}
-              </span>
-            </button>
-          ))}
+          <OperatorToKnow
+            others={watch.map((w) => (
+              <button key={w.name} className="watch" onClick={() => go("/players", { player: w.name, side: "att" })}>
+                <Agent a={M.agentNow(M.them, w.name)} size={44} color={OPP} />
+                <span>
+                  <b>{w.name}</b>
+                  {w.line}
+                  {w.habit && (
+                    <em>
+                      {w.habit.callout} at {clock(w.habit.t)}, {w.habit.k} of {w.habit.n}
+                    </em>
+                  )}
+                </span>
+              </button>
+            ))}
+          />
         </div>
         <div>
           <h3>Who does what</h3>

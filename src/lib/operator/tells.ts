@@ -197,7 +197,9 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
       .filter(([, n]) => n >= 6)
       .map(([n]) => n);
     for (const player of regulars) {
-      const agent = agentOf(os, player);
+      // the agent they play now, which is the one to look out for
+      const agent = M.agentNow(M.them, player);
+      const named = agent === agentOf(os, player) ? `${player} (${agentName(agent)})` : player;
       const slot = (o: OpRound) => {
         const j = o.r.pn.indexOf(player);
         return j >= 0 && j < 5 && !o.start.some((c) => c.j === j) ? j : -1;
@@ -206,7 +208,7 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
         out.push({
           key: `seen.${player}.${z}`,
           label: `${player} in view ${inZone(z)} by 1:20`,
-          watch: `${player} (${agentName(agent)}) shows ${inZone(z)}`,
+          watch: `${named} shows ${inZone(z)}`,
           icons: [{ k: "player", agent }],
           z,
           t: 20,
@@ -217,7 +219,7 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
         out.push({
           key: `man.${player}.${z}`,
           label: `${player} ${inZone(z)} at 1:25`,
-          watch: `${player} (${agentName(agent)}) sets up ${inZone(z)}`,
+          watch: `${named} sets up ${inZone(z)}`,
           icons: [{ k: "player", agent }],
           z,
           t: 15,
@@ -496,7 +498,7 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
 
   const NAMES = new Intl.ListFormat("en", { type: "disjunction" });
   /** A suggestion that follows from the answer. It is general practice, marked as such wherever it is shown. */
-  function respond(target: Target, list: OpRound[]): string {
+  function respond(target: Target, list: OpRound[], sure: boolean): string {
     const spots = count(
       list.flatMap((o) => o.start.map((c) => P.openingCallout(o, c)).filter((c) => c >= 0 && (!target.z || M.map.reg[c] === target.z))),
       (c) => H.place(c),
@@ -508,7 +510,7 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
       case "location":
         return `No dry peek at ${at}. Clear it with utility, or start on the other side of the map.`;
       case "presence":
-        return `Play the first 20 seconds as if somebody holds ${at}.`;
+        return sure ? `Play the first 20 seconds as if somebody holds ${at}.` : `Check ${at} with utility before anybody peeks.`;
       case "economy":
         return `Go into the round ready for an Operator at ${at}, and keep a flash for it.`;
       case "support":
@@ -551,7 +553,7 @@ export function createTells(M: Model, H: Holders, P: Positions, S: Structure, V:
       sight: noticed >= 0.6 ? "live" : noticed >= 0.25 ? "sometimes" : "record",
       noticed,
       now: M.them.since ? [right.filter((o) => o.r.recent).length, with_.filter((x) => x.o.r.recent).length] : null,
-      response: respond(target, [...right, ...missed]),
+      response: respond(target, [...right, ...missed], c.a.rate >= 0.5),
       score: 0,
     };
   }

@@ -265,8 +265,13 @@ function Patterns({ list }: { list: Entry[] }) {
   );
 }
 function Pattern({ p }: { p: EcoPattern }) {
+  const { O } = useOperator();
+  const proof = useProof();
+  const yes = (e: Entry) => (p.what === "has" ? e.op.length > 0 : O.E.buys(e));
+  // rounds on the other maps have no positions loaded, so they stay a number
+  const rounds = O.roundsOf(p.entries);
   return (
-    <div className="op-pattern" data-tip={`${pct(p.c.a.k, p.c.a.n)}% against ${pct(p.c.b.k, p.c.b.n)}%|Between ${Math.round(p.c.lo * 100)} and ${Math.round(p.c.hi * 100)} points apart, 9 times in 10`}>
+    <button className="op-pattern" disabled={rounds.length < p.entries.length} onClick={() => proof(`${p.label}, ${p.what === "has" ? "they have one" : "they buy one"}`, O.roundsOf(p.entries.filter(yes)), rounds, { base: p.base })} data-tip={`${pct(p.c.a.k, p.c.a.n)}% against ${pct(p.c.b.k, p.c.b.n)}%|Between ${Math.round(p.c.lo * 100)} and ${Math.round(p.c.hi * 100)} points apart, 9 times in 10`}>
       <Count k={p.c.a.k} n={p.c.a.n} />
       <span>
         <b>{p.label}</b>
@@ -275,7 +280,7 @@ function Pattern({ p }: { p: EcoPattern }) {
         </em>
       </span>
       <LevelMark level={p.c.level} word={false} size={13} />
-    </div>
+    </button>
   );
 }
 

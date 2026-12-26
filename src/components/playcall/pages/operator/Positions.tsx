@@ -504,7 +504,7 @@ function Place({ name, list, of, close, around, callout }: { name: string; list:
           Open {plural(x.n, "round")}
         </button>
         <button className="link" onClick={() => show("rounds", { set: setOf(`Operator at ${name}`, x.rounds, rest), round: null })}>
-          In the library
+          Library
         </button>
       </Row>
     </>

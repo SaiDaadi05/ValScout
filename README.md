@@ -11,7 +11,8 @@ VALORANT match prep for coaches. Pick your team, the opponent and a map at the t
 - **Read**: what gives them away.
   - **Tells**: something you can see in the round, and what usually follows, put to the test. *The earlier pattern list* has every pattern in words.
   - **Utility** and **Ability**: which ability follows which, and what one ability says about the round. *Against the league* compares every ability with the rest.
-  - **Fights**, **Operator**, **Economy**: duels, plants, movement across rounds and replays; who holds the Operator and how they got it; what they buy and when they win with it.
+  - **Fights** and **Economy**: duels, plants, movement across rounds and replays; what they buy and when they win with it.
+  - **Operator**: who has it and when, where it opens, what the team throws and where the others stand with it, the signs that give it away, where it goes next, how to beat it, and every round behind that ([docs/operator.md](docs/operator.md)). *Present* turns the picked findings into a brief for the players.
 - **Follow**: how a round runs.
   - **Tree**: where they stand, who wins the first fight, where it ends.
   - **Explorer**: the same rounds split in two by one event, such as winning or losing the first fight.
@@ -61,7 +62,7 @@ git clone https://github.com/cloud9esports/stl-hackathon-2026-grid-starter ../st
 pip install -r pipeline/requirements.txt
 npm install
 npm run pipeline            # STL_EVENTS="VCT Americas,VALORANT Masters" for pro play only
-npm run positions           # recorded positions of all ten players, for the map pages
+npm run positions           # recorded positions of all ten players and who carries an Operator, for the map pages
 
 # 3. App
 npm run dev                 # http://localhost:3000
@@ -89,6 +90,7 @@ If the page looks unstyled or panels overlap after a `git pull`, stop the dev se
 - `pipeline/aggregate.py` builds per-team profiles, league baselines and round replays in `data/generated/`. Every map point, cast and per-player round line carries its round index, so the app can recount everything under any filter. It also writes player movement per round (`tracks/{team}-{map}.json` and inside each replay). The feed has no continuous movement stream: positions come from game events and from the frames around ability casts, so the app fills the gaps along walkable paths and marks estimated positions. Ability sizes, ranges and durations come from one table, `src/lib/abilityData.ts`, with a source and confidence for every figure ([docs/ability-data.md](docs/ability-data.md), [accuracy report](docs/ability-accuracy-report.md)); positions go through `src/lib/mapTransform.ts` ([docs/coordinates.md](docs/coordinates.md)). Rebuild the data after pulling this version (`npm run pipeline`).
 - `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. *The earlier pattern list* on Tells shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
 - `pipeline/positions.py` adds the moments at which the feed records all ten players at once (`positions/{game}.json`). It only adds files of its own.
+- `pipeline/ownership.py` follows every Operator through every round (`operator/{game}.json`): who has it, how they got it, what they hit with it and where it goes. `npm run positions` writes these files too; `npm run operator` writes only them. The Operator section (`src/lib/operator/`) counts everything it says from them, with sample sizes and evidence levels: [docs/operator.md](docs/operator.md).
 - The Next.js app (`src/`) reads those files through `/api/data/...`.
 - The map pages count rounds in the browser. `src/app/api/playcall` puts the rounds of two teams on one map together, `src/lib/playcall/` holds the counting (model, cues, reads, moves, plans) and `src/components/playcall/` the drawing. Recorded positions have a solid ring, estimated ones a dashed ring.
 - Ask AI (`src/app/api/coach/route.ts`, `src/lib/coach/`) gives Gemini tools over those same aggregates only (team overview, round stats with every filter, opening duel to site, players, utility, Operator, economy, league comparison, head to head, team patterns, map callouts, draw a plan). Raw GRID data never leaves the machine except as the small summaries a tool returns. Drawn plans open on the tactics board.

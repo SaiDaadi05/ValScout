@@ -1,15 +1,17 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { plural } from "@/lib/playcall/math";
 import { cx } from "../../kit";
-import { useOperator, useOpFrame, VIEWS } from "../../OperatorContext";
-import { usePlaycall } from "../../PlaycallContext";
+import { useBriefing, useOperator, useOpFrame, VIEWS } from "../../OperatorContext";
+import { useFrame, usePlaycall } from "../../PlaycallContext";
 import { Safe } from "../../Stage";
 import { LibraryView } from "./Library";
 import { OverviewView } from "./Overview";
 import { Quiet } from "./parts";
 import { PositionsView } from "./Positions";
 import { RotationsView } from "./Rotations";
+import { OperatorBrief } from "./Briefing";
 import { CounterplayView } from "./Counterplay";
 import { EconomyView } from "./Economy";
 import { TellsView } from "./Tells";
@@ -18,6 +20,7 @@ import { UtilityView } from "./Utility";
 /** Everything about their Operator: eight views on one set of rounds. */
 export function Operator() {
   const { O, error } = useOpFrame();
+  const { presenting, present } = useFrame();
   if (error)
     return (
       <div className="message">
@@ -26,11 +29,17 @@ export function Operator() {
       </div>
     );
   if (!O) return <div className="message">Following every Operator round by round</div>;
-  return <Views />;
+  return (
+    <>
+      <Views />
+      {presenting && createPortal(<OperatorBrief close={() => present(false)} />, document.body)}
+    </>
+  );
 }
 
 function Views() {
-  const { M, side } = usePlaycall();
+  const { M, side, present } = usePlaycall();
+  const brief = useBriefing();
   const { view, show, B, O } = useOperator();
   const known = B.all.length - B.unknown;
   return (
@@ -41,6 +50,11 @@ function Views() {
             {v.label}
           </button>
         ))}
+        {known > 0 && (
+          <button className="op-tabs-brief" onClick={() => present(true)} data-tip={`Player brief|${brief.suggested ? "The best findings are suggested until you pick your own" : `${brief.list.length} picked${brief.gone ? `, ${brief.gone} more that these rounds no longer show` : ""}`}`}>
+            Player brief <b>{brief.list.length}</b>
+          </button>
+        )}
       </div>
       {!O.data.games.length || !known ? (
         <Quiet title="No inventories for these rounds">

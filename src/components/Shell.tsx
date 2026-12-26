@@ -136,7 +136,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </footer>
         )}
       </ScaledBar>
-      {presenting && engine && <Present close={() => present(false)} />}
+      {presenting && engine && page.href !== "/operator" && <Present close={() => present(false)} />}
       <Tip />
     </div>
   );

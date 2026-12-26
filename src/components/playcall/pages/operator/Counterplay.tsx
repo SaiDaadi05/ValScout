@@ -170,7 +170,7 @@ function One({ c }: { c: Counter }) {
           </button>
           <PinButton k={`counter.${c.key}`} />
           <button className="link" onClick={() => show("rounds", { set: setOf(c.threat, c.beat, c.held), round: null })}>
-            In the library
+            Library
           </button>
         </Row>
       </div>

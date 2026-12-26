@@ -12,7 +12,7 @@ import { setOf, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { Timeline } from "./Compare";
 import { useOpenings } from "./FindingMap";
-import { LevelMark, Marks, Quiet, roundLine, Share, Throws, useProof } from "./parts";
+import { LevelMark, Marks, PinButton, Quiet, roundLine, Share, Throws, useProof } from "./parts";
 import { Beats, Controls, ReplayMap, Track, useReplay, useReplayKeys } from "./Replay";
 
 type Mode = "all" | "one" | "two";
@@ -82,16 +82,16 @@ function One({ s, O }: { s: Setup; O: ReturnType<typeof useOperator>["O"] }) {
   const sentences: [string, ReactNode][] = [
     ["Played by", s.players.slice(0, 2).map(([p, k]) => `${p} ${k}`).join(", ")],
     ...(s.fallback ? [["After contact", `${s.fallback.label.replace(/^./, (x) => x.toLowerCase())} in ${s.fallback.list.length}`] as [string, string]] : []),
-    [
-      "Weak when",
-      s.weakness ? (
-        <button className="link wrap" onClick={() => proof(`${s.name}, when ${s.weakness!.text}`, s.weakness!.rounds.filter((x) => !x.r.w), s.weakness!.rounds.filter((x) => x.r.w), { sub: "Fits: they lost the round", base: pct(s.weakness!.c.b.k, s.weakness!.c.b.n) })}>
-          {s.weakness.text}: they lost {s.weakness.c.a.k} of {s.weakness.c.a.n}, otherwise {s.weakness.c.b.k} of {s.weakness.c.b.n}
-        </button>
-      ) : (
-        "nothing stands out in the rounds they lost"
-      ),
-    ],
+    ...(s.weakness
+      ? [
+          [
+            "Weak when",
+            <button key="weak" className="link wrap" onClick={() => proof(`${s.name}, when ${s.weakness!.text}`, s.weakness!.rounds.filter((x) => !x.r.w), s.weakness!.rounds.filter((x) => x.r.w), { sub: "Fits: they lost the round", base: pct(s.weakness!.c.b.k, s.weakness!.c.b.n) })}>
+              {s.weakness.text}: they lost {s.weakness.c.a.k} of {s.weakness.c.a.n}, otherwise {s.weakness.c.b.k} of {s.weakness.c.b.n}
+            </button>,
+          ] as [string, ReactNode],
+        ]
+      : []),
   ];
   return (
     <>
@@ -154,8 +154,9 @@ function One({ s, O }: { s: Setup; O: ReturnType<typeof useOperator>["O"] }) {
           <button className="act" onClick={() => proof(s.name, s.won, s.lost, { sub: `Fits: ${M.them.name} won the round` })}>
             Open {plural(n, "round")}
           </button>
+          <PinButton k={`setup.${s.name}`} />
           <button className="link" onClick={() => show("rounds", { set: setOf(s.name, s.rounds), round: null })}>
-            In the library
+            Library
           </button>
           <BoardLink o={mode === "one" ? o : s.typical} t={15} />
         </Row>

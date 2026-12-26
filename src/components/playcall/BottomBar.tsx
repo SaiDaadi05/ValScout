@@ -58,12 +58,12 @@ function QuickFilters({ operator }: { operator?: boolean }) {
               ]}
             />
           )}
-      <span className="count">{plural(pool.length, side === "att" ? "attack round" : "defense round")}</span>
-      {on && (
-        <button className="link" onClick={() => setFilter(EVERY_ROUND)}>
-          Clear
-        </button>
-      )}
+          <span className="count">{plural(pool.length, side === "att" ? "attack round" : "defense round")}</span>
+          {on && (
+            <button className="link" onClick={() => setFilter(EVERY_ROUND)}>
+              Clear
+            </button>
+          )}
         </>
       )}
     </Row>

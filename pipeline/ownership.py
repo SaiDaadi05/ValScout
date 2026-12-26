@@ -27,7 +27,7 @@ from common import load_json, write_json
 from config import DATA_DIR, EXTRACT_DIR, GEN_DIR
 from extract import PRIMARY, first_key, pos, ts
 
-VERSION = 1
+VERSION = 2
 OPERATOR = 4700
 PRICE = {
     None: 0, "stinger": 1100, "spectre": 1600, "bucky": 850, "judge": 1850, "bulldog": 2050, "guardian": 2250,
@@ -105,6 +105,35 @@ class Collector:
                 R["hits"].append((t, a.get("id"), v.get("id"), d.get("damageDealt") or 0, pos(a.get("state")), pos(v.get("state"))))
 
 
+def undo_early(prev: dict, start: dict, team: dict) -> tuple[dict, dict[str, str]]:
+    """Inventories at the start of the buy phase, without what was bought before the feed took them, and who paid for
+    every Operator among it.
+
+    That record comes a second or so into the buy phase. Everybody earns at least 1,000 credits between two rounds, so a
+    player with less money than at the end of the last round has already paid for something.
+    """
+    out, paid_by = dict(start), {}
+    for x in {team.get(p) for p in start}:
+        five = [p for p in start if team.get(p) == x and p in prev]
+        gains = [start[p]["money"] - prev[p]["money"] for p in five]
+        income = min((g for g in gains if g >= 1000), default=None)
+        if income is None:
+            continue
+        for p in [p for p, g in zip(five, gains) if g < 0]:
+            had = min(9000, prev[p]["money"] + income)
+            paid = had - start[p]["money"]
+            new = start[p]["w"] == "operator" and prev[p]["w"] != "operator"
+            out[p] = {**start[p], "money": had}
+            if paid < OPERATOR - SLACK:
+                continue
+            # their own, or one for a teammate who had none
+            q = p if new else next((q for q in five if start[q]["w"] == "operator" and out[q]["w"] == "operator" and not any(prev[m]["w"] == "operator" for m in five)), None)
+            if q:
+                out[q] = {**out[q], "w": None, "value": max(0, start[q]["value"] - OPERATOR)}
+                paid_by[q] = p
+    return out, paid_by
+
+
 def bought(r: dict, team: dict) -> dict[str, tuple[str, str | None]]:
     """How every player who holds an Operator when the barriers drop got it: {player: (how, by whom)}.
 
@@ -118,6 +147,7 @@ def bought(r: dict, team: dict) -> dict[str, tuple[str, str | None]]:
         return {}
     end = r["snap"]["b"][1]
     start = r["snap"].get("a", (0, {}))[1]
+    early = r.get("early", {})
     out: dict[str, tuple[str, str | None]] = {}
     has = [p for p, s in end.items() if s["w"] == "operator"]
     gave = [p for p, s in start.items() if s["w"] == "operator" and end.get(p, {}).get("w") != "operator"]
@@ -128,6 +158,9 @@ def bought(r: dict, team: dict) -> dict[str, tuple[str, str | None]]:
     for p in has:
         if p not in start:
             out[p] = ("unknown", None)
+        elif p in early:
+            out[p] = ("bought" if early[p] == p else "given", early[p])
+            payers.add(early[p])
         elif start[p]["w"] == "operator":
             out[p] = ("kept", p)
     for p in [q for q in has if q not in out]:
@@ -282,6 +315,11 @@ def write_game(gid: str, g: dict, G: dict, gg, replay: dict) -> None:
         r, known = G["rounds"].get(int(rn)), told.get(str(rn))
         if not r or not known or "b" not in r["snap"] or not known.get("win"):
             continue
+        last = G["rounds"].get(int(rn) - 1, {}).get("snap", {}).get("e")
+        if last and "a" in r["snap"]:
+            at, inv = r["snap"]["a"]
+            inv, r["early"] = undo_early(last[1], inv, G["teams"])
+            r["snap"]["a"] = (at, inv)
         t0 = r["snap"]["b"][0]
         tenth = lambda t: max(0, round((t - t0) * 10))  # noqa: E731, B023
         row = {

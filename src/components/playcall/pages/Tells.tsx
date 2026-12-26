@@ -14,6 +14,7 @@ import { Ability, Agent, CueIcons, cx, Ends, endsAt, endsText, evidenceOf, Fit, 
 import { usePlaycall, useRounds } from "../PlaycallContext";
 import { Checks, five, quote, ReadMap, useReadData } from "../ReadMap";
 import { useMapLeague } from "../useMapLeague";
+import { OperatorTells } from "./operator/Elsewhere";
 import { Empty } from "./shared";
 
 /** Every sign we count on this map: what you notice, what follows, and how well it holds. */
@@ -39,11 +40,14 @@ export function Tells() {
       <div className="tells-list">
         <Row justify="space-between">
           <h1>Tells</h1>
-          {att && (
-            <button className={cx("link", building && "waiting")} onClick={() => setBuilding(building ? null : cur.x.cue)}>
-              {building ? "Close builder" : "Build your own"}
-            </button>
-          )}
+          <Row gap={16}>
+            <OperatorTells />
+            {att && (
+              <button className={cx("link", building && "waiting")} onClick={() => setBuilding(building ? null : cur.x.cue)}>
+                {building ? "Close builder" : "Build your own"}
+              </button>
+            )}
+          </Row>
         </Row>
         <div className="tells-rows">
           {groups.map(

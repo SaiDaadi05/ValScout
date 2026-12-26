@@ -1356,6 +1356,14 @@
     align-items: center;
     padding: 8px 0;
     border-top: 1px solid var(--hl);
+    width: 100%;
+    text-align: left;
+  }
+  .op-pattern:not(:disabled):hover b {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--ink3);
+    text-underline-offset: 4px;
   }
 
   /* counterplay */
@@ -1635,5 +1643,92 @@
   .op-note:focus {
     outline: 0;
     border-color: var(--us);
+  }
+
+  /* player brief */
+  .op-tabs .op-tabs-brief {
+    margin-left: auto;
+    color: var(--ink2);
+  }
+  .op-tabs-brief b {
+    color: var(--ink);
+    margin-left: 3px;
+  }
+  .op-slide-first h1 {
+    font-size: 68px;
+  }
+  .op-slide-first li button {
+    font-size: 26px;
+    font-weight: 640;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+    text-align: left;
+  }
+  .op-slide-first li button:hover {
+    color: var(--us);
+  }
+  .op-slide-sub {
+    font-size: 24px;
+    color: var(--ink2);
+    margin-top: 14px;
+  }
+  .op-slide .op-map {
+    height: 100%;
+  }
+  .op-slide h1 {
+    font-size: 44px;
+    line-height: 1.12;
+  }
+  .op-slide .slide-count {
+    font-size: 124px;
+  }
+  .op-slide p {
+    font-size: 22px;
+    color: var(--ink2);
+  }
+  .op-slide .op-caption {
+    font-size: 15px;
+    margin: 0;
+  }
+  .op-slide .say {
+    font-size: 40px;
+    line-height: 1.18;
+  }
+  .slide-nav .close button {
+    margin-left: 22px;
+  }
+
+  /* what other pages say about it */
+  .op-face {
+    position: relative;
+    flex: none;
+  }
+  .op-face i {
+    position: absolute;
+    right: -5px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    border-radius: 50%;
+    background: var(--bg);
+  }
+  .call-row.op-call {
+    cursor: default;
+  }
+  .op-call-mark {
+    display: grid;
+    place-items: center;
+    color: var(--ink2);
+  }
+  .op-call > button {
+    text-align: left;
+  }
+  .op-call > button:hover b {
+    text-decoration: underline;
+    text-decoration-color: var(--ink3);
+    text-underline-offset: 4px;
   }
 }

@@ -8,6 +8,7 @@ import type { Finding, View } from "@/lib/operator/findings";
 import type { OpRound } from "@/lib/operator/ownership";
 import type { OpData } from "@/lib/operator/types";
 import { useJson } from "@/lib/useData";
+import type { AttDef } from "@/lib/playcall/reads";
 import { useFrame } from "./PlaycallContext";
 import { useStored } from "./useStored";
 
@@ -143,19 +144,19 @@ export function useOperatorHere() {
   return f;
 }
 
-/** For the Operator views, which are only drawn once the data is there. */
-export function useOperator() {
+/** For whatever is only drawn once the data is there. `as` asks about one side, whichever is in view. */
+export function useOperator(as?: AttDef) {
   const f = useOpFrame();
   const { filter: rounds, side } = useFrame();
   const { O, filter } = f;
   if (!O) throw new Error("useOperator before the Operator data has loaded");
-  const s = side === "def" ? 1 : 0;
+  const s = (as ?? side) === "def" ? 1 : 0;
   return { ...f, O, s: s as 0 | 1, B: O.brief(s, rounds, filter), other: O.brief(s ? 0 : 1, rounds, filter) };
 }
 
-/** The findings of the player brief for the side in view: what the staff picked, or the best ones until they do. */
-export function useBriefing() {
-  const { O, B, s, saved, save } = useOperator();
+/** The findings of the player brief for a side: what the staff picked, or the best ones until they do. */
+export function useBriefing(as?: AttDef) {
+  const { O, B, s, saved, save } = useOperator(as);
   const side = s ? "def" : "att";
   const picked = saved.pins[side];
   const list = useMemo(() => {
@@ -179,6 +180,20 @@ export function useBriefing() {
     reset: () => set(null),
     line: (f: Finding) => saved.lines[f.key] ?? f.brief,
     write: (k: string, text: string) => save((x) => ({ ...x, lines: { ...x.lines, [k]: text } })),
+  };
+}
+
+/** Where a finding is looked at in full. */
+export function useGoTo() {
+  const { show } = useOpFrame();
+  return (x: Finding) => {
+    const s = x.show;
+    if (s.k === "tell") show("tells", { tell: s.tell.key });
+    else if (s.k === "casts") show("utility", { part: "compare", ability: s.row.a });
+    else if (s.k === "setup") show("utility", { part: "setups", setup: s.setup.key });
+    else if (s.k === "counter") show("counterplay", { counter: s.counter.key });
+    else if (s.k === "open") show("positions", { spot: s.callout, player: null });
+    else show(x.view);
   };
 }
 

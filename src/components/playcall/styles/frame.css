@@ -362,6 +362,19 @@
   background: #05080d;
 }
 
+/* laid out while somebody prints, out of sight */
+.print-deck {
+  position: absolute;
+  left: -20000px;
+  top: 0;
+}
+.print-deck > .pc {
+  position: relative;
+  width: 1600px;
+  height: 1090px;
+  zoom: 0.655;
+}
+
 @page {
   size: A4 landscape;
   margin: 9mm;
@@ -422,6 +435,43 @@
     }
     .cue {
       color: #fff;
+    }
+  }
+  /* a presentation that prints puts one slide on every sheet and leaves the page behind it out */
+  body:has(.app-present.printing) .app {
+    display: none !important;
+  }
+  .app-present.printing {
+    position: static;
+    background: #fff;
+
+    .on-screen {
+      display: none;
+    }
+    .print-deck {
+      position: static;
+    }
+    .print-deck > .pc {
+      --bg: #fff;
+      --ink: #0a1220;
+      --ink2: #3a4b66;
+      --ink3: #56688a;
+      --hl: #c9d3e2;
+      --us: #0369a1;
+      --them: #be123c;
+      color-scheme: light;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+      break-after: page;
+      break-inside: avoid;
+    }
+    .print-deck > .pc:last-child {
+      break-after: auto;
+    }
+    .present {
+      background: #fff;
+      grid-template-rows: minmax(0, 1fr);
+      padding-bottom: 24px;
     }
   }
   /* the call sheet prints whole, over as many sheets as it takes */

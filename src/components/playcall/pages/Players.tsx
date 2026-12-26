@@ -12,6 +12,7 @@ import { Field, Formation, Moves, Util, type HeatLayer } from "../field";
 import { Ability, Agent, cx, Fit, Pick, Row, Seg, Slider } from "../kit";
 import { usePlaycall } from "../PlaycallContext";
 import { useMapLeague } from "../useMapLeague";
+import { OperatorRounds } from "./operator/Elsewhere";
 import { Empty } from "./shared";
 
 type Layer = "spot" | "mate" | "fight" | "util" | "death" | "loss" | "plant";
@@ -251,9 +252,12 @@ export function Players() {
           ))}
         </div>
         {who === "them" && <Prepare P={P} team={team} onWhy={setLayer} />}
-        <Link className="link" href="/players/stats" style={{ alignSelf: "flex-start", fontSize: 14, marginTop: who === "them" ? 0 : "auto" }}>
-          Full stats of every player
-        </Link>
+        <Row gap={18} style={{ fontSize: 14, marginTop: who === "them" ? 0 : "auto" }}>
+          <Link className="link" href="/players/stats">
+            Full stats of every player
+          </Link>
+          {who === "them" && <OperatorRounds name={name} />}
+        </Row>
       </div>
       <div className="player-main">
         {top}

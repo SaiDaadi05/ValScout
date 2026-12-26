@@ -12,6 +12,7 @@ import { createSetups, type Setup } from "./setups.ts";
 import { createStory } from "./story.ts";
 import { createStructure } from "./structure.ts";
 import { createTells, type Tell } from "./tells.ts";
+import type { Entry } from "./ledger.ts";
 import type { OpData } from "./types.ts";
 import { createUtility } from "./utility.ts";
 
@@ -84,13 +85,17 @@ export function createOperator({ M }: Engine, data: OpData) {
   /** Rounds under every filter. Filters about the Operator leave rounds without one alone. */
   const select = (side: 0 | 1, rf: RoundFilter, f: OpFilter = EVERY_OP): OpRound[] => H.all.filter((o) => o.r.s === side && passes(o.r, rf) && inRound(o, f) && carries(o, f));
 
+  const byRow = new Map(H.all.map((o) => [o.row, o]));
+  /** The rounds of this map behind lines of the economy. */
+  const roundsOf = (list: Entry[]): OpRound[] => list.flatMap((e) => byRow.get(e.row) ?? []);
+
   const once = <A>(make: () => A) => {
     let had: { v: A } | null = null;
     return () => (had ??= { v: make() }).v;
   };
   const kept = new Map<string, Brief>();
   /** The brief for one side and one set of filters. The same question is only worked out once. */
-  function brief(side: 0 | 1, { op: _, ...given }: RoundFilter, f: OpFilter = EVERY_OP): Brief {
+  function brief(side: 0 | 1, given: RoundFilter, f: OpFilter = EVERY_OP): Brief {
     // with or without an Operator is the question here, never a filter
     const rf: RoundFilter = { ...given, op: "all" };
     const key = JSON.stringify([side, rf, f]);
@@ -102,8 +107,8 @@ export function createOperator({ M }: Engine, data: OpData) {
     const setups = once(() => X.find(rounds));
     const tells = once(() => T.search(rounds));
     const counters = once(() => C.build(rounds, setups().setups, tells().tells));
-    const games = new Set(rounds.map((o) => o.game?.gid));
-    const findings = once(() => F.build(rounds, { tells: tells().tells, counters: counters(), entries: E.entries({ map: M.map.map, side }).filter((e) => games.has(e.game.gid)) }));
+    const rows = new Set(rounds.map((o) => o.row));
+    const findings = once(() => F.build(rounds, { tells: tells().tells, counters: counters(), entries: E.entries({ map: M.map.map, side }).filter((e) => rows.has(e.row)), roundsOf }));
     const out: Brief = {
       all,
       rounds,
@@ -127,6 +132,6 @@ export function createOperator({ M }: Engine, data: OpData) {
     return out;
   }
 
-  return { M, data, H, P, U, S, V, W, X, T, E, Y, C, F, before, main, select, brief };
+  return { M, data, H, P, U, S, V, W, X, T, E, Y, C, F, before, main, select, roundsOf, brief };
 }
 export type OperatorEngine = ReturnType<typeof createOperator>;

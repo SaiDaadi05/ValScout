@@ -6,10 +6,10 @@ import type { Group } from "@/lib/operator/positions";
 import { count, pct, plural } from "@/lib/playcall/math";
 import { abilityName } from "@/lib/playcall/names";
 import { Agent, cx, Fit } from "../../kit";
-import { setOfFinding, useOperator, VIEWS } from "../../OperatorContext";
+import { setOfFinding, useGoTo, useOperator, VIEWS } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { captionOf, FindingMap } from "./FindingMap";
-import { Count, LevelMark, Quiet, useProof } from "./parts";
+import { Count, LevelMark, PinButton, Quiet, useProof } from "./parts";
 
 /** The scouting brief: who has it, when, where, and the few things that matter most. */
 export function OverviewView() {
@@ -36,14 +36,7 @@ export function OverviewView() {
     const games = new Set(B.all.map((o) => o.game?.gid));
     return O.E.canPay(O.E.entries({ map: M.map.map, side: side === "def" ? 1 : 0 }).filter((e) => games.has(e.game.gid))).yes;
   }, [O, B, M, side]);
-  const goTo = (x: Finding) => {
-    const s = x.show;
-    if (s.k === "tell") show("tells", { tell: s.tell.key });
-    else if (s.k === "casts") show("utility", { part: "compare", ability: s.row.a });
-    else if (s.k === "counter") show("counterplay", { counter: s.counter.key });
-    else if (s.k === "open") show("positions", { spot: s.callout, player: null });
-    else show(x.view);
-  };
+  const goTo = useGoTo();
   const facts: [string, ReactNode, (() => void)?][] = [
     ["Carries it", <Who key="who" players={players} />, () => show("positions", { player: first?.[0] ?? null })],
     ...(normal
@@ -173,7 +166,7 @@ function FindingRow({ f, on, set, hover, goTo }: { f: Finding; on: boolean; set:
       </button>
       {on && (
         <div className="op-finding-more">
-          <LevelMark level={f.level} />
+          <PinButton k={f.key} />
           {rounds && (
             <button className="link" onClick={() => proof(f.text, f.right, f.wrong, { base: f.base ?? undefined })}>
               See the rounds
@@ -181,7 +174,7 @@ function FindingRow({ f, on, set, hover, goTo }: { f: Finding; on: boolean; set:
           )}
           {rounds && (
             <button className="link" onClick={() => show("rounds", { set: setOfFinding(f), round: null })}>
-              In the library
+              Library
             </button>
           )}
           <button className="link" onClick={goTo}>
