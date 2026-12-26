@@ -131,7 +131,6 @@ export function OverviewView() {
 
 function Who({ players }: { players: [string, number][] }) {
   const { M } = usePlaycall();
-  const { B } = useOperator();
   const [a, b] = players;
   if (!a) return null;
   return (
@@ -143,7 +142,6 @@ function Who({ players }: { players: [string, number][] }) {
           then {b[0]} {b[1]}
         </em>
       )}
-      {!b && <em>nobody else, of {B.op.length}</em>}
     </>
   );
 }

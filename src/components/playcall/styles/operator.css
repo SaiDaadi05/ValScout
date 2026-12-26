@@ -475,6 +475,13 @@
     gap: 16px;
     min-height: 0;
   }
+  .op-findings > .op-quiet {
+    align-self: start;
+    justify-self: start;
+    padding-top: 18px;
+    border-top: 1px solid var(--hl);
+    max-width: none;
+  }
   .op-utility > .op-quiet {
     margin: auto;
   }

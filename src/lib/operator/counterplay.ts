@@ -1,4 +1,4 @@
-import { clock, count, median, pct } from "../playcall/math.ts";
+import { clock, count, lower, median, pct } from "../playcall/math.ts";
 import type { Model } from "../playcall/model.ts";
 import { inZone } from "../playcall/names.ts";
 import { contrast, share, type Contrast, type Level } from "./evidence.ts";
@@ -130,7 +130,9 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         tell: locate(s.z),
         observed: [
           observed(`Opens at ${spot}`, s.rounds, s.among),
-          ...(s.contact.length ? [observed(`First contact by 1:20${t !== null ? `, usually around ${clock(t)}` : ""}`, early, s.rounds)] : []),
+          ...(early.length * 2 >= s.rounds.length
+            ? [observed(`First contact by 1:20${t !== null ? `, usually around ${clock(t)}` : ""}`, early, s.rounds)]
+            : [observed("No contact by 1:20, so it waits", s.rounds.filter((o) => !early.includes(o)), s.rounds)]),
           observed("Lives", s.survived, s.rounds),
         ],
         why: s.weakness ? `They lose ${s.weakness.c.a.k} of ${s.weakness.c.a.n} when ${s.weakness.text}, ${s.weakness.c.b.k} of ${s.weakness.c.b.n} otherwise.` : `They lost ${s.lost.length} of these ${s.rounds.length} rounds.`,
@@ -166,7 +168,7 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
         out.push({
           key: "opposite",
           aim: "Attack where it is not",
-          threat: `Operator ${inZone(best.z)}, ${best.s.text.toLowerCase()}`,
+          threat: `Operator ${inZone(best.z)}, ${lower(best.s.text)}`,
           recognise: [observed(`${best.s.text} at 1:25`, thin, seen)],
           tell: locate(best.z),
           observed: [observed(`${best.s.text}, against ${best.s.c.b.k} of ${best.s.c.b.n} with the Operator elsewhere`, thin, seen)],
@@ -236,28 +238,29 @@ export function createCounterplay(M: Model, H: Holders, P: Positions, S: Structu
     if (downs.length >= 6) {
       const back = downs.filter(({ o, c }) => o.own.some((x) => x.from >= (c.to ?? 0) && x !== c && (x.how === "team" || x.how === "own")));
       const share_ = share(downs.map((x) => ({ g: x.o.g, hit: back.includes(x) })));
-      const gone = downs.filter((x) => !back.includes(x)).map((x) => x.o);
+      const comes = share_.rate >= 0.35;
+      const down = downs.map((x) => x.o);
       out.push({
         key: "recovery",
-        aim: "Keep it on the ground",
-        threat: "They pick the Operator up again",
-        recognise: [observed("The carrier dies", downs.map((x) => x.o), op)],
+        aim: comes ? "Keep it on the ground" : "Move on once it is down",
+        threat: comes ? "They pick the Operator up again" : "They leave a dropped Operator",
+        recognise: [observed("The carrier dies", down, op)],
         tell: null,
-        observed: [observed("A teammate picks it up after the carrier dies", back.map((x) => x.o), downs.map((x) => x.o))],
+        observed: [observed("A teammate picks it up after the carrier dies", back.map((x) => x.o), down)],
         why: `An Operator costs them 4,700 credits. They got it back in ${back.length} of ${downs.length}.`,
         answers: [
-          { text: share_.rate >= 0.35 ? "Watch the drop, or take it yourself: somebody comes for it" : "They rarely come back for it, so move on with the extra player", basis: "habit" },
-          { text: "Smoke or hold the drop before you leave the area", basis: "general" },
+          { text: comes ? "Watch the drop, or take it yourself: somebody comes for it" : "They rarely come back for it, so move on with the extra player", basis: "habit" },
+          { text: comes ? "Smoke or hold the drop before you leave the area" : "Pick it up yourself when it is on the way", basis: "general" },
         ],
-        next: back.length
+        next: back.length >= 3
           ? observed(
               `Picked up after about ${Math.round(median(back.map(({ o, c }) => o.own.find((x) => x.from >= (c.to ?? 0) && x !== c)!.from - (c.to ?? 0))) ?? 0)} s`,
               back.map((x) => x.o),
-              downs.map((x) => x.o),
+              down,
             )
           : null,
-        beat: gone.filter(lost),
-        held: back.map((x) => x.o).filter((o) => !lost(o)),
+        beat: down.filter(lost),
+        held: down.filter((o) => !lost(o)),
         setup: null,
         callout: +(count(downs, (x) => (x.c.lost ? String(M.floor.calloutAt(...x.c.lost)) : null))[0]?.[0] ?? -1),
         uses: ["vision", "deny"],

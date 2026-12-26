@@ -75,14 +75,16 @@ export function TellsView() {
               ),
           )}
         </div>
-        <p className="small" data-tip="How they were found|Every cue is tried on every question. The levels allow for the number of tries, so luck gets few through. Rounds in which the Operator had already shown itself do not count.">
+        <p className="small" data-tip="How they were found|Every cue is tried on every question. The levels allow for the number of tries, so luck gets few through. Rounds in which the Operator had already shown itself do not count. For the check on later matches, tells are found again in the first half of the matches only.">
           {tried} cues tried, {tells.length} kept.
-          {checks.map(({ k, v }) => (
+          {checks.length > 0 && " Checked on later matches: "}
+          {checks.map(({ k, v }, i) => (
             <span key={k}>
-              {" "}
-              Found in the first matches only, tells on {k === "location" ? "where it is" : "whether there is one"} were right {v.k} of {v.n} times in the later ones. A guess gets {Math.round(v.base * 100)}%.
+              {i > 0 && ", "}
+              {k === "location" ? "where it is" : "is there one"} {v.k} of {v.n} right, a guess {Math.round(v.base * 100)}%
             </span>
           ))}
+          {checks.length > 0 && "."}
         </p>
       </div>
       <OneTell key={cur.key} x={cur} />
