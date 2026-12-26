@@ -4,7 +4,7 @@ import type { Holders, OpRound } from "./ownership.ts";
 import type { Carry } from "./types.ts";
 
 /** What the Operator player reacts to. Misses, flashes, reveals and smokes are not in the feed, so they are not here. */
-export type Trigger = "contact" | "kill" | "hit" | "hurt" | "mate" | "opened" | "opener" | "hitsite" | "plant";
+export type Trigger = "contact" | "kill" | "hit" | "hurt" | "mate" | "opened" | "opener" | "hitsite" | "plant" | "clock";
 export const TRIGGERS: { key: Trigger; label: string; about: string }[] = [
   { key: "contact", label: "First contact", about: "The first time they hit somebody or are hit" },
   { key: "kill", label: "They get a kill", about: "Their first kill with the Operator" },
@@ -15,6 +15,7 @@ export const TRIGGERS: { key: Trigger; label: string; about: string }[] = [
   { key: "opener", label: "Their team loses the opener", about: "The other side gets the first kill of the round" },
   { key: "hitsite", label: "Site hit", about: "Two attackers stand on a site" },
   { key: "plant", label: "Spike down", about: "The spike is planted" },
+  { key: "clock", label: "Nothing, just time", about: "From 1:20 on, whatever happens" },
 ];
 
 export type Move = "stays" | "repeeks" | "back" | "rotates" | "dies" | "drops";
@@ -91,6 +92,8 @@ export function createMovement(M: Model, H: Holders) {
         return own(M.firstHit(r)?.t);
       case "plant":
         return own(r.pt);
+      case "clock":
+        return own(20);
     }
   }
 

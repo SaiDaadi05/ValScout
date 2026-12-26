@@ -9,6 +9,7 @@ import type { OpRound } from "@/lib/operator/ownership";
 import type { OpData } from "@/lib/operator/types";
 import { useJson } from "@/lib/useData";
 import { useFrame } from "./PlaycallContext";
+import { useStored } from "./useStored";
 
 export const VIEWS: { key: View; label: string }[] = [
   { key: "overview", label: "Overview" },
@@ -47,6 +48,17 @@ export interface OpPick {
 }
 const START: OpPick = { finding: null, tell: null, setup: null, counter: null, spot: null, player: null, part: "compare", ability: null, round: null, set: null };
 
+/** What the staff keep for one matchup on one map, on this device. */
+interface OpSaved {
+  /** findings picked for the player brief, by side. Null: nobody has picked, so the best ones are suggested */
+  pins: { def: string[] | null; att: string[] | null };
+  /** lines of the brief somebody rewrote, by finding */
+  lines: Record<string, string>;
+  /** rounds kept in the library, with a note */
+  rounds: Record<string, { kept: boolean; note: string }>;
+}
+const NOTHING: OpSaved = { pins: { def: null, att: null }, lines: {}, rounds: {} };
+
 interface OpFrame {
   /** null until the Operator data of the team is there */
   O: OperatorEngine | null;
@@ -60,6 +72,8 @@ interface OpFrame {
   setFilter: (patch: Partial<OpFilter>) => void;
   /** other pages ask for the data when they have something to say about the Operator */
   load: () => void;
+  saved: OpSaved;
+  save: (f: (s: OpSaved) => OpSaved) => void;
 }
 const Ctx = createContext<OpFrame | null>(null);
 
@@ -110,7 +124,8 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     [set, go, here, view],
   );
   const load = useCallback(() => setAsked(true), []);
-  const value: OpFrame = { O, error, view: view ?? fromAddress(), pick: mine.pick, set, show, filter: mine.filter, setFilter, load };
+  const [saved, save] = useStored(`scout.operator.${key}`, NOTHING);
+  const value: OpFrame = { saved, save, O, error, view: view ?? fromAddress(), pick: mine.pick, set, show, filter: mine.filter, setFilter, load };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -136,6 +151,35 @@ export function useOperator() {
   if (!O) throw new Error("useOperator before the Operator data has loaded");
   const s = side === "def" ? 1 : 0;
   return { ...f, O, s: s as 0 | 1, B: O.brief(s, rounds, filter), other: O.brief(s ? 0 : 1, rounds, filter) };
+}
+
+/** The findings of the player brief for the side in view: what the staff picked, or the best ones until they do. */
+export function useBriefing() {
+  const { O, B, s, saved, save } = useOperator();
+  const side = s ? "def" : "att";
+  const picked = saved.pins[side];
+  const list = useMemo(() => {
+    const from = { findings: B.findings, tells: B.tells.tells, counters: B.counters, setups: B.setups.setups };
+    if (picked) return picked.flatMap((k) => O.F.resolve(k, from) ?? []);
+    const best = O.F.pick(B.findings, 4);
+    const answer = B.counters.find((c) => c.level !== "thin");
+    const last = answer && !best.some((f) => f.show.k === "counter") ? O.F.resolve(`counter.${answer.key}`, from) : null;
+    return last ? [...best, last] : best;
+  }, [O, B, picked]);
+  const keys = picked ?? list.map((f) => f.key);
+  const set = (next: string[] | null) => save((x) => ({ ...x, pins: { ...x.pins, [side]: next } }));
+  return {
+    list,
+    /** nobody has picked yet */
+    suggested: !picked,
+    /** picked, but these rounds no longer show it */
+    gone: keys.length - list.length,
+    has: (k: string) => keys.includes(k),
+    toggle: (k: string) => set(keys.includes(k) ? keys.filter((x) => x !== k) : [...keys, k]),
+    reset: () => set(null),
+    line: (f: Finding) => saved.lines[f.key] ?? f.brief,
+    write: (k: string, text: string) => save((x) => ({ ...x, lines: { ...x.lines, [k]: text } })),
+  };
 }
 
 export const idsOf = (os: OpRound[]) => os.map((o) => o.id);

@@ -9,6 +9,7 @@ import { createHolders, isCarried, isNew, type OpRound } from "./ownership.ts";
 import { createPlayers } from "./players.ts";
 import { createPositions } from "./positions.ts";
 import { createSetups, type Setup } from "./setups.ts";
+import { createStory } from "./story.ts";
 import { createStructure } from "./structure.ts";
 import { createTells, type Tell } from "./tells.ts";
 import type { OpData } from "./types.ts";
@@ -54,6 +55,7 @@ export function createOperator({ M }: Engine, data: OpData) {
   const U = createUtility(M, H, P);
   const S = createStructure(M, H);
   const V = createMovement(M, H);
+  const W = createStory(M, H, P, U);
   const X = createSetups(M, H, P, U, S, V);
   /** Their usual Operator player: the one with the most rounds, over every map, among those who play now. */
   const starts = new Map<string, number>();
@@ -125,6 +127,6 @@ export function createOperator({ M }: Engine, data: OpData) {
     return out;
   }
 
-  return { M, data, H, P, U, S, V, X, T, E, Y, C, F, before, main, select, brief };
+  return { M, data, H, P, U, S, V, W, X, T, E, Y, C, F, before, main, select, brief };
 }
 export type OperatorEngine = ReturnType<typeof createOperator>;

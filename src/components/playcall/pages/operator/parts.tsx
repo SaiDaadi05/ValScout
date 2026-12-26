@@ -4,14 +4,15 @@ import { useMemo, type ReactNode } from "react";
 import { LEVEL_NAME, LEVEL_TEXT, type Level } from "@/lib/operator/evidence";
 import type { OpRound } from "@/lib/operator/ownership";
 import type { Group, Mark } from "@/lib/operator/positions";
+import type { CueIcon } from "@/lib/operator/tells";
 import { clock, day, pct, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
 import { abilityName, agentName } from "@/lib/playcall/names";
 import type { CastRow } from "@/lib/playcall/model";
 import { DEEP, INK, OPP, RAIL, STEEL } from "../../colors";
 import { Dot, MapText, Util, useScale } from "../../field";
-import { cx } from "../../kit";
-import { useOperator } from "../../OperatorContext";
+import { Ability, Agent, cx } from "../../kit";
+import { useBriefing, useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 
 /** How far a number can be trusted, the same mark everywhere: full, half, dashed, crossed out. */
@@ -82,6 +83,17 @@ export function useProof() {
 const NONE = { j: -1, from: 0, to: 0, how: "unknown", by: null, end: "left", seen: false, got: null, lost: null, late: false } as const;
 
 export const roundLine = (o: OpRound) => `${o.r.T.games[o.r.g].opp}, ${day(o.r.T.games[o.r.g].date)}, round ${o.r.rn}`;
+
+/** Puts a finding into the player brief, or takes it out. */
+export function PinButton({ k }: { k: string }) {
+  const { has, toggle } = useBriefing();
+  const on = has(k);
+  return (
+    <button className={cx("op-pin", on && "on")} aria-pressed={on} onClick={() => toggle(k)} data-tip={on ? "In the player brief|Click to take it out" : "Not in the player brief|Click to put it in"}>
+      {on ? "In the brief" : "Add to brief"}
+    </button>
+  );
+}
 
 /** A crosshair: the sign for the Operator everywhere in the app. */
 export const Scope = ({ size = 14, color = INK }: { size?: number; color?: string }) => (
@@ -250,6 +262,75 @@ export function useZoneFill() {
   const { M } = usePlaycall();
   return (z: string | null | undefined, color = OPP, opacity = 0.16) =>
     z ? Object.fromEntries(M.map.reg.flatMap((q, i) => (q === z ? [[i, { color, opacity }] as const] : []))) : undefined;
+}
+
+/**
+ * Places icons along a clock in two rows without one covering the other. Whatever happens before the barriers drop has no
+ * second worth reading, so it goes side by side into a strip of its own, left of the clock.
+ */
+export function spread(ts: number[], x: (t: number) => number, { size, strip }: { size: number; strip: readonly [number, number] }): { x: number; row: 0 | 1 }[] {
+  const early = ts.filter((t) => t <= 0).length;
+  const step = Math.min(size + 2, (strip[1] - strip[0]) / Math.max(1, Math.ceil(early / 2)));
+  const last: [number, number] = [-99, -99];
+  let k = 0;
+  return ts.map((t) => {
+    if (t <= 0) {
+      const at = { x: strip[1] - size / 2 - (Math.ceil(early / 2) - 1 - Math.floor(k / 2)) * step, row: (k % 2) as 0 | 1 };
+      k++;
+      return at;
+    }
+    const px = x(t);
+    const row = px - last[0] >= size ? 0 : px - last[1] >= size ? 1 : last[0] <= last[1] ? 0 : 1;
+    const at = Math.max(px, last[row] + size);
+    last[row] = at;
+    return { x: at, row };
+  });
+}
+
+/** One column per match, one dot per round: filled when it fits. Shows at a glance whether a habit comes from one match only. */
+export function ByGame({ right, wrong, on }: { right: OpRound[]; wrong: OpRound[]; on?: (o: OpRound) => void }) {
+  const games = useMemo(() => {
+    const m = new Map<number, { o: OpRound; fits: boolean }[]>();
+    for (const [list, fits] of [[right, true], [wrong, false]] as const) for (const o of list) m.set(o.g, [...(m.get(o.g) ?? []), { o, fits }]);
+    return [...m].sort((a, b) => a[0] - b[0]);
+  }, [right, wrong]);
+  return (
+    <div className="op-bygame">
+      {games.map(([g, list]) => {
+        const game = list[0].o.r.T.games[g];
+        return (
+          <div key={g} style={{ gridTemplateRows: `repeat(${Math.min(4, list.length)}, 10px)` }} data-tip={`${game.opp}, ${day(game.date)}|${list.filter((x) => x.fits).length} of ${list.length}`}>
+            {list.map((x) => (
+              <button key={x.o.id} className={cx(x.fits && "y")} onClick={on && (() => on(x.o))} aria-label={`${roundLine(x.o)}, ${x.fits ? "fits" : "does not fit"}`} />
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The icons of a tell: what to look or listen for. */
+export function Cues({ icons, size = 26 }: { icons: CueIcon[]; size?: number }) {
+  return (
+    <span className="op-cues">
+      {icons.map((x, i) =>
+        x.k === "ability" ? (
+          <Ability key={i} a={x.a} size={size} />
+        ) : x.k === "player" ? (
+          <Agent key={i} a={x.agent} size={size} />
+        ) : (
+          <span key={i} className="op-cue" style={{ width: size, height: size }}>
+            <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 16 16" fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {x.k === "fight" && <path d="M4 4l8 8M12 4l-8 8" />}
+              {x.k === "money" && <path d="M3 4l5 8.5L13 4M8 4h3" />}
+              {x.k === "history" && <path d="M2.6 8a5.4 5.4 0 1 0 1.7-3.9M2.6 2.6v2.6h2.6M8 5v3.3l2.2 1.4" />}
+            </svg>
+          </span>
+        ),
+      )}
+    </span>
+  );
 }
 
 export const Rail = ({ w = 1 }: { w?: number }) => <div style={{ height: w, background: RAIL }} />;

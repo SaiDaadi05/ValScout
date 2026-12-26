@@ -26,6 +26,7 @@ export function captionOf(f: Finding | null, n: number, clocked: string): string
   if (s.k === "tell") return s.tell.cue.casts ? `The throws, and where the Operator was in the same rounds. Filled: ${s.tell.target.short}` : `Where the Operator was in these rounds. Filled: ${s.tell.target.short}`;
   if (s.k === "casts") return `${abilityName(s.row.a)} up to 1:20 with the Operator ${inZone(s.z)}, and where the Operator opened`;
   if (s.k === "move") return "From the first contact to 10 seconds later. Dashed where the feed has gaps";
+  if (s.k === "setup") return "The Operator in every round of this set-up, filled when they won, and what is thrown near it";
   if (s.k === "counter") return "Where the Operator opened in these rounds. Filled: they won";
   if (s.k === "money") return `Where the Operator opens, ${plural(n, "round")}${clocked}`;
   return `Where the Operator opens, ${plural(n, "round")}`;
@@ -58,18 +59,19 @@ export function FindingMap({
   const groups = useMemo(() => O.P.groups(marks), [O, marks]);
   const heat = useMemo(() => ({ points: marks, sigma: 2.4, opacity: 0.85 }), [marks]);
   const plain = !s || s.k === "open" || s.k === "money" || s.k === "none";
-  const lit = s?.k === "tell" ? fill(s.tell.target.z) : s?.k === "casts" ? fill(s.z) : s?.k === "open" && f!.n !== f!.k ? undefined : undefined;
+  const lit = s?.k === "tell" ? fill(s.tell.target.z) : s?.k === "casts" ? fill(s.z) : undefined;
   const right = useMemo(() => new Set(f?.right.map((o) => o.id)), [f]);
   const casts = useMemo(() => {
     if (s?.k === "casts") return s.row.castsA;
+    if (s?.k === "setup") return s.setup.rounds.flatMap((o) => O.W.throws(o, 25).filter((x) => x.relation === "support" || x.relation === "near").map((x) => x.q));
     if (s?.k === "tell") return [...f!.right, ...f!.wrong].flatMap((o) => s.tell.cue.casts?.(o) ?? []);
     return [];
-  }, [s, f]);
+  }, [s, f, O]);
   return (
     <Field w={w} h={h} box={box ?? frames.full} heat={plain ? heat : null} fill={lit}>
       {plain && <Spots groups={groups} total={marks.length} on={onSpot} selected={selected} />}
       {plain && <SpotNames groups={groups} />}
-      {!plain && s?.k !== "move" && <Marks marks={marks.map((m) => ({ ...m, good: s?.k === "counter" ? !!m.o.r.w : right.has(m.o.id) || s?.k === "casts" }))} />}
+      {!plain && s?.k !== "move" && <Marks marks={marks.map((m) => ({ ...m, good: s?.k === "counter" || s?.k === "setup" ? !!m.o.r.w : right.has(m.o.id) || s?.k === "casts" }))} />}
       <Throws casts={casts} />
       {s?.k === "tell" && !casts.length && <CuePlace z={s.tell.cue.z} text={s.tell.cue.watch} />}
       {s?.k === "move" && <Ways f={f!} />}

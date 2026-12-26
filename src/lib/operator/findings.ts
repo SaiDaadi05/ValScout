@@ -8,6 +8,7 @@ import type { Entry } from "./ledger.ts";
 import type { Movement, Outcome } from "./movement.ts";
 import type { Holders, OpRound } from "./ownership.ts";
 import type { Positions } from "./positions.ts";
+import type { Setup } from "./setups.ts";
 import type { Tell } from "./tells.ts";
 import type { Utility, UtilityRow } from "./utility.ts";
 
@@ -18,6 +19,7 @@ export type Show =
   | { k: "tell"; tell: Tell }
   | { k: "move"; outcome: Outcome }
   | { k: "counter"; counter: Counter }
+  | { k: "setup"; setup: Setup }
   | { k: "money"; pattern: EcoPattern }
   | { k: "none" };
 
@@ -47,6 +49,68 @@ export interface Finding {
 export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V: Movement, E: Economy) {
   const level = (l: Level) => 3 - LEVEL_ORDER[l];
   const reach = (n: number) => Math.min(1, n / 30);
+
+  // ---- other parts of the analysis as findings, for the brief
+  const ofTell = (t: Tell): Omit<Finding, "score"> => ({
+    key: `tell.${t.key}`,
+    topic: "tell",
+    text: t.target.kind === "location" ? `${t.cue.label}: the Operator is ${t.target.short}` : `${t.cue.label}: ${t.target.short}`,
+    k: t.c.a.k,
+    n: t.c.a.n,
+    against: t.target.kind === "location" ? `${Math.round(t.base * 100)}% of all Operator rounds` : `${Math.round(t.base * 100)}% of all rounds`,
+    base: t.base,
+    level: t.c.level,
+    right: t.right,
+    wrong: t.wrong,
+    view: "tells",
+    show: { k: "tell", tell: t },
+    brief:
+      t.target.kind === "location"
+        ? `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: think Operator ${t.target.short}.`
+        : `${t.cue.watch}${t.cue.t ? ` by ${clock(t.cue.t)}` : ""}: expect that ${t.target.short}. ${t.response}`,
+  });
+  const ofCounter = (c: Counter): Omit<Finding, "score"> => ({
+    key: `counter.${c.key}`,
+    topic: "weak",
+    text: `${c.aim}: ${c.threat}`,
+    k: c.observed[0].k,
+    n: c.observed[0].n,
+    against: c.observed[0].text.replace(/^./, (x) => x.toLowerCase()),
+    base: null,
+    level: c.level,
+    right: c.beat,
+    wrong: c.held,
+    view: "counterplay",
+    show: { k: "counter", counter: c },
+    brief: `${c.answers[0].text}.`,
+  });
+  const ofSetup = (x: Setup): Omit<Finding, "score"> => ({
+    key: `setup.${x.name}`,
+    topic: "spot",
+    text: x.name,
+    k: x.rounds.length,
+    n: x.of,
+    against: `they won ${x.won.length} of ${x.rounds.length}`,
+    base: null,
+    level: x.level,
+    right: x.won,
+    wrong: x.lost,
+    view: "utility",
+    show: { k: "setup", setup: x },
+    brief: x.weakness ? `They lose it when ${x.weakness.text}.` : `${x.marks[0] ?? x.name}.`,
+  });
+  /** What a saved key stands for under today's filters, or null when these rounds no longer show it. */
+  function resolve(key: string, from: { findings: Finding[]; tells: Tell[]; counters: Counter[]; setups: Setup[] }): Finding | null {
+    const had = from.findings.find((f) => f.key === key);
+    if (had) return had;
+    const cut = key.indexOf(".");
+    const [kind, id] = [key.slice(0, cut), key.slice(cut + 1)];
+    const t = kind === "tell" && from.tells.find((x) => x.key === id);
+    const c = kind === "counter" && from.counters.find((x) => x.key === id);
+    const s = kind === "setup" && from.setups.find((x) => x.name === id);
+    const f = t ? ofTell(t) : c ? ofCounter(c) : s ? ofSetup(s) : null;
+    return f && { ...f, score: 0 };
+  }
 
   function build(os: OpRound[], ctx: { tells: Tell[]; counters: Counter[]; entries: Entry[] }): Finding[] {
     const op = os.filter((o) => o.start.length);
@@ -121,21 +185,7 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
     const where = usable.filter((t) => t.target.kind === "location");
     for (const t of where.slice(0, 2)) {
       add(
-        {
-          key: `tell.${t.key}`,
-          topic: "tell",
-          text: `${t.cue.label}: the Operator is ${t.target.short}`,
-          k: t.c.a.k,
-          n: t.c.a.n,
-          against: `${Math.round(t.base * 100)}% of all Operator rounds`,
-          base: t.base,
-          level: t.c.level,
-          right: t.right,
-          wrong: t.wrong,
-          view: "tells",
-          show: { k: "tell", tell: t },
-          brief: `${t.cue.watch} ${t.cue.t ? `by ${clock(t.cue.t)}` : ""}: think Operator ${t.target.short}.`.replace("  ", " "),
-        },
+        ofTell(t),
         1.7 * t.c.d + (t.sight === "live" ? 0.6 : 0.2),
       );
     }
@@ -274,6 +324,6 @@ export function createFindings(M: Model, H: Holders, P: Positions, U: Utility, V
       B.map((o) => ({ g: o.g, hit: f(o) })),
     );
 
-  return { build, pick, versus };
+  return { build, pick, versus, resolve };
 }
 export type Findings = ReturnType<typeof createFindings>;

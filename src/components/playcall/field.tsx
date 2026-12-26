@@ -314,6 +314,7 @@ export function Face({
   selected,
   dir,
   at = "b",
+  operator,
 }: {
   p: { u: number; v: number };
   agent: string;
@@ -328,6 +329,8 @@ export function Face({
   selected?: boolean;
   dir?: number | null;
   at?: Edge;
+  /** marks the player who carries an Operator */
+  operator?: boolean;
 }) {
   const id = useId();
   const { agent: icon } = useIcons();
@@ -358,6 +361,13 @@ export function Face({
       />
       {share != null && <circle r={r + 4} fill="none" stroke={color} strokeWidth="5" strokeDasharray={`${around * share} ${around}`} transform="rotate(-90)" />}
       {src && <image href={src} x={-r} y={-r} width={2 * r} height={2 * r} clipPath={`url(#${id})`} opacity={q === 2 ? 0.5 : 1} />}
+      {operator && (
+        <g transform={`translate(${r * 0.86} ${-r * 0.86}) scale(${r / 19})`}>
+          <circle r="11" fill="#fff" />
+          <path d="M0-8v5M0 3v5M-8 0h5M3 0h5" stroke={DEEP} strokeWidth="2.2" />
+          <circle r="5" fill="none" stroke={DEEP} strokeWidth="2" />
+        </g>
+      )}
       {name && (
         <text x={nx} y={ny} textAnchor={anchor} fontSize={size} fontWeight="640" fill={INK} stroke="#060A12" strokeWidth={size * 0.3} paintOrder="stroke">
           {name}
@@ -739,6 +749,7 @@ function Players({
 }) {
   const { M } = usePlaycall();
   const text = 12.5 / useScale();
+  const armed = new Set(r.O?.filter(([, from, to]) => t >= from && (to === null || t < to)).map(([j]) => j));
   const list = r.pn.flatMap((name, j) => {
     const p: Spot | null = M.at(r, j, t);
     return p ? [{ name, j, p }] : [];
@@ -762,7 +773,8 @@ function Players({
       dir={facing(r, j, t)}
       onClick={onSelect && (() => onSelect(selected === j ? null : j))}
       name={names ? name : null}
-      tip={`${name}, ${agentName(r.ag[j])}|${CERTAINTY[p.q]}${p.q ? `, ${Math.round(p.gap)} s between records` : ""}`}
+      operator={armed.has(j)}
+      tip={`${name}, ${agentName(r.ag[j])}${armed.has(j) ? ", with an Operator" : ""}|${CERTAINTY[p.q]}${p.q ? `, ${Math.round(p.gap)} s between records` : ""}`}
     />
   ));
 }

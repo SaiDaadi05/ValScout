@@ -5,9 +5,15 @@ import { cx } from "../../kit";
 import { useOperator, useOpFrame, VIEWS } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { Safe } from "../../Stage";
+import { LibraryView } from "./Library";
 import { OverviewView } from "./Overview";
 import { Quiet } from "./parts";
 import { PositionsView } from "./Positions";
+import { RotationsView } from "./Rotations";
+import { CounterplayView } from "./Counterplay";
+import { EconomyView } from "./Economy";
+import { TellsView } from "./Tells";
+import { UtilityView } from "./Utility";
 
 /** Everything about their Operator: eight views on one set of rounds. */
 export function Operator() {
@@ -48,6 +54,12 @@ function Views() {
         <Safe key={view}>
           {view === "overview" && <OverviewView />}
           {view === "positions" && <PositionsView />}
+          {view === "utility" && <UtilityView />}
+          {view === "tells" && <TellsView />}
+          {view === "rotations" && <RotationsView />}
+          {view === "economy" && <EconomyView />}
+          {view === "counterplay" && <CounterplayView />}
+          {view === "rounds" && <LibraryView />}
         </Safe>
       )}
     </div>

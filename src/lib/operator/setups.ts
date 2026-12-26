@@ -248,7 +248,7 @@ export function createSetups(M: Model, H: Holders, P: Positions, U: Utility, S: 
       survived: leads.filter((o) => o.lead!.end !== "died"),
       won: rounds.filter((o) => o.r.w),
       lost: rounds.filter((o) => !o.r.w),
-      fallback: moves[0] ?? null,
+      fallback: moves[0]?.list.length >= 3 ? moves[0] : null,
       weakness: weakness(rounds),
       mates: most((x) => x.mates, 0),
       alone: support.alone.length,
