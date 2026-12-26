@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { clock, count, lower, mean, median, pct } from "@/lib/playcall/math";
 import type { CastRow, Round, Team } from "@/lib/playcall/model";
+import { EVERY_ROUND } from "@/lib/playcall/engine";
 import type { Profile } from "@/lib/playcall/moves";
 import { abilityName, agentName, roleOf } from "@/lib/playcall/names";
 import { OPP, OUR } from "../colors";
@@ -33,7 +34,7 @@ export function Players() {
   const buy = context === "full" ? "full" : filter.buy;
 
   const { P, agents, team } = useMemo(() => {
-    const from = who === "them" ? roundsOf("them", s, { ...filter, buy }) : roundsOf("us", s, { era: "all", opp: "all", buy });
+    const from = who === "them" ? roundsOf("them", s, { ...filter, buy }) : roundsOf("us", s, { ...EVERY_ROUND, buy, op: filter.op });
     const slot = (r: Round) => V.slotOf(r, name);
     const mine = from.filter((r) => slot(r) >= 0);
     const agents = count(mine, (r) => r.ag[slot(r)]);

@@ -1,0 +1,55 @@
+"use client";
+
+import { plural } from "@/lib/playcall/math";
+import { cx } from "../../kit";
+import { useOperator, useOpFrame, VIEWS } from "../../OperatorContext";
+import { usePlaycall } from "../../PlaycallContext";
+import { Safe } from "../../Stage";
+import { OverviewView } from "./Overview";
+import { Quiet } from "./parts";
+import { PositionsView } from "./Positions";
+
+/** Everything about their Operator: eight views on one set of rounds. */
+export function Operator() {
+  const { O, error } = useOpFrame();
+  if (error)
+    return (
+      <div className="message">
+        {error === "missing" ? "There is no Operator data for this team yet. Run this once, then load the page again." : "The Operator data could not be loaded."}
+        <code>{error === "missing" ? "npm run operator" : error}</code>
+      </div>
+    );
+  if (!O) return <div className="message">Following every Operator round by round</div>;
+  return <Views />;
+}
+
+function Views() {
+  const { M, side } = usePlaycall();
+  const { view, show, B, O } = useOperator();
+  const known = B.all.length - B.unknown;
+  return (
+    <div className="op-page">
+      <div className="op-tabs" role="tablist" aria-label="Operator views">
+        {VIEWS.map((v) => (
+          <button key={v.key} role="tab" aria-selected={view === v.key} className={cx(view === v.key && "on")} onClick={() => show(v.key)}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      {!O.data.games.length || !known ? (
+        <Quiet title="No inventories for these rounds">
+          The feed has {plural(B.all.length, "round")} here, but none says who carried what. That is not the same as no Operator. {O.data.missing ? "Run npm run operator, then load the page again." : ""}
+        </Quiet>
+      ) : !B.op.length && view !== "economy" && view !== "rounds" ? (
+        <Quiet title={`${M.them.name} had no Operator in these ${plural(B.all.length, side === "def" ? "defense round" : "attack round")}`}>
+          {B.unknown ? `${plural(B.unknown, "round")} without inventories could hide one. ` : ""}Pick the other side at the top, or clear the filters at the bottom.
+        </Quiet>
+      ) : (
+        <Safe key={view}>
+          {view === "overview" && <OverviewView />}
+          {view === "positions" && <PositionsView />}
+        </Safe>
+      )}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { STEP, STEPS } from "../floor.ts";
 import { createCues, type CuePart } from "../cues.ts";
 import { createModel, type Round } from "../model.ts";
 import type { GameInfo, MapData, MapLeague, MatchData, PlayerHabit, RawRound, SiteCounts, TeamRounds } from "../types.ts";
+import { carriersOf } from "../../operator/server/load.ts";
 import { buildFloor } from "./floor.ts";
 import { decodePng } from "./png.ts";
 import { shortTeam } from "../names.ts";
@@ -63,7 +64,13 @@ export const matchData = remember<MatchData>(6, async (key) => {
     const loaded = await each(rows, async (g) => [g.gid, await json<Replay>(`games/${g.gid}.json`), await positionsOf(g.gid)] as const);
     const extra = loaded.flatMap(([gid, , p]) => (p ? [[gid, p] as const] : []));
     recorded ||= extra.length > 0;
-    return teamRounds(id, t.team.name, t.games, rows, new Map(loaded.map(([gid, r]) => [gid, r])), new Map(extra), names, map.mpu);
+    const out = teamRounds(id, t.team.name, t.games, rows, new Map(loaded.map(([gid, r]) => [gid, r])), new Map(extra), names, map.mpu);
+    const carriers = new Map(await each(rows, async (g) => [g.gid, await carriersOf(g.gid, id)] as const));
+    for (const r of out.r) {
+      const list = carriers.get(out.games[r.g].gid)?.get(r.rn);
+      r.O = list ? list.map(([name, from, to]): [number, number, number | null] => [r.pn.indexOf(name), from, to]).filter(([j]) => j >= 0) : null;
+    }
+    return out;
   };
   const a = await team(them);
   const b = await team(us);

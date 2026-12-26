@@ -22,6 +22,8 @@ export interface EvidenceRequest {
   base?: number;
   /** the second to show each round at */
   t?: number | ((r: Round) => number | null);
+  /** what the list says about each round, instead of where they planted */
+  about?: (r: Round) => string;
 }
 
 /** What our players say and do on a read. A suggestion until staff edit or approve it. */
@@ -154,7 +156,8 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
   );
   const setFilter = useCallback((f: RoundFilter) => setState((s) => ({ key, focus: s.key === key ? s.focus : START, filter: f })), [key]);
 
-  const side: AttDef = filters.side === "defender" ? "def" : "att";
+  // the Operator is a defender's weapon first, so its page starts there until somebody picks a side
+  const side: AttDef = filters.side === "defender" || (filters.side === "both" && path.startsWith("/operator")) ? "def" : "att";
   const setSide = useCallback(
     (s: AttDef) => {
       setFilters({ side: s === "def" ? "defender" : "attacker" });

@@ -1,15 +1,17 @@
-"""Optional last step: every moment at which the feed records where all ten players stand.
+"""Last step: every moment at which the feed records where all ten players stand, and who carries the Operator.
 
 Every event in the GRID feed carries the position of all ten players, also the ability events that name
 no round. This step reads them once more and keeps one snapshot a second, so the Playcall pages rest on
 recorded positions instead of estimated ones. It only reads what the other steps wrote and adds files of
-its own. Without them the app works from the tracks in games/{game_id}.json.
+its own. Without them the app works from the tracks in games/{game_id}.json, and the Operator page has nothing
+to show. The events are only read once: ownership.py follows the Operator through the same pass.
 
 Output: data/generated/positions/{game_id}.json  (gitignored, never commit)
   players: ids in the order of the snapshots
   rounds:  {round: {"p": [[t, u, v, u, v, ...]], "d": [[t, attacker, victim, damage, weapon]]}}
            t in tenths of a second after barrier drop, u and v in thousandths of the map image,
            -1 for a player without a position
+        data/generated/operator/{game_id}.json, see ownership.py
 
 Usage: npm run positions   (after npm run pipeline)
 """
@@ -26,21 +28,24 @@ from aggregate import load_geo
 from common import load_json, write_json
 from config import DATA_DIR, EXTRACT_DIR, GEN_DIR
 from extract import ts
+from ownership import Collector, write_series
 
 GAP = 1.0  # seconds between two snapshots
 AFTER = 8.0  # seconds kept after the round is won
 
 
-def snapshots(sid: str) -> dict[str, list]:
-    """All ten positions per event of a series: {game id: [(time, {player: (x, y)})]}."""
+def snapshots(sid: str, weapons: Collector | None = None) -> dict[str, list]:
+    """All ten positions per event of a series: {game id: [(time, {player: (x, y)})]}. Hands every event to the Operator collector."""
     out: dict[str, list] = {}
     with zstandard.open(DATA_DIR / "val" / f"events_{sid}_grid.jsonl.zst", "rt", encoding="utf-8") as f:
         for line in f:
-            if '"position"' not in line:
+            if '"position"' not in line and '"team-won-round"' not in line:
                 continue
             env = orjson.loads(line)
             t = ts(env["occurredAt"])
             for e in env["events"]:
+                if weapons:
+                    weapons.add(t, e)
                 games = (e.get("seriesState") or {}).get("games") or []
                 if not games:
                     continue
@@ -61,7 +66,8 @@ def snapshots(sid: str) -> dict[str, list]:
 def one(sid: str) -> int:
     extract = load_json(EXTRACT_DIR / f"{sid}.json")
     geo = load_geo()
-    snaps = snapshots(sid)
+    weapons = Collector()
+    snaps = snapshots(sid, weapons)
     written = 0
     for gid, g in extract["games"].items():
         gg = geo.get(g["map"])
@@ -94,6 +100,7 @@ def one(sid: str) -> int:
             rounds[rn] = {"p": kept, "d": hurt}
         write_json(f"positions/{gid}.json", {"players": players, "rounds": rounds})
         written += 1
+    write_series(sid, weapons)
     return written
 
 

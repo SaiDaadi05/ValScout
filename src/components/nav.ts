@@ -159,8 +159,11 @@ export const SECTIONS: NavSection[] = [
       {
         href: "/operator",
         title: "Operator",
-        screen: "scroll",
-        filters: ["map", ...ROUND_FILTERS, ...MATCH_FILTERS, "player"],
+        screen: "map",
+        filters: ["map", "side"],
+        singleMap: true,
+        sides: true,
+        quick: true,
         prompts: (t, m) => [`How do we beat the Operator on ${m}?`, `Does ${t} buy the OP on low buys?`],
       },
       {
