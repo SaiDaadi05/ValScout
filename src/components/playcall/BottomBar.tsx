@@ -10,17 +10,18 @@ import type { Buy } from "@/lib/types";
 import { EVERY_ROUND, type RoundFilter } from "@/lib/playcall/engine";
 import { Transport } from "../board2d/Transport";
 import { Pick, Row, type Option } from "./kit";
+import { OperatorFilters } from "./OperatorFilters";
 import { useFrame, usePlaycall, useRounds } from "./PlaycallContext";
 
-/** Matches, buy and opponent: the quick filters of the map pages. */
-function QuickFilters() {
+/** Matches, buy and opponent: the quick filters of the map pages. `operator` puts the filters of its page in their row. */
+function QuickFilters({ operator }: { operator?: boolean }) {
   const { M, filter, setFilter, side } = usePlaycall();
   const { pool } = useRounds();
   const T = M.them;
   const set = (patch: Partial<RoundFilter>) => setFilter({ ...filter, ...patch });
   const eras: Option<RoundFilter["era"]>[] = [["all", `All ${T.games.length}`]];
   if (T.since) eras.push(["now", `${T.since.label} (new lineup)`], ["old", T.since.before]);
-  const on = filter.era !== "all" || filter.buy !== "all" || filter.opp !== "all";
+  const on = filter.era !== "all" || filter.buy !== "all" || filter.opp !== "all" || (filter.op !== "all" && !operator);
   return (
     <Row gap={18} className="quick">
       <Pick label="Matches" value={filter.era} on={(era) => set({ era })} options={eras} />
@@ -41,11 +42,29 @@ function QuickFilters() {
         on={(opp) => set({ opp })}
         options={[["all", "Everyone"], ...T.games.map((g, i): Option<string> => [String(i), `${g.opp}, ${day(g.date)}`])]}
       />
-      <span className="count">{plural(pool.length, side === "att" ? "attack round" : "defense round")}</span>
-      {on && (
-        <button className="link" onClick={() => setFilter(EVERY_ROUND)}>
-          Clear
-        </button>
+      {operator ? (
+        <OperatorFilters on={on} />
+      ) : (
+        <>
+          {pool.some((r) => r.O) && (
+            <Pick
+              label="Operator"
+              value={filter.op}
+              on={(op) => set({ op })}
+              options={[
+                ["all", "Any"],
+                ["with", "They have one"],
+                ["without", "They have none"],
+              ]}
+            />
+          )}
+          <span className="count">{plural(pool.length, side === "att" ? "attack round" : "defense round")}</span>
+          {on && (
+            <button className="link" onClick={() => setFilter(EVERY_ROUND)}>
+              Clear
+            </button>
+          )}
+        </>
       )}
     </Row>
   );
@@ -127,7 +146,7 @@ export function BottomBar({ page, filtersOpen, setFiltersOpen }: { page: NavPage
       ) : !engine ? (
         <span />
       ) : page.quick ? (
-        <QuickFilters />
+        <QuickFilters operator={page.href === "/operator"} />
       ) : (
         <Coverage page={page} />
       )}

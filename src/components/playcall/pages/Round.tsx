@@ -11,6 +11,7 @@ import { useBring } from "../../board2d/bring";
 import { DEEP, INK, INK3, OPP, OUR } from "../colors";
 import { RoundMap, teamColor } from "../field";
 import { Agent, cx, Ends, Fit, Pick, PlayButton, type Player, Row, Seg, Slider, useDrag, usePlay } from "../kit";
+import { useOpFrame } from "../OperatorContext";
 import { usePlaycall, useRounds } from "../PlaycallContext";
 import { Empty } from "./shared";
 
@@ -32,7 +33,8 @@ export function Round() {
 }
 
 function Watch({ r, start }: { r: OneRound; start: number }) {
-  const { M, V, setFocus, frames } = usePlaycall();
+  const { M, V, setFocus, setSide, frames } = usePlaycall();
+  const { show: showOperator } = useOpFrame();
   const bring = useBring();
   const T = r.T;
   const max = Math.min(120, Math.ceil(r.dur));
@@ -80,6 +82,7 @@ function Watch({ r, start }: { r: OneRound; start: number }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [toggle, step]);
+  const holder = T === M.them ? r.pn[r.O?.find((c) => c[0] < 5 && c[1] === 0)?.[0] ?? -1] : undefined;
   const winner = r.w ? T.name : T.games[r.g].opp;
   return (
     <div className="round">
@@ -164,6 +167,19 @@ function Watch({ r, start }: { r: OneRound; start: number }) {
         {alike.length > 0 && (
           <button className={cx("link", other && "waiting")} style={{ alignSelf: "flex-start" }} onClick={() => setBeside(other ? null : alike[0].r.id)}>
             {other ? "Stop comparing" : "Compare with another round"}
+          </button>
+        )}
+        {holder && (
+          <button
+            className="link"
+            style={{ alignSelf: "flex-start" }}
+            onClick={() => {
+              setSide(r.s ? "def" : "att");
+              showOperator("rounds", { round: r.id, set: null });
+            }}
+            data-tip="Follow the Operator|This round in the Operator section"
+          >
+            {holder} with the Operator
           </button>
         )}
         <div className="win-now">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import { MatchProvider } from "@/components/MatchContext";
+import { OperatorProvider } from "@/components/playcall/OperatorContext";
 import { PlaycallProvider } from "@/components/playcall/PlaycallContext";
 import { Shell } from "@/components/Shell";
 import "./globals.css";
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <MatchProvider>
           <PlaycallProvider>
-            <Shell>{children}</Shell>
+            <OperatorProvider>
+              <Shell>{children}</Shell>
+            </OperatorProvider>
           </PlaycallProvider>
         </MatchProvider>
       </body>

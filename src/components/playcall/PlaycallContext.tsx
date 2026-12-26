@@ -10,6 +10,7 @@ import type { CuePart } from "@/lib/playcall/cues";
 import type { AttDef, Read } from "@/lib/playcall/reads";
 import { createEngine, EVERY_ROUND, type Engine, type RoundFilter } from "@/lib/playcall/engine";
 import type { MatchData } from "@/lib/playcall/types";
+import { useStored } from "./useStored";
 
 /** A set of rounds behind a number, opened beside the page. */
 export interface EvidenceRequest {
@@ -22,6 +23,8 @@ export interface EvidenceRequest {
   base?: number;
   /** the second to show each round at */
   t?: number | ((r: Round) => number | null);
+  /** what the list says about each round, instead of where they planted */
+  about?: (r: Round) => string;
 }
 
 /** What our players say and do on a read. A suggestion until staff edit or approve it. */
@@ -98,41 +101,6 @@ const Ctx = createContext<Frame | null>(null);
 
 const START: Focus = { read: null, path: [], player: null, ability: null, moment: "won", round: null };
 
-function readSaved(key: string): Saved {
-  try {
-    const s = window.localStorage.getItem(key);
-    if (s) return { ...NOTHING, ...(JSON.parse(s) as Saved) };
-  } catch {
-    // storage blocked or broken: start from the suggestions
-  }
-  return NOTHING;
-}
-
-/** The staff's calls and plan for one matchup on one map, kept on this device. */
-function useSaved(key: string) {
-  const [state, setState] = useState<{ key: string; value: Saved }>({ key: "", value: NOTHING });
-  const value = state.key === key ? state.value : null;
-  useEffect(() => {
-    if (value) return;
-    const id = window.setTimeout(() => setState({ key, value: readSaved(key) }), 0);
-    return () => window.clearTimeout(id);
-  }, [key, value]);
-  const update = useCallback(
-    (f: (s: Saved) => Saved) =>
-      setState((s) => {
-        const next = f(s.key === key ? s.value : readSaved(key));
-        try {
-          window.localStorage.setItem(key, JSON.stringify(next));
-        } catch {
-          // storage blocked: the change lasts until the page is closed
-        }
-        return { key, value: next };
-      }),
-    [key],
-  );
-  return [value ?? NOTHING, update] as const;
-}
-
 export function PlaycallProvider({ children }: { children: ReactNode }) {
   const { them, themId, usId, filters, setFilters } = useMatch();
   const router = useRouter();
@@ -154,7 +122,8 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
   );
   const setFilter = useCallback((f: RoundFilter) => setState((s) => ({ key, focus: s.key === key ? s.focus : START, filter: f })), [key]);
 
-  const side: AttDef = filters.side === "defender" ? "def" : "att";
+  // the Operator is a defender's weapon first, so its page starts there until somebody picks a side
+  const side: AttDef = filters.side === "defender" || (filters.side === "both" && path.startsWith("/operator")) ? "def" : "att";
   const setSide = useCallback(
     (s: AttDef) => {
       setFilters({ side: s === "def" ? "defender" : "attacker" });
@@ -208,7 +177,7 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
   );
 
   // ---- calls and plan
-  const [saved, update] = useSaved(`scout.playcall.${key}`);
+  const [saved, update] = useStored(`scout.playcall.${key}`, NOTHING);
   const reads = useMemo(() => (engine ? [...engine.R.reads, ...saved.own.map((o) => engine.R.custom(o))] : []), [engine, saved.own]);
   const readById = useCallback((id: string) => reads.find((r) => r.id === id), [reads]);
   const calls = useCallback(

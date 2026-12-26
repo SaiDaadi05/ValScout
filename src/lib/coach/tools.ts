@@ -8,6 +8,7 @@ import { predictVeto } from "@/lib/veto";
 import { title } from "@/lib/format";
 import type { Index, MapMeta, RoundRow, TeamProfile } from "@/lib/types";
 import type { Drawing } from "./protocol";
+import { operatorDigest } from "@/lib/operator/server/digest";
 import { loadIndex, loadLeague, loadMap, loadPatterns, loadTeam, resolveTeam } from "./data";
 
 /* ------------------------------------------------------------------ helpers */
@@ -289,12 +290,19 @@ const utility = tool({
 
 const operator = tool({
   name: "operator",
-  label: ({ team }) => `${team} Operator`,
-  description: "A team's Operator habits over all their maps: who holds it, how often per map and side, kills, deaths and first kills with it, by buy type, where the OP kills happen, and how often the OP was bought, kept or (inferred) picked up.",
-  schema: z.object({ team: z.string() }),
-  run: async ({ team: q }) => {
+  label: ({ team, map }) => `${team} Operator${map ? ` on ${title(map)}` : ""}`,
+  description: "A team's Operator habits over all their maps: who holds it, how often per map and side, kills, deaths and first kills with it, by buy type, where the OP kills happen, and how often the OP was bought, kept or (inferred) picked up. With a map it adds what the Operator page knows there: where it opens, tells for having one and for where it is, set-ups around it, purchase conditions and counters, each with counts and how strong the evidence is. Quote those counts, and never call anything a habit that is marked as not enough rounds.",
+  schema: z.object({
+    team: z.string(),
+    map: RoundFilter.map,
+    side: SIDE.optional().describe("Their side on that map. Defender when left out, where most Operators are."),
+    us: z.string().optional().describe("Our team, so counters use our agents."),
+  }),
+  run: async ({ team: q, map, side, us }) => {
     const p = await team(q);
     const o = p.operator;
+    const m = mapName(p, map);
+    const onMap = m ? await operatorDigest(p.team.id, us ? (await team(us)).team.id : p.team.id, m, side === "attacker" ? 0 : 1).catch(() => "The Operator files are not built. Run `npm run operator`.") : undefined;
     return {
       team: p.team.name,
       holders: o.holders.slice(0, 5),
@@ -302,6 +310,7 @@ const operator = tool({
       byMapSide: o.byMapSide,
       killZones: o.killZones.slice(0, 12),
       deathsToEnemyOp: o.deathsToOp,
+      ...(m && { [`on ${title(m)}, their ${side === "attacker" ? "attack" : "defense"}`]: onMap }),
       source: o.src ? { ...o.src, note: "b bought, k kept, a/m picked up (inferred)" } : undefined,
     };
   },

@@ -67,6 +67,8 @@ export interface RawRound {
   C: Cast[];
   /** damage without a kill, folded into exchanges: [t, one player, the other, damage by the one, damage by the other] */
   E: [number, number, number, number, number][];
+  /** who carries an Operator: [player, from, to], to null when they still have it at the end. Null when the feed has no inventories */
+  O?: [number, number, number | null][] | null;
 }
 
 export interface TeamRounds {

@@ -40,6 +40,7 @@ jobs:
           python-version: "3.13"
       - run: pip install -r pipeline/requirements.txt
       - run: python -m py_compile pipeline/*.py
+      - run: python -m unittest discover -s tests
 
   no-data:
     runs-on: ubuntu-latest

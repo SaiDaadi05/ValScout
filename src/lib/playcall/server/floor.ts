@@ -7,9 +7,13 @@ import type { Pixels } from "./png.ts";
 const N = GRID * GRID;
 const SQRT2 = Math.SQRT2;
 
-/** Zone of a callout. Names carry a site letter or "Mid"; the few that carry neither go to a site next to them. */
+/**
+ * Zone of a callout. Names carry a site letter or "Mid". The pipeline drops the letter from names that start with it
+ * ("C Cubby" became "Cubby"), so those still say their site; the few that carry neither go to a site next to them.
+ */
 export function zoneOfCallout(name: string, u: number, v: number, sites: { name: string; u: number; v: number }[]): string {
   if (/^[A-C] /.test(name)) return name[0];
+  if (!/Side|Spawn|Mid/.test(name) && sites.some((s) => s.name === name[0])) return name[0];
   if (name.includes("Spawn") || name.startsWith("Attacker Side")) return "Spawn";
   if (name.includes("Mid")) return "Mid";
   const near = [...sites].sort((a, b) => Math.hypot(a.u - u, a.v - v) - Math.hypot(b.u - u, b.v - v))[0];

@@ -79,7 +79,7 @@ export function Evidence({ e, close }: { e: EvidenceRequest; close: () => void }
                 <button key={x.id} className={cx(x === r && "on")} onClick={() => setPicked(x.id)}>
                   <i className={cx(hit(x) && "y")} />
                   <span>{M.roundTag(x)}</span>
-                  <em>{x.site ? `Plants ${x.site}` : "No plant"}</em>
+                  <em>{e.about ? e.about(x) : x.site ? `Plants ${x.site}` : "No plant"}</em>
                   <em>{x.w ? "Won" : "Lost"}</em>
                 </button>
               ))}
