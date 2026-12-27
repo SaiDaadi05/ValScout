@@ -18,6 +18,9 @@
   "dependencies": {
     "@google/genai": "^3.12.0",
     "@react-three/fiber": "^9.8.2",
+    "@xyflow/react": "^13.1.0",
+    "d3": "^7.9.2",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -26,6 +29,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/d3": "^7.4.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
