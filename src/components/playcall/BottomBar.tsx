@@ -11,6 +11,7 @@ import { EVERY_ROUND, type RoundFilter } from "@/lib/playcall/engine";
 import { Transport } from "../board2d/Transport";
 import { Pick, Row, type Option } from "./kit";
 import { OperatorFilters } from "./OperatorFilters";
+import { TreeFilters } from "./pages/operator/tree/TreeBars";
 import { useFrame, usePlaycall, useRounds } from "./PlaycallContext";
 
 /** Matches, buy and opponent: the quick filters of the map pages. `operator` puts the filters of its page in their row. */
@@ -141,7 +142,9 @@ export function BottomBar({ page, filtersOpen, setFiltersOpen }: { page: NavPage
   if (page.href === "/coach") return <Transport />;
   return (
     <>
-      {page.screen === "scroll" ? (
+      {page.href === "/operator/map" ? (
+        <TreeFilters />
+      ) : page.screen === "scroll" ? (
         <PageFilters page={page} open={filtersOpen} setOpen={setFiltersOpen} />
       ) : !engine ? (
         <span />

@@ -14,6 +14,7 @@ import { MatchPicker } from "./playcall/MatchPicker";
 import { desk } from "./board2d/desk";
 import { useStore } from "./board2d/store";
 import { useFrame } from "./playcall/PlaycallContext";
+import { TreeReading } from "./playcall/pages/operator/tree/TreeBars";
 import { Present } from "./playcall/Present";
 import { ScaledBar, Stage } from "./playcall/Stage";
 import { ACCENT } from "@/lib/format";
@@ -22,7 +23,7 @@ import { DATA_VERSION } from "@/lib/types";
 
 type Page = ReturnType<typeof pageFor>;
 
-/** Top bar: the matchup, the four steps, the pages of the open step, their side, Present and Ask AI. */
+/** Top bar: the matchup, the four steps and the Operator, the pages of the open one, their side, Present and Ask AI. */
 function TopBar({ page }: { page: Page }) {
   const { them, coachOpen, setCoachOpen } = useMatch();
   const { side, setSide, engine, present } = useFrame();
@@ -69,6 +70,7 @@ function TopBar({ page }: { page: Page }) {
           ]}
         />
       )}
+      {page.href === "/operator/map" && <TreeReading />}
       {(engine || board) && (
         <button className="act" onClick={() => (board ? desk.ui.patch({ over: "present" }) : present(true))}>
           Present
@@ -114,6 +116,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main className="app-page">
           {page.screen === "map" ? (
             <Stage overlay={engine && evidence && <Evidence key={evidence.title} e={evidence} close={close} />}>{children}</Stage>
+          ) : page.screen === "whole" ? (
+            children
           ) : (
             <div className="app-scroll text-slate-800">{children}</div>
           )}

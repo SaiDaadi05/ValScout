@@ -82,13 +82,14 @@ const fromAddress = (): View => {
   const v = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("v");
   return isView(v) ? v : "overview";
 };
+/** The report. The map beside it has its own data and its own place. */
 const HOME = "/operator";
 
 export function OperatorProvider({ children }: { children: ReactNode }) {
   const { themId, usId } = useMatch();
   const { engine, map, go } = useFrame();
   const path = usePathname();
-  const here = path.startsWith(HOME);
+  const here = path === HOME;
   const [asked, setAsked] = useState(false);
   const { data, error } = useJson<OpData>(engine && (here || asked) ? `/api/operator?team=${themId}` : null);
   const O = useMemo(() => (engine && data && data.team === engine.M.them.id ? createOperator(engine, data) : null), [engine, data]);
@@ -110,7 +111,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   // the view is in the address, so the back button and a reload keep it
   const [view, setView] = useState<View | null>(null);
   useEffect(() => {
-    const back = () => setView(window.location.pathname.startsWith(HOME) ? fromAddress() : null);
+    const back = () => setView(window.location.pathname === HOME ? fromAddress() : null);
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);

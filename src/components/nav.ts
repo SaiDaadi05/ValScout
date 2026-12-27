@@ -3,8 +3,8 @@ import type { FilterKey } from "@/lib/filters";
 export interface NavPage {
   href: string;
   title: string;
-  /** what the page fills: a fixed screen drawn from one map's rounds, or a page that scrolls */
-  screen: "map" | "scroll";
+  /** what the page fills: a fixed screen drawn from one map's rounds, a page that scrolls, or everything between the bars */
+  screen: "map" | "scroll" | "whole";
   /** filters this page responds to. Map pages use the quick filters in the bottom bar instead. */
   filters: readonly FilterKey[];
   /** page shows one map at a time, so "All maps" is not offered */
@@ -28,7 +28,7 @@ export interface NavSection {
 const ROUND_FILTERS = ["side", "buys", "obuys", "situation", "result", "half"] as const;
 const MATCH_FILTERS = ["recent", "event"] as const;
 
-/** The four steps of match prep, in the order staff work through them. */
+/** The four steps of match prep, in the order staff work through them, and the Operator, which has a say in all of them. */
 export const SECTIONS: NavSection[] = [
   {
     key: "scout",
@@ -157,16 +157,6 @@ export const SECTIONS: NavSection[] = [
         prompts: (t, m) => [`How do ${t} set up on ${m} defense?`, `Draw a counter to their most common ${m} attack.`, "Where do they take first contact?"],
       },
       {
-        href: "/operator",
-        title: "Operator",
-        screen: "map",
-        filters: ["map", "side"],
-        singleMap: true,
-        sides: true,
-        quick: true,
-        prompts: (t, m) => [`How do we beat the Operator on ${m}?`, `Does ${t} buy the OP on low buys?`],
-      },
-      {
         href: "/economy",
         title: "Economy",
         screen: "scroll",
@@ -276,6 +266,30 @@ export const SECTIONS: NavSection[] = [
         filters: [],
         parent: "/brief",
         prompts: () => ["Summarize this matchup in five bullet points for the players."],
+      },
+    ],
+  },
+  {
+    key: "operator",
+    label: "Operator",
+    pages: [
+      {
+        href: "/operator/map",
+        title: "Map",
+        screen: "whole",
+        filters: ["map"],
+        singleMap: true,
+        prompts: (t, m) => [`How do we beat the Operator on ${m}?`, `Where does the Operator of ${t} stand on ${m} defense?`],
+      },
+      {
+        href: "/operator",
+        title: "Report",
+        screen: "map",
+        filters: ["map", "side"],
+        singleMap: true,
+        sides: true,
+        quick: true,
+        prompts: (t, m) => [`How do we beat the Operator on ${m}?`, `Does ${t} buy the OP on low buys?`],
       },
     ],
   },

@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { useMatch } from "./MatchContext";
 import { Icon } from "./ui";
 import { CoachDrawing } from "./CoachDrawing";
-import type { NavPage } from "./nav";
+import type { pageFor } from "./nav";
 import { scopeOf } from "@/lib/filters";
 import { title } from "@/lib/format";
 import type { CoachContext, CoachEvent, Drawing } from "@/lib/coach/protocol";
@@ -148,7 +148,7 @@ function Chips({ tools }: { tools: ToolChip[] }) {
 
 /* ---------------------------------------------------------------- panel */
 
-export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => void }) {
+export function CoachPanel({ page, onClose }: { page: ReturnType<typeof pageFor>; onClose: () => void }) {
   const { us, them, filters } = useMatch();
   const scope = useMemo(() => (them ? scopeOf(them, filters, page.filters, { singleMap: page.singleMap }) : null), [them, filters, page]);
   const prompts = them && scope ? page.prompts(them.team.name, scope.map ? title(scope.map) : "their best map") : [];
@@ -182,7 +182,7 @@ export function CoachPanel({ page, onClose }: { page: NavPage; onClose: () => vo
     const context: CoachContext = {
       us: us ? { id: us.team.id, name: us.team.name } : null,
       them: them ? { id: them.team.id, name: them.team.name } : null,
-      page: page.title,
+      page: `${page.section.label}, ${page.title}`,
       map: scope?.map ?? null,
       filters: scope?.labels ?? [],
     };

@@ -1,6 +1,6 @@
 # ValC9Scout
 
-VALORANT match prep for coaches. Pick your team, the opponent and a map at the top left, then work through four steps. Each step has its pages along the top.
+VALORANT match prep for coaches. Pick your team, the opponent and a map at the top left, then work through four steps, Scout, Read, Follow and Answer. The Operator has its own place beside them. The pages of what is open run along the top.
 
 - **Scout**: who they are.
   - **Overview**: the three things to know on this map, what they start with and where it ends.
@@ -12,7 +12,6 @@ VALORANT match prep for coaches. Pick your team, the opponent and a map at the t
   - **Tells**: something you can see in the round, and what usually follows, put to the test. *The earlier pattern list* has every pattern in words.
   - **Utility** and **Ability**: which ability follows which, and what one ability says about the round. *Against the league* compares every ability with the rest.
   - **Fights** and **Economy**: duels, plants, movement across rounds and replays; what they buy and when they win with it.
-  - **Operator**: who has it and when, where it opens, what the team throws and where the others stand with it, the signs that give it away, where it goes next, how to beat it, and every round behind that ([docs/operator.md](docs/operator.md)). *Present* turns the picked findings into a brief for the players.
 - **Follow**: how a round runs.
   - **Tree**: where they stand, who wins the first fight, where it ends.
   - **Explorer**: the same rounds split in two by one event, such as winning or losing the first fight.
@@ -24,6 +23,9 @@ VALORANT match prep for coaches. Pick your team, the opponent and a map at the t
   - **Call sheet**: what you see, what they do, what we say.
   - **Board**: plans on a clock. Both fives with real walking times and utility at its real size, drawing tools, their usual spots and real rounds on top, a check of the plan, side by side with a recorded round, 2D or 3D, and export as picture, PDF, video or file ([docs/board-2d.md](docs/board-2d.md), [docs/board-3d.md](docs/board-3d.md)).
   - **Match brief**: one page for the team and one card for each player, ready to print.
+- **Operator**: their Operator, from the whole season down to one round ([docs/operator.md](docs/operator.md)).
+  - **Map**: every Operator round as one network. Click from the team to a map, a side and a position, then on a round to watch it. The panel beside it says what stands out there, what gives it away and how to beat it.
+  - **Report**: who has it and when, where it opens, what the team throws and where the others stand with it, the signs that give it away, where it goes next, how to beat it, and every round behind that. *Present* turns the picked findings into a brief for the players.
 - **Present** shows the plan full screen, one call at a time. **Ask AI** opens a side panel that sees the page and the filters.
 
 Sky blue is our team, rose is the opponent; green and red only mean won and lost.
@@ -34,7 +36,7 @@ Every number opens the rounds behind it. A site counts as a read only when the r
 
 ### Filters
 
-The bar at the bottom shows the filters of the open page. Map pages have matches, their buy and the opponent. The detailed pages carry these over from page to page, with the rest under **All filters**.
+The bar at the bottom shows the filters of the open page. Map pages have matches, their buy and the opponent, and the Operator map has matches, the player, how they got it and the result. The detailed pages carry these over from page to page, with the rest under **All filters**.
 
 | Filter | Options |
 | --- | --- |

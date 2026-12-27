@@ -1,6 +1,6 @@
 # The Operator section
 
-What the section can say, where each number comes from, and what the match data cannot tell. Code: `pipeline/ownership.py`, `src/lib/operator/` (all counting, no drawing), `src/components/playcall/pages/operator/` (the eight views).
+What the section can say, where each number comes from, and what the match data cannot tell. Code: `pipeline/ownership.py`, `src/lib/operator/` (all counting, no drawing), `src/components/playcall/pages/operator/` (the eight views of the report) and `tree/` in it (the map).
 
 ## What the data has
 
@@ -43,7 +43,26 @@ One round is one trial, however many carriers, throws or kills it holds. Rounds 
 - **Sometimes**: in some of its rounds.
 - **Recording only**: in hardly any. Useful to prepare, useless as a call in the round.
 
-## The views
+## The map
+
+`/operator/map` shows every round a team starts with an Operator as one network: team, map, side, position, round. It adds no finding of its own. Counts, habits, signs and answers come from the same engine as the report, and each one lights up its rounds in the picture.
+
+| Level | Shows |
+| --- | --- |
+| Team | One bud a round, on the map it was played on. The longer its branch, the longer the Operator lived |
+| Map | The real map with the first spot of every Operator round, tied to attack or defense |
+| Side | Positions around the map, with a line to each spot. Fewer than two rounds from one spot go under *Other spots* |
+| Position | One circle a round, with its clock around it. *Play all* runs them on the same clock |
+| Round | The replay: all ten players, utility and kills, with the round clock as a ring to drag. A second round can run along |
+
+Click a circle or its name, or zoom into it. Escape goes one level up, the left and right arrows go through the rounds, space plays and pauses. The map picked at the top and the map that is open are always the same one. Bookmarks and notes on a round are those of the report's round library.
+
+- `src/lib/operator/tree/`: the tree, its filters and the sentences in the panel, without any drawing.
+- `src/app/api/operator/tree/`: one request for the team, then one a map, built from the match data when they are asked for.
+- The outline of a map is traced from its picture (`server/outline.ts`), so it stays sharp when zoomed.
+- [D3](https://d3js.org) works out the layouts, [React Flow](https://reactflow.dev) shows the network and [Motion](https://motion.dev) moves it. All three are free and open source.
+
+## The report
 
 | View | Answers |
 | --- | --- |
@@ -61,5 +80,6 @@ The player brief (Present) shows the picked findings one a slide and prints one 
 ## Checking it
 
 - `node --test tests/operator.test.ts` runs the engine on made-up rounds with planted habits (`tests/operatorFixture.ts`): exact counts come out, a sign after the fact does not, and rounds without a habit give almost no tells.
+- `node --test tests/operatorTree.test.ts` does the same for the map: every Operator round is in the tree once, at the spot it was opened from, and every filter leaves the right ones.
 - `python -m unittest discover -s tests` follows the Operator through made-up events.
 - `npm run operator` writes the files again after a change to `pipeline/ownership.py`. `npm run positions` writes them too.
