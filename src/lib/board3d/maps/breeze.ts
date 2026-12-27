@@ -29,9 +29,9 @@ export const recon: MapRecon = {
       "note": "Riot 02 site slightly above the pyramid channel"
     },
     "A Pyramids": {
-      "y": 0.2,
+      "y": 0.5,
       "conf": "low",
-      "note": "water channel ~0.3 m below site; use a zone for the channel only"
+      "note": "on the site floor, same level as A Site: 0.2 made the whole site one long slope (Dec 26 check). A water channel ~0.3 m below the site is reported but its outline is not known, so it is not drawn"
     },
     "A Bridge": {
       "y": 1.0,
@@ -150,6 +150,13 @@ export const recon: MapRecon = {
     ],
     "zones": [
       {
+        "name": "Halls corridor below the steps",
+        "rect": [85.0, 84.0, 92.5, 90.5],
+        "y": 0.0,
+        "conf": "low",
+        "note": "the narrow corridor from Mid Bottom up to the Mid Hall steps stays at the Mid Bottom level (Dec 26 check)"
+      },
+      {
         "name": "Defender Spawn room",
         "rect": [56.0, 4.0, 107.0, 25.9],
         "y": 1.5,
@@ -211,9 +218,9 @@ export const recon: MapRecon = {
         "rect": [86, 80, 91, 84],
         "up": "n",
         "y0": 0.0,
-        "y1": 1.0,
+        "y1": 0.5,
         "conf": "low",
-        "note": "Review: Halls: 5 steps up inside Mid Hall; position guessed"
+        "note": "Review: Halls: steps up inside Mid Hall; position guessed. Rise set to the Mid Hall floor (0.5) with the corridor below them at 0 (zone): it was a 1 m flight inside a level 0.5 corridor, a bump up and back down (Dec 26 check)"
       },
       {
         "rect": [75.6, 25.9, 83.6, 30.3],

@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { MapTransform, UU_PER_METER, type Vec2 } from "../src/lib/mapTransform.ts";
 import { sceneFrame, dirToHeading } from "../src/lib/board3d/coordinates.ts";
 import { buildModel, rasterToCells, type RasterImage } from "../src/lib/board3d/geometry.ts";
-import { deckAt, floorAt, inDeck, lineOfSight, mountOnWall, snapToFloor, standable, rayToSolid, wireSpan, wireThrough } from "../src/lib/board3d/collision.ts";
+import { deckAt, floorAt, inDeck, surfaceNear, surfacesAt, lineOfSight, mountOnWall, snapToFloor, standable, rayToSolid, wireSpan, wireThrough } from "../src/lib/board3d/collision.ts";
 import { viewshed, visibleShare } from "../src/lib/board3d/visibility.ts";
 import { anchoredCallouts, mapConfig3D } from "../src/lib/board3d/mapRegistry.ts";
 import { pointInPoly } from "../src/lib/board3d/detail.ts";
-import { slopeCells, vectorize } from "../src/lib/board3d/vector.ts";
+import { loopsCross, polygons, selfCrossing, slopeCells, vectorize } from "../src/lib/board3d/vector.ts";
 import { COVER, FLOOR, LEDGE, VOID, WALL } from "../src/lib/board3d/types.ts";
 import { MAPS, cropped } from "./fixtures.ts";
 
@@ -348,4 +348,41 @@ test("a tripwire runs from one solid to the next, and is refused when it can't",
   close(Math.abs(across.dir[0]), 1, 1e-6, "a click on the floor strings it straight across the gap");
   assert.ok(wireSpan(m, across.x, 0.5, across.z, across.dir[0], across.dir[1], 15).ok);
   assert.equal(wireSpan(m, at.x, 9, at.z, 1, 0, 15).ok, false, "above every wall: nothing to hold it");
+});
+
+test("standing height at a hard edge is the cell's own level, not halfway down the step", () => {
+  const m = buildModel(synthetic(), 50, { ...cfg, detail: { refs: [], open: [], zones: [{ name: "platform", rect: [6, 6, 15, 15], y: 2, conf: "low" }] } });
+  // just inside and just outside the platform edge at x = 15
+  const inner = floorAt(m, 14.9, 10);
+  const outer = floorAt(m, 15.1, 10);
+  close(inner, 2, 1e-6, "on the platform at its edge");
+  close(outer, 0, 1e-6, "below the platform at its foot");
+});
+
+test("surfaces under and on a stacked floor are both there; the nearest to the player's height wins", () => {
+  const m = buildModel(synthetic(), 50, { ...cfg, detail: { refs: [], open: [], decks: [{ name: "bridge", rect: [8, 8, 18, 12], y: 3, t: 0.4, conf: "low" }] } });
+  const s = surfacesAt(m, 12, 10);
+  assert.deepEqual(s.map((x) => x.kind), ["floor", "deck"]);
+  assert.equal(surfaceNear(m, 12, 10, 0.2)?.kind, "floor", "a player under the bridge stays under it");
+  assert.equal(surfaceNear(m, 12, 10, 2.8)?.kind, "deck", "a player on the bridge stays on it");
+  assert.equal(surfacesAt(m, 30, 10).length, 1);
+});
+
+test("a crate pushed against a raised platform shows its full height above the upper level", () => {
+  // the 2 x 2 m box sits at x 40..42, z 10..12: put a 1 m platform under most of it
+  const m = buildModel(synthetic(), 50, { ...cfg, detail: { refs: [], open: [], zones: [{ name: "step", rect: [40.5, 5, 46, 16], y: 1, conf: "low" }] } });
+  let top = -Infinity;
+  for (let i = 0; i < m.n * m.n; i++) if (m.kind[i] === COVER) top = Math.max(top, m.top[i]);
+  assert.ok(top >= 1 + cfg.coverHeight.m - 0.01, `box top ${top}`);
+});
+
+test("straightened outlines never fold over themselves", () => {
+  // a comb: thin teeth close together are where straightening can cross edges
+  const n = 120;
+  const mk = new Uint8Array(n * n);
+  for (let y = 10; y < 110; y++) for (let x = 10; x < 110; x++) if (y < 30 || (x % 7 < 4 && y < 100)) mk[y * n + x] = 1;
+  for (const p of polygons(mk, n, 0.25, 0.3, 0.2, true)) {
+    assert.ok(!selfCrossing(p.outer));
+    for (const h of p.holes) assert.ok(!selfCrossing(h) && !loopsCross(p.outer, h));
+  }
 });

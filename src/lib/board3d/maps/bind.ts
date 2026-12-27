@@ -256,8 +256,15 @@ export const recon: MapRecon = {
     ],
     "zones": [
       {
+        "name": "A Site floor at the foot of the Tower ramp",
+        "rect": [117.5, 45.6, 131.0, 52.0],
+        "y": 0.0,
+        "conf": "medium",
+        "note": "the ramp starts from the site floor: the A Tower corridor height was bleeding 0.6 m into the site here (Dec 26 check)"
+      },
+      {
         "name": "A Short platform",
-        "rect": [110.0, 93.6, 113.6, 99.6],
+        "rect": [110.0, 93.6, 114.6, 99.6],
         "y": 1.2,
         "conf": "low",
         "note": "the narrow strip right of the lobby stairs is a flat platform at A Short height out to the wall, not a second flight (sai, Dec 23)"
@@ -360,10 +367,10 @@ export const recon: MapRecon = {
         "rect": [50.0, 72.6, 65.0, 89.5],
         "up": "n",
         "y0": 0.0,
-        "y1": 0.6,
+        "y1": 1.0,
         "ramp": true,
         "conf": "low",
-        "note": "B Short rises smoothly up to the B Window (Hookah) floor (sai, Dec 23)"
+        "note": "B Short rises smoothly up to the B Window (Hookah) floor (sai, Dec 23); top meets the Hookah floor at 1.0 (was 0.6, left a 0.4 m lip, Dec 26 check)"
       },
       {
         "rect": [54.6, 90.0, 60.6, 96.9],

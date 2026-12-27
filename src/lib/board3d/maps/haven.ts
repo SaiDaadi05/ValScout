@@ -175,6 +175,20 @@ export const recon: MapRecon = {
     "A Tower: height and both flights (from A Site along z41, and from the A Link corridor at x101.8) are estimates; a picture of the tower stair from A Site would settle them."
   ],
   "zones": [
+      {
+        "name": "Corridor past the east sewer ramp",
+        "rect": [92.5, 59.5, 102.5, 64.0],
+        "y": 0.0,
+        "conf": "low",
+        "note": "the ramp already climbs to 0 at x 92.5; the corridor beyond it was a second 8 m slope from -1.5 (Dec 26 check)"
+      },
+      {
+        "name": "A Lobby side of the south sewer ramp",
+        "rect": [78.0, 71.0, 84.5, 77.0],
+        "y": 0.0,
+        "conf": "low",
+        "note": "the ramp already climbs to 0 at z 71; the sewer height was bleeding past its top, a 1 m dip and a second slope back up (Dec 26 check)"
+      },
     {
       "name": "A Sewer room",
       "rect": [

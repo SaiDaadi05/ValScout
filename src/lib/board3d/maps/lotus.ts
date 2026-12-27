@@ -232,6 +232,13 @@ export const recon: MapRecon = {
     ],
     "zones": [
       {
+        "name": "Corridor at the top of the C Link stairs",
+        "rect": [46.0, 30.6, 64.9, 34.6],
+        "y": 3.0,
+        "conf": "low",
+        "note": "the C Link stairs climb to 3 m here but this strip between them and the spawn plateau was left at 0: a 3 m trench at the top of the flight (Dec 26 check). Spawn-level height inferred like the plateau"
+      },
+      {
         "name": "Defender spawn plateau (east)",
         "rect": [
           72.3,
