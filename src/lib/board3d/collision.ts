@@ -23,7 +23,41 @@ export function floorAt(m: MapModel, x: number, z: number): number {
   const tx = fx - x0;
   const tz = fz - z0;
   const c = (xx: number, zz: number) => m.corner[zz * (n + 1) + xx];
-  return (c(x0, z0) * (1 - tx) + c(x0 + 1, z0) * tx) * (1 - tz) + (c(x0, z0 + 1) * (1 - tx) + c(x0 + 1, z0 + 1) * tx) * tz;
+  const h = (c(x0, z0) * (1 - tx) + c(x0 + 1, z0) * tx) * (1 - tz) + (c(x0, z0 + 1) * (1 - tx) + c(x0 + 1, z0 + 1) * tx) * tz;
+  // at a hard edge (a ledge, a step, a platform side) the corners average the two levels: stand on this
+  // cell's own level instead, so a player at the edge of a platform is on it, not half way down
+  const own = m.floor[z0 * n + x0];
+  const k = m.kind[z0 * n + x0];
+  return (k === FLOOR || k === COVER) && Math.abs(h - own) > 0.15 ? own : h;
+}
+
+/** A surface a player can stand on at one spot. */
+export interface Surface {
+  y: number;
+  kind: "floor" | "deck" | "box";
+}
+
+/**
+ * Every surface a player could stand on at (x, z), lowest first: the ground floor, any stacked floor
+ * (bridge, heaven) above it, and the top of a box. Places under a deck keep the ground floor.
+ */
+export function surfacesAt(m: MapModel, x: number, z: number): Surface[] {
+  const out: Surface[] = [];
+  const i = cellOf(m, x, z);
+  if (i !== null && m.kind[i] === FLOOR) out.push({ y: floorAt(m, x, z), kind: "floor" });
+  if (i !== null && m.kind[i] === COVER) out.push({ y: m.top[i], kind: "box" });
+  for (const d of decksOf(m)) if (x >= d.bb[0] && x <= d.bb[2] && z >= d.bb[1] && z <= d.bb[3] && pointInPoly(d.poly, x, z)) out.push({ y: d.y1, kind: "deck" });
+  return out.sort((a, b) => a.y - b.y);
+}
+
+/**
+ * The surface at (x, z) closest to height `y` (a player's last known feet height), so someone moving
+ * under a bridge stays under it and someone on the bridge stays on it. Never just the highest.
+ */
+export function surfaceNear(m: MapModel, x: number, z: number, y: number): Surface | null {
+  let best: Surface | null = null;
+  for (const s of surfacesAt(m, x, z)) if (!best || Math.abs(s.y - y) < Math.abs(best.y - y)) best = s;
+  return best;
 }
 
 /** True when a player can stand at (x, z): open floor, not inside a wall, box or off the map. */

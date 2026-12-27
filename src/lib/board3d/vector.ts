@@ -159,15 +159,79 @@ function inside(p: XZ[], x: number, z: number) {
   return c;
 }
 
+/** True when two non-adjacent edges of the closed loop cross (a loop pinched at a shared corner, as pixel traces can be, does not count). */
+export function selfCrossing(l: XZ[]): boolean {
+  const k = l.length;
+  const cr = (a: XZ, b: XZ, c: XZ) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const bb = l.map((a, i) => {
+    const b = l[(i + 1) % k];
+    return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+  });
+  for (let i = 0; i < k; i++)
+    for (let j = i + 2; j < k; j++) {
+      if (i === 0 && j === k - 1) continue;
+      const A = bb[i];
+      const B = bb[j];
+      if (A[2] < B[0] - 1e-9 || B[2] < A[0] - 1e-9 || A[3] < B[1] - 1e-9 || B[3] < A[1] - 1e-9) continue;
+      const a = l[i];
+      const b = l[(i + 1) % k];
+      const c = l[j];
+      const d = l[(j + 1) % k];
+      const d1 = cr(a, b, c);
+      const d2 = cr(a, b, d);
+      const d3 = cr(c, d, a);
+      const d4 = cr(c, d, b);
+      if (((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) && ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))) return true;
+    }
+  return false;
+}
+
 /** Mask -> simplified polygons in scene meters. clean: straighten them as architecture (cleanLoop). */
 export function polygons(mask: Uint8Array, n: number, cell: number, eps = 0.3, minArea = 0.2, clean: boolean | "box" = false): Poly[] {
-  const loops = traceLoops(mask, n)
-    .map((l) => simplifyLoop(l, eps / cell))
-    .filter((l) => l.length >= 3 && Math.abs(area(l)) * cell * cell >= minArea)
-    .map((l) => l.map(([x, y]) => [x * cell, y * cell] as XZ))
-    .map((l) => (clean === "box" && area(l) < 0 ? rectify(l) : clean ? cleanLoop(l) : l))
-    .filter((l) => l.length >= 3 && Math.abs(area(l)) >= minArea);
-  return nest(loops);
+  const toM = (l: XZ[]) => l.map(([x, y]) => [x * cell, y * cell] as XZ);
+  // each loop as drawn (straightened) and its fallbacks: the plain simplified trace, then a finer trace
+  const cand = traceLoops(mask, n)
+    .map((raw) => {
+      const s = toM(simplifyLoop(raw, eps / cell));
+      if (s.length < 3 || Math.abs(area(s)) < minArea) return null;
+      const opts: XZ[][] = [];
+      const fine = toM(simplifyLoop(raw, Math.min(eps, 0.1) / cell));
+      if (clean) opts.push(clean === "box" && area(s) < 0 ? rectify(s) : cleanLoop(s), cleanLoop(s, 4, 0.8, 0.1), cleanLoop(fine));
+      opts.push(s, fine);
+      // straightening (or a coarse simplification) can fold a loop over itself near tight corners
+      const A = Math.abs(area(s));
+      const ok = opts.filter((l) => l.length >= 3 && Math.sign(area(l)) === Math.sign(area(s)) && Math.abs(Math.abs(area(l)) - A) <= 0.1 * A + 0.5 && !selfCrossing(l));
+      return ok.length ? ok : [opts[0]];
+    })
+    .filter((o): o is XZ[][] => !!o && o[0].length >= 3 && Math.abs(area(o[0])) >= minArea);
+  const first = new Map(cand.map((o) => [o[0], o]));
+  const polys = nest(cand.map((o) => o[0]));
+  // a straightened hole may cut across its outline: fall back to the hole's plainer versions
+  for (const p of polys)
+    p.holes = p.holes.map((h) => {
+      const alts = first.get(h) ?? [h];
+      return alts.find((a) => !loopsCross(p.outer, a)) ?? alts[alts.length - 1];
+    });
+  return polys;
+}
+
+/** True when an edge of loop a crosses an edge of loop b. */
+export function loopsCross(a: XZ[], b: XZ[]): boolean {
+  const cr = (p: XZ, q: XZ, r: XZ) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  for (let i = 0; i < a.length; i++) {
+    const p = a[i];
+    const q = a[(i + 1) % a.length];
+    for (let j = 0; j < b.length; j++) {
+      const r = b[j];
+      const t = b[(j + 1) % b.length];
+      const d1 = cr(p, q, r);
+      const d2 = cr(p, q, t);
+      const d3 = cr(r, t, p);
+      const d4 = cr(r, t, q);
+      if (d1 * d2 < 0 && d3 * d4 < 0) return true;
+    }
+  }
+  return false;
 }
 
 /**

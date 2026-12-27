@@ -126,10 +126,10 @@ export const recon: MapRecon = {
       {
         "name": "Mid Library upper walkway",
         "rect": [54.6, 45.5, 57.2, 60.4],
-        "y": 2.0,
+        "y": 3.0,
         "t": 0.4,
         "conf": "low",
-        "note": "Riot 04 shows an upper wooden walkway along one wall of the library and Riot 08 a stair with a railing beside a wall. Placed along the corridor's west wall (x 54.5 on the minimap), ending at the stepped outline at z 60.5 (possibly the stair). Footprint and height are guesses."
+        "note": "Riot 04 shows an upper wooden walkway along one wall of the library and Riot 08 a stair with a railing beside a wall. Placed along the corridor's west wall (x 54.5 on the minimap), ending at the stepped outline at z 60.5 (possibly the stair). Footprint and height are guesses. Raised from 2.0 to 3.0 (Dec 26 check): at 2.0 the slab left 1.6 m under it, less than a standing player, over a corridor players walk along"
       }
     ],
     "boxes": [
@@ -255,7 +255,7 @@ export const recon: MapRecon = {
         "rect": [54.6, 60.4, 57.2, 64.6],
         "up": "n",
         "y0": 0.0,
-        "y1": 2.0,
+        "y1": 3.0,
         "conf": "low",
         "note": "stepped outline against the library west wall on the minimap (x 54.5-58.2, z 60.5-64.7) read as the internal stair of Riot 08, climbing to the walkway deck; height estimated"
       },

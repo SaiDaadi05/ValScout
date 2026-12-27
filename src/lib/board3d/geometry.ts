@@ -310,6 +310,9 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
       const h = detailHeight(config.detail, ((i % n) + 0.5) * cell, (Math.floor(i / n) + 0.5) * cell);
       if (h !== null) floor[i] = h;
     }
+  // stray cells: a speck of floor (under half a square metre) left at a level different from everything
+  // around it, where a zone edge or a callout boundary cut through a cell. It takes its neighbours' level.
+  despeckle(floor, kind, n, Math.max(1, Math.round(0.5 / (cell * cell))));
   // solids stand on the nearest floor
   const fl = nearestFill(n, Array.from({ length: N }, (_, i) => i).filter(walk).map((i) => [i, i] as [number, number]), (i) => !walk(i));
   for (let i = 0; i < N; i++) if (!walk(i) && fl[i] >= 0) floor[i] = floor[fl[i]];
@@ -372,6 +375,7 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
 
   // maps whose outer edge is a cliff, not a wall (Abyss): outline walls that face the outside drop to a parapet
   const rim = config.detail?.rim;
+  const rimCell = new Uint8Array(N);
   if (rim) {
     const out = outside;
     const R = Math.max(2, Math.round(1.5 / cell));
@@ -389,8 +393,20 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
             break;
           }
         }
-      if (edge) top[i] = floor[i] + rim.h;
+      if (edge) {
+        top[i] = floor[i] + rim.h;
+        rimCell[i] = 1;
+      }
     }
+  }
+
+  // simplified maps draw every wall and filler mass with one flat top (vector simpleSolid): sight lines and
+  // things mounted on walls use that same top, so what blocks a line is what is drawn
+  if (config.detail?.simplify) {
+    let hi = -Infinity;
+    for (let i = 0; i < N; i++) if (kind[i] === WALL && !rimCell[i]) hi = Math.max(hi, top[i]);
+    const T = Math.round((config.detail.solidTop ?? hi) * 2) / 2;
+    if (Number.isFinite(T)) for (let i = 0; i < N; i++) if (kind[i] === WALL && !rimCell[i]) top[i] = Math.max(T, floor[i] + 1);
   }
 
   // authored solids keep their own height above the floor they stand on
@@ -411,9 +427,12 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
       let rel = 0;
       let shapedComp = false;
       let hiTop = -Infinity;
+      const votes = new Map<number, number>();
       for (let k = 0; k < comp.length; k++) {
         const c = comp[k];
         base = Math.min(base, floor[c]);
+        const lv = Math.round(floor[c] * 20) / 20;
+        votes.set(lv, (votes.get(lv) ?? 0) + 1);
         rel = Math.max(rel, top[c] - floor[c]);
         hiTop = Math.max(hiTop, top[c]);
         if (shaped[c]) shapedComp = true;
@@ -423,6 +442,16 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
             comp.push(j);
           }
         });
+      }
+      // a box across a hard level change (a crate pushed against a step or a platform edge) keeps its height
+      // above the level under most of it, not above the lowest cell; a box on a gentle slope is unchanged
+      // (minimap boxes only: an authored box keeps the height it was given above its lowest floor)
+      if (kind[s0] === COVER && !shapedComp && !comp.some((c) => stamped !== null && !Number.isNaN(stamped.above[c]))) {
+        let best = base;
+        let bn = -1;
+        for (const [lv, c] of votes) if (c > bn || (c === bn && lv < best)) [best, bn] = [lv, c];
+        // drawn from the lower floor up, so no gap shows under its overhanging side
+        if (best - base >= 0.3) rel += best - base;
       }
       for (const c of comp) {
         // a rail on a slope runs level at its highest point, so it never sinks into the upper floor
@@ -474,6 +503,41 @@ export function buildModel(img: RasterImage, side: number, config: MapConfig3D, 
 
   const blocks = mergeBlocks(kind, floor, top, n, cell);
   return { key: config.key, n, cell, side, kind, floor, top, corner, wallBase, region, regions: callouts.map((c) => c.name), blocks, ao, config, mech, authored: stamped?.own, fine: rasterPixels(img), doors: stamped?.doors, panels: stamped?.panels };
+}
+
+/**
+ * Floor specks: connected cells of one level (5 cm steps) smaller than `maxCells`, whose open-floor ring is
+ * all higher or all lower by more than 10 cm, take the ring's median level (in place). Real steps and
+ * platforms are larger than this; specks are cut-offs where a zone edge runs through a cell.
+ */
+function despeckle(floor: Float32Array, kind: Uint8Array, n: number, maxCells: number) {
+  const N = n * n;
+  const lv = (i: number) => Math.round(floor[i] * 20);
+  const seen = new Uint8Array(N);
+  for (let s0 = 0; s0 < N; s0++) {
+    if (seen[s0] || kind[s0] !== FLOOR) continue;
+    const L = lv(s0);
+    const comp = [s0];
+    seen[s0] = 1;
+    const ring = new Set<number>();
+    for (let k = 0; k < comp.length; k++)
+      neighbours4(comp[k], n, (j) => {
+        if (kind[j] !== FLOOR) return;
+        if (lv(j) === L) {
+          if (!seen[j]) {
+            seen[j] = 1;
+            comp.push(j);
+          }
+        } else ring.add(j);
+      });
+    if (comp.length > maxCells || !ring.size) continue;
+    const r = [...ring].map((j) => floor[j]).sort((a, b) => a - b);
+    const h = floor[s0];
+    if (r.every((v) => v > h + 0.1) || r.every((v) => v < h - 0.1)) {
+      const med = r[r.length >> 1];
+      for (const c of comp) floor[c] = med;
+    }
+  }
 }
 
 /** Separable box blur of `h` over cells passing `ok`, ignoring the rest (in place). */

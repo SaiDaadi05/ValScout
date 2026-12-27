@@ -54,9 +54,9 @@ export const recon: MapRecon = {
       "note": "Split_A_Rafters window shows tower floor level with heaven; Split_A_Tower opens to top of Ramps"
     },
     "A Ramps": {
-      "y": 3.0,
+      "y": 1.5,
       "conf": "low",
-      "note": "slope from Mid side (~1.5) up to A Tower (4.5): author as a stair/ramp, not a flat 1.5"
+      "note": "slope from Mid side (~1.5) up to A Tower (4.5) is the authored ramp; the area around its foot is at the foot's height. At 3.0 it left a 1.5 m pit at the bottom of the ramp and a 3 m ledge strip along its west side (Dec 26 check)"
     },
     "Mid Bottom": {
       "y": 0.0,
@@ -333,12 +333,7 @@ export const recon: MapRecon = {
         "note": "Review: Split_A_Site: wide stair on the west edge of site rising to heaven"
       },
       {
-        "rect": [
-          78,
-          48,
-          92,
-          66
-        ],
+        "rect": [77.6, 48, 92, 66],
         "up": "n",
         "y0": 1.5,
         "y1": 4.5,
@@ -367,10 +362,10 @@ export const recon: MapRecon = {
           44
         ],
         "up": "s",
-        "y0": 1.5,
+        "y0": 3.0,
         "y1": 4.5,
         "conf": "low",
-        "note": "Review: Split_Stairs (B Stairs); direction uncertain"
+        "note": "Review: Split_Stairs (B Stairs); direction uncertain. Starts at the 3.0 floor it opens onto (was 1.5: a 1.3 m drop at its foot, Dec 26 check)"
       },
       {
         "rect": [
