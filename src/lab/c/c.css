@@ -1,0 +1,523 @@
+/* Design C, Rounds: every round is a dot. Left the dots, right the map they come from. */
+.design-c {
+  .rounds-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    gap: 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  /* a round that plays gets the room */
+  .rounds-page.watching {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  .stage-side,
+  .map-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* ---- what is selected */
+  .trail {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .trail .trail-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+    color: var(--ink3);
+  }
+  .trail .trail-step button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.1875rem 0;
+    color: var(--ink2);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .trail .trail-step b {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .trail .trail-step button:hover {
+    color: #fff;
+  }
+  .lead {
+    margin-top: 0.5rem;
+    color: var(--ink2);
+  }
+  .lead b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .group-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.5rem;
+    margin: 1.5rem 0 1.25rem;
+    color: var(--ink2);
+  }
+  .group-by button {
+    min-height: 2rem;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid transparent;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .group-by button:hover {
+    color: #fff;
+  }
+  .group-by button[aria-pressed="true"] {
+    font-weight: 650;
+    color: #fff;
+    border-bottom-color: #fff;
+  }
+  .stage-side > .hint {
+    margin-top: 0.75rem;
+  }
+  .hint {
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+
+  /* ---- dots */
+  .dot-field {
+    display: block;
+    overflow: visible;
+  }
+  .dot-field circle {
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .dot-field circle:hover {
+    filter: brightness(1.35);
+  }
+  .dot-field:focus {
+    outline: none;
+  }
+  .dot-field .held {
+    display: none;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  .dot-field:focus-visible .held {
+    display: block;
+  }
+  .dot-field circle.on {
+    stroke: #fff;
+    fill: #fff;
+  }
+  .group-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    color: var(--ink2);
+    transition:
+      transform 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 0.2s;
+  }
+  .group-label b {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .group-label i {
+    font-style: normal;
+    font-size: 1.0625rem;
+  }
+  .group-label small {
+    display: block;
+    font-size: 0.875rem;
+  }
+  .group-label:hover b,
+  .group-label.on b {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25rem;
+  }
+  .group-label.quiet {
+    opacity: 0.72;
+  }
+  .group-label.quiet:hover {
+    opacity: 1;
+  }
+
+  /* ---- beside the dots */
+  .map-side > h2 {
+    margin-bottom: 0.75rem;
+  }
+  .apart {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .apart li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .apart small {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .map-side > .soft,
+  .map-side > .hint {
+    margin-top: 1rem;
+  }
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.25rem;
+  }
+  .do {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    background: #eaf0f9;
+    color: #0a1220;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    transition: background 0.15s;
+  }
+  .do:hover {
+    background: #fff;
+  }
+  .so-few {
+    max-height: 17rem;
+    margin-top: 0.75rem;
+  }
+  .so-few p {
+    margin-bottom: 0.25rem;
+    color: var(--ink2);
+  }
+
+  .round-rows button.hit i {
+    background: #a3b5cf;
+    border-color: #a3b5cf;
+  }
+  /* a name at the edge of the map may stand over it; the map sets its own overflow inline */
+  .field > svg {
+    overflow: visible !important;
+  }
+
+  /* ---- one round */
+  .one-round {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .one-round header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .one-round header .more {
+    white-space: nowrap;
+  }
+  .one-round > .soft {
+    margin-bottom: 0.75rem;
+  }
+  .one-round .now {
+    margin: 0.75rem 0 0.5rem;
+    font-weight: 600;
+  }
+}
+
+/* Early-Round Signs: the map asks, the piles answer. */
+.design-c {
+  .signs-page {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 1.25rem 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  .signs-page > header {
+    grid-column: 1 / -1;
+  }
+  .signs-page .trust {
+    padding: 0;
+    border: 0;
+    margin-left: 0.5rem;
+    font-size: 1rem;
+  }
+  .picker,
+  .piles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .picker .pick:hover {
+    opacity: 0.22;
+  }
+  .clock-row {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0.75rem 0 0.25rem;
+  }
+  .clock-row time {
+    width: 3rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+  .clock-row .rng {
+    height: 1.5rem;
+  }
+  .pile-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    color: var(--ink2);
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .pile-head b {
+    margin-right: 0.375rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    color: var(--ink2);
+  }
+  .pile-head:hover b,
+  .pile-head.on b {
+    color: #fff;
+  }
+  .pile-head.on b {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3rem;
+  }
+  .row-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-weight: 650;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .row-label i {
+    position: absolute;
+    top: 0;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink2);
+    transition: left 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .row-label.says,
+  .row-label.says i {
+    color: var(--them);
+  }
+  .row-label.says i {
+    font-weight: 700;
+  }
+  .after-piles .next {
+    margin-top: 1rem;
+  }
+  .suggest {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem 1.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+  }
+  .after-piles > .hint {
+    margin-top: 1.25rem;
+  }
+  .suggest button:not(.more) {
+    font-size: 0.9375rem;
+    color: var(--ink2);
+    text-align: left;
+    transition: color 0.15s;
+  }
+  .suggest button:not(.more) b {
+    font-weight: 500;
+    color: var(--ink);
+    border-bottom: 1px solid #5f769c;
+  }
+  .suggest button:not(.more):hover b {
+    border-color: #fff;
+    color: #fff;
+  }
+  .suggest .pop {
+    right: 0;
+    left: auto;
+    width: max-content;
+    max-width: 100%;
+  }
+  .suggest .pop > div {
+    display: grid;
+    gap: 0.5rem;
+  }
+}
+
+/* Mid-Round Decisions: a tree that grows along the branch that was picked. */
+.design-c {
+  .asks {
+    margin: 1rem 0 0.75rem;
+  }
+  .asks .inline-pick > button {
+    min-height: 2rem;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .asks .pop {
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .rounds-page.wide-map {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .tree-page {
+    padding: 1.5rem 2rem;
+  }
+  .tree-ask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .tree-link {
+    fill: none;
+    stroke: #1b2940;
+    transition: stroke 0.2s;
+  }
+  .tree-link.open {
+    stroke: #3a4f74;
+  }
+  .ring {
+    fill: #0d1522;
+    cursor: pointer;
+    transition: fill 0.15s;
+  }
+  .ring.open {
+    fill: #070b12;
+    stroke: #8fa6c6;
+    stroke-width: 2;
+  }
+  .ring:hover {
+    fill: #152136;
+  }
+  .node-count {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .node-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ink2);
+    transition:
+      transform 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 0.2s;
+  }
+  .node-label b {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .node-label small {
+    font-size: 0.875rem;
+  }
+  .node-label.front {
+    max-width: 9rem;
+  }
+  .node-label.back {
+    width: 7.25rem;
+    text-align: center;
+  }
+  .node-label.back b {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink2);
+  }
+  .node-label.back.open b {
+    font-weight: 650;
+    color: #fff;
+  }
+  .node-label.quiet {
+    opacity: 0.72;
+  }
+  .node-label:hover b {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+  .scrub time {
+    width: 7.25rem;
+    font-size: 1rem;
+  }
+
+  .versus-page {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  .versus-page > header,
+  .versus-page > .scrub {
+    grid-column: 1 / -1;
+  }
+  .versus-page header .more {
+    margin-bottom: 0.75rem;
+  }
+  .versus-page > section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .versus-dots {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  /* the finish has the color here, won rounds are only filled */
+  .versus-dots .round-dots .hit {
+    background: #a3b5cf;
+    border-color: #a3b5cf;
+  }
+  .versus-dots > span {
+    white-space: nowrap;
+  }
+  .versus-page > .scrub {
+    justify-self: center;
+    width: min(100%, 44rem);
+    margin: 0;
+  }
+}

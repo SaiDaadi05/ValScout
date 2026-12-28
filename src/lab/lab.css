@@ -1,0 +1,548 @@
+/* Frame and shared parts of the section prototypes. Sizes are in rem, so everything grows with the window and nothing falls under 13 px. */
+html:has(.lab) {
+  font-size: clamp(16px, min(1vw, 1.78vh), 25.6px);
+}
+.lab {
+  --line: rgba(143, 172, 210, 0.16);
+  --good: #eaf0f9;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ol {
+    margin: 0;
+    padding: 0;
+    text-wrap: pretty;
+  }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink2);
+  }
+  ol {
+    list-style: none;
+  }
+  .icon {
+    flex: none;
+  }
+  .soft {
+    color: var(--ink2);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+  /* a quiet text button */
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    width: max-content;
+    max-width: 100%;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    transition: color 0.15s;
+  }
+  .more:hover {
+    color: #fff;
+  }
+
+  /* ---- the bar that switches designs. Not part of any of them */
+  .lab-strip {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    height: 2.25rem;
+    padding: 0 1.5rem;
+    background: #eaf0f9;
+    color: #26364f;
+    font-size: 0.875rem;
+  }
+  .lab-strip > span {
+    font-weight: 700;
+    color: #0a1220;
+  }
+  .lab-strip > div {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .lab-strip button {
+    display: flex;
+    gap: 0.375rem;
+    padding: 0.1875rem 0.75rem;
+    border-radius: 0.3125rem;
+  }
+  .lab-strip button b {
+    font-weight: 650;
+  }
+  .lab-strip button:hover {
+    background: #d3deee;
+  }
+  .lab-strip button[aria-pressed="true"] {
+    background: #0a1220;
+    color: #fff;
+  }
+  .lab-strip em {
+    font-style: normal;
+  }
+
+  .lab-head {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    height: 3.75rem;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .lab-head .logo {
+    gap: 0.5rem;
+    font-size: 1.125rem;
+  }
+  .lab-head .logo svg {
+    width: 1.625rem;
+  }
+  .lab-head .match-pick > button {
+    font-size: 1rem;
+  }
+  .lab-head nav {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 100%;
+  }
+  .lab-head nav button {
+    padding: 0 1rem;
+    font-size: 1rem;
+    color: var(--ink2);
+    border-block: 3px solid transparent;
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .lab-head nav button:hover {
+    color: #fff;
+  }
+  .lab-head nav button[aria-current] {
+    color: #fff;
+    font-weight: 700;
+    border-bottom-color: #fff;
+  }
+  .seg {
+    border-radius: 0.375rem;
+  }
+  .seg button {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+  }
+  .lab-page {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+  .lab-wait {
+    display: grid;
+    place-content: center;
+    height: 100%;
+    font-size: 1.125rem;
+    color: var(--ink2);
+  }
+  .scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3b57 transparent;
+  }
+
+  /* ---- numbers */
+  .of {
+    white-space: nowrap;
+    color: var(--ink2);
+  }
+  .of b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .trust {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .trust svg {
+    width: 0.8125rem;
+  }
+  .trust.is-held {
+    color: var(--ink);
+  }
+  .share {
+    position: relative;
+    height: 0.625rem;
+    border-radius: 0.1875rem;
+    background: #1c2a42;
+  }
+  .share i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .share u {
+    position: absolute;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+  }
+  .finish {
+    display: flex;
+    gap: 2px;
+    height: 1.75rem;
+    font-size: 0.875rem;
+  }
+  .finish.tall {
+    height: 2.75rem;
+    font-size: 1rem;
+  }
+  .finish .part {
+    display: flex;
+    align-items: center;
+    min-width: max-content;
+    padding: 0 0.5rem;
+    background: #3a4f74;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    transition:
+      background 0.15s,
+      opacity 0.15s;
+  }
+  .finish .part:first-child {
+    border-radius: 0.25rem 0 0 0.25rem;
+  }
+  .finish .part:last-child {
+    border-radius: 0 0.25rem 0.25rem 0;
+  }
+  .finish .part.none {
+    background: #1c2a42;
+    color: var(--ink2);
+  }
+  .finish .part.read {
+    background: var(--them);
+    color: #23050b;
+  }
+  .finish button.part:hover {
+    background: #4b6496;
+  }
+  .finish button.part.read:hover {
+    background: #fda4af;
+  }
+  .finish.has-picked .part:not(.picked) {
+    opacity: 0.45;
+  }
+
+  /* ---- marks on the map */
+  .can {
+    cursor: pointer;
+  }
+  .lab-person {
+    transition: opacity 0.2s;
+  }
+  .lab-site.can:hover text {
+    fill: #fff;
+  }
+
+  /* ---- rounds, one by one */
+  .round-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--d) * 0.35);
+  }
+  .round-dots button {
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    border: 2px solid #5f769c;
+  }
+  .round-dots button.hit {
+    border-color: var(--them);
+    background: var(--them);
+  }
+  .round-dots button:enabled:hover,
+  .round-dots button.on {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+  .round-rows {
+    display: grid;
+  }
+  .round-rows > button:not(.more) {
+    display: grid;
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: center;
+    padding: 0.5rem 0.625rem;
+    margin: 0 -0.625rem;
+    border-radius: 0.375rem;
+    font-size: 0.9375rem;
+    transition: background 0.15s;
+  }
+  .round-rows > button:not(.more):hover {
+    background: var(--s1);
+  }
+  .round-rows > button.on:not(.more) {
+    background: var(--s2);
+  }
+  .round-rows i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 2px solid #5f769c;
+  }
+  .round-rows .hit i {
+    border-color: var(--them);
+    background: var(--them);
+  }
+  .round-rows b {
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .round-rows span {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .round-rows em {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    font-style: normal;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .round-rows .more {
+    margin-top: 0.75rem;
+  }
+  .lab-clock {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .lab-clock .rail {
+    position: relative;
+    flex: 1;
+    display: flex;
+    padding: 0.375rem 0;
+  }
+  .lab-clock .rng {
+    height: 1.5rem;
+  }
+  .lab-clock .beats-on button {
+    position: absolute;
+    top: -0.125rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: -0.25rem;
+    border-radius: 50%;
+  }
+  .lab-clock .beats-on button::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+  .lab-clock .beats-on .plant {
+    border-radius: 0;
+    background: #fff;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .lab-clock time {
+    width: 3.5rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    text-align: right;
+  }
+  .feed {
+    display: grid;
+    font-size: 0.9375rem;
+  }
+  .feed button {
+    display: flex;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.3125rem 0;
+    color: var(--ink2);
+  }
+  .feed time {
+    width: 2.75rem;
+  }
+  .feed b {
+    font-weight: 620;
+  }
+  .feed li {
+    opacity: 0.72;
+    transition: opacity 0.2s;
+  }
+  .feed .past {
+    opacity: 1;
+  }
+
+  /* ---- things that open */
+  .pop {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 60;
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: #14203a;
+    border: 1px solid #33476a;
+    border-radius: 0.5rem;
+    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.55);
+  }
+  .pop.up {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+  .rounds-filter {
+    position: relative;
+  }
+  .rounds-filter > button {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .rounds-filter > button b {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .rounds-filter > button:hover {
+    color: #fff;
+  }
+  .rounds-filter .pop {
+    width: max-content;
+    max-width: 34rem;
+  }
+  .rounds-filter h4 {
+    margin-bottom: 0.5rem;
+  }
+  .opps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .opps button {
+    padding: 0.3125rem 0.625rem;
+    border-radius: 0.3125rem;
+    font-size: 0.875rem;
+  }
+  .opps button i {
+    font-style: normal;
+    color: var(--ink2);
+  }
+  .opps button:hover {
+    background: #22334f;
+  }
+  .opps button[aria-pressed="true"],
+  .opps button[aria-pressed="true"] i {
+    background: #eaf0f9;
+    color: #0a1220;
+  }
+  .inline-pick {
+    position: relative;
+    display: inline-block;
+  }
+  .inline-pick > button {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    border-bottom: 2px solid #5f769c;
+    line-height: 1.2;
+    transition: border-color 0.15s;
+  }
+  .inline-pick > button .icon {
+    align-self: center;
+  }
+  .inline-pick > button:hover {
+    border-color: #fff;
+  }
+  .inline-pick .pop {
+    gap: 0;
+    padding: 0.375rem;
+    min-width: 16rem;
+    letter-spacing: 0;
+  }
+  .inline-pick .pop button {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.3125rem;
+    font-size: 1rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .inline-pick .pop button:hover {
+    background: #22334f;
+  }
+  .inline-pick .pop button[aria-selected="true"] {
+    background: #eaf0f9;
+    color: #0a1220;
+  }
+  .few-note {
+    font-size: 0.9375rem;
+    color: var(--ink2);
+  }
+}
+.pc-tip {
+  z-index: 999;
+}
+html:has(.lab) .pc-tip {
+  max-width: 20rem;
+  font-size: 0.875rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

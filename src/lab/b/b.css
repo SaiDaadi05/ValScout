@@ -1,0 +1,918 @@
+/* The briefing: question and answer on top, one picture, one row of chapters. */
+.design-b {
+  .b-brief {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  .b-slide {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1.5rem 2.5rem 0.75rem;
+    animation: b-fade 0.2s ease-out;
+  }
+  .b-slide > header {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+  h1 {
+    font-size: clamp(2rem, 2.5vw, 2.25rem);
+    font-weight: 680;
+    line-height: 1.16;
+  }
+  h1 span {
+    display: block;
+    color: #8ea2c0;
+  }
+  h2 span {
+    margin-left: 0.375rem;
+    font-size: 1rem;
+    font-weight: 450;
+    letter-spacing: 0;
+    color: var(--ink2);
+  }
+  .b-head-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding-top: 0.625rem;
+  }
+  .b-head-side .rounds-filter .pop {
+    left: auto;
+    right: 0;
+  }
+  .b-picture {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin-top: 1.25rem;
+  }
+  .b-slide > footer {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    min-height: 2.5rem;
+    margin-top: 0.75rem;
+  }
+  .b-slide > footer p {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    color: var(--ink2);
+  }
+  .b-slide > footer .more {
+    padding: 0.375rem 0;
+  }
+  .b-ours {
+    font-weight: 600;
+    color: var(--us);
+  }
+
+  /* ---- the row of chapters */
+  .b-chapters {
+    display: flex;
+    align-items: stretch;
+    padding: 0 1rem;
+    border-top: 1px solid var(--line);
+  }
+  .b-chapter {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    align-content: center;
+    padding: 0.75rem 1rem 0.875rem;
+    color: var(--ink2);
+    transition: background 0.15s;
+  }
+  .b-chapter b {
+    font-weight: 650;
+  }
+  .b-chapter span {
+    font-size: 0.875rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .b-chapter:hover {
+    background: var(--s1);
+  }
+  .b-chapter[aria-current] {
+    color: #fff;
+  }
+  .b-chapter[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset: -1px 1rem auto;
+    height: 3px;
+    background: #fff;
+  }
+  .b-step-to {
+    display: grid;
+    place-content: center;
+    width: 3rem;
+    color: #fff;
+  }
+  .b-step-to:enabled:hover {
+    background: var(--s1);
+  }
+  .b-step-to:disabled,
+  .b-stepper button:disabled {
+    opacity: 0.3;
+  }
+  .b-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .b-stepper button {
+    display: grid;
+    place-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.375rem;
+  }
+  .b-stepper button:enabled:hover {
+    background: var(--s2);
+  }
+
+  /* maps cut off by their frame fade out instead of ending in a hard line */
+  .b-columns.two .field,
+  .b-gives .field,
+  .b-one-player .field {
+    mask: linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  }
+  .b-plants .b-as-map .field {
+    mask:
+      linear-gradient(transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent) intersect,
+      linear-gradient(90deg, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent);
+  }
+
+  /* a part too thin for "None" keeps its number */
+  .finish .part {
+    container-type: inline-size;
+    min-width: 2.375rem;
+  }
+  .finish .none {
+    min-width: 1.75rem;
+  }
+  @container (max-width: 3rem) {
+    .none b {
+      display: none;
+    }
+  }
+
+  /* ---- pictures side by side */
+  .b-columns {
+    flex: 1;
+    display: grid;
+    gap: 2.5rem;
+    min-height: 0;
+  }
+  .b-columns > * {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .b-columns.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4rem;
+  }
+  .b-columns.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .b-as-map {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+    border-radius: 0.375rem;
+    transition: background 0.15s;
+  }
+  .b-as-map:hover {
+    background: var(--s1);
+  }
+  .b-as-map > div {
+    pointer-events: none;
+  }
+  .b-plants .round-dots {
+    height: 2.25rem;
+  }
+  .b-plants .b-as-map > div {
+    pointer-events: auto;
+  }
+  .b-says {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .b-says p,
+  .b-bars p,
+  .b-compared p {
+    color: var(--ink2);
+  }
+  .b-says b,
+  .b-bars p b,
+  .b-compared p b {
+    color: var(--ink);
+  }
+  .b-spot {
+    fill: #101a2b;
+    stroke: #8fa6c6;
+    stroke-width: 3;
+  }
+  .b-spot.hit {
+    fill: var(--them);
+    stroke: #2a0a11;
+    stroke-width: 2;
+  }
+
+  /* ---- 1. the flow */
+  .b-flow-heads {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .b-flow-heads h2 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink2);
+  }
+  .b-flow {
+    display: block;
+  }
+  .b-flow .node,
+  .b-flow .ribbon {
+    cursor: pointer;
+  }
+  .b-flow .ribbon path {
+    fill: #2b3c5b;
+    opacity: 0.55;
+    transition:
+      fill 0.18s,
+      opacity 0.18s;
+  }
+  .b-flow .ribbon.on path {
+    fill: var(--them);
+    opacity: 0.9;
+  }
+  .b-flow .ribbon text {
+    font-size: 1rem;
+    font-weight: 700;
+    fill: #23050b;
+    pointer-events: none;
+  }
+  .b-flow .stub {
+    fill: #7f95b8;
+    transition: fill 0.18s;
+  }
+  .b-flow .on .stub {
+    fill: var(--them);
+  }
+  .b-flow .name {
+    font-size: 1.25rem;
+    font-weight: 650;
+    fill: var(--ink);
+  }
+  .b-flow .n {
+    font-size: 1rem;
+    fill: var(--ink2);
+  }
+  .b-flow .node:hover .name {
+    fill: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* ---- the five */
+  .b-five {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.75rem;
+  }
+  .b-five button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    color: var(--ink2);
+    transition: opacity 0.15s;
+  }
+  .b-five b,
+  .b-men b {
+    display: block;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .b-five img,
+  .b-men img,
+  .b-lineup img {
+    flex: none;
+    border-radius: 50%;
+    background: #16233a;
+  }
+  .b-five button[aria-pressed="true"] img {
+    border-color: #fff !important;
+  }
+  .b-five:has([aria-pressed="true"]) button[aria-pressed="false"] {
+    opacity: 0.55;
+  }
+  .b-five button[aria-pressed="false"]:hover {
+    opacity: 1;
+  }
+  .b-five button:hover b,
+  .b-men button:hover b {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .b-one-player {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 3rem;
+    min-height: 0;
+    margin-top: 1rem;
+  }
+  .b-player-words {
+    align-self: center;
+  }
+  .b-player-words h2 {
+    margin-bottom: 0.25rem;
+  }
+  .b-player-words p {
+    color: var(--ink2);
+    margin-bottom: 1.25rem;
+  }
+  .b-areas {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.25rem 0 1.5rem;
+  }
+  .b-areas > div {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  /* ---- changes */
+  .b-changes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 14rem;
+  }
+  .b-slope text {
+    font-size: 1rem;
+    fill: var(--ink2);
+  }
+  .b-slope .head {
+    font-size: 0.875rem;
+  }
+  .b-slope .name {
+    font-weight: 600;
+    fill: var(--ink);
+  }
+  .b-slope line {
+    stroke: #566b90;
+    stroke-width: 0.1875rem;
+  }
+  .b-slope circle {
+    fill: #8fa6c6;
+  }
+  .b-slope .clear line {
+    stroke: var(--them);
+    stroke-width: 0.375rem;
+  }
+  .b-slope .clear circle {
+    fill: var(--them);
+  }
+  .b-slope .clear text {
+    fill: #ffc2cc;
+    font-weight: 650;
+  }
+  .b-lineup {
+    gap: 1.25rem;
+  }
+  .b-lineup > div {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    color: var(--ink2);
+  }
+  .b-lineup b {
+    display: block;
+    color: var(--ink);
+  }
+
+  /* ---- results */
+  .b-matches {
+    overflow: visible;
+  }
+  .b-matches .b-match {
+    cursor: pointer;
+  }
+  .b-matches .off {
+    opacity: 0.25;
+  }
+  .b-matches .won {
+    fill: var(--them);
+  }
+  .b-matches .lost {
+    fill: #3a4f74;
+  }
+  .b-matches text {
+    font-size: 1rem;
+    fill: var(--ink2);
+  }
+  .b-matches .score {
+    font-weight: 700;
+    fill: var(--ink);
+  }
+  .b-matches .opp {
+    font-weight: 600;
+    fill: var(--ink);
+  }
+  .b-matches .opp.ours {
+    fill: var(--us);
+  }
+  .b-matches .date,
+  .b-matches .split text {
+    font-size: 0.875rem;
+  }
+  .b-matches .split line {
+    stroke: #8fa6c6;
+    stroke-dasharray: 4 5;
+  }
+  .b-matches .b-match:hover .won {
+    fill: #fda4af;
+  }
+  .b-matches .b-match:hover .lost {
+    fill: #56709f;
+  }
+  .b-bars,
+  .b-compared {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: 0;
+  }
+  .b-bars > div,
+  .b-bars > button {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr) 13rem;
+    align-items: center;
+    gap: 2rem;
+  }
+  .b-bars.ignore > button {
+    grid-template-columns: 24rem minmax(0, 1fr) 13rem;
+    padding: 0.625rem 0;
+  }
+  .b-bars .share {
+    height: 1.25rem;
+  }
+  .b-bar {
+    position: relative;
+  }
+  .b-base {
+    position: absolute;
+    bottom: 1.875rem;
+    transform: translateX(-50%);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+  .b-bars.ignore h2 {
+    font-weight: 550;
+    color: var(--ink2);
+    transition: color 0.15s;
+  }
+  .b-bars.ignore button[aria-pressed="true"] h2,
+  .b-bars.ignore button:hover h2 {
+    color: #fff;
+  }
+  .b-compared > div {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr) 13rem;
+    align-items: center;
+    gap: 2.5rem;
+  }
+  .b-league {
+    position: relative;
+    height: 2px;
+    background: #2b3c5b;
+  }
+  .b-league i {
+    position: absolute;
+    top: 50%;
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: -0.3125rem;
+    border-radius: 50%;
+    background: #4f6386;
+  }
+  .b-league .ours,
+  .b-league .theirs {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: -0.5625rem;
+    background: var(--us);
+  }
+  .b-league .theirs {
+    background: var(--them);
+  }
+  .b-league em {
+    position: absolute;
+    bottom: 1.375rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-style: normal;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--us);
+  }
+  .b-league .theirs em {
+    color: var(--them);
+  }
+
+  /* ---- what they throw */
+  .b-throws {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    min-height: 0;
+  }
+  .b-throws > div {
+    min-height: 0;
+  }
+  .b-throw-rows {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .b-throw-rows > button {
+    flex: 1 1 0;
+    display: grid;
+    grid-template-columns: 5.25rem 15rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 0;
+    border-radius: 0.375rem;
+    transition: background 0.15s;
+  }
+  .b-throw-rows > button:hover {
+    background: var(--s1);
+  }
+  .b-throw-rows > button[aria-pressed="true"] {
+    background: var(--s2);
+  }
+  .b-throw-rows .icons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  .b-throw-rows .words {
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--ink2);
+  }
+  .b-throw-rows .words b {
+    display: block;
+    font-size: 1rem;
+    font-weight: 620;
+    color: var(--ink);
+  }
+  .b-throw-rows > button > div {
+    align-self: stretch;
+  }
+  .b-axis {
+    position: relative;
+    height: 1.75rem;
+    margin-left: 21.75rem;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .b-axis time {
+    position: absolute;
+    bottom: 0;
+    transform: translateX(-50%);
+  }
+  .b-axis time:first-child {
+    transform: none;
+  }
+  .b-axis time:last-child {
+    transform: translateX(-100%);
+  }
+  .b-casts {
+    display: block;
+  }
+  .b-casts line {
+    stroke: #23324c;
+  }
+  .b-casts circle {
+    fill: #4f6386;
+  }
+  .b-casts .hit {
+    fill: var(--them);
+  }
+
+  /* ---- a map with its choices beside it */
+  .b-gives {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 3rem;
+    min-height: 0;
+  }
+  .b-gives-side {
+    align-self: center;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .b-gives-side h2 {
+    margin-bottom: 0.5rem;
+  }
+  .b-men {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+  .b-men button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    margin: 0 -0.75rem;
+    border-radius: 0.375rem;
+    color: var(--ink2);
+    transition: background 0.15s;
+  }
+  .b-men.wide button {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr);
+    padding: 0.625rem 0.75rem;
+  }
+  .b-men button:hover {
+    background: var(--s1);
+  }
+  .b-men button[aria-pressed="true"] {
+    background: var(--s2);
+  }
+
+  @media (max-height: 50rem) {
+    .b-gives-side {
+      gap: 0.75rem;
+    }
+    .b-men button {
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* ---- lines over time */
+  .b-early text,
+  .b-lean-line text {
+    font-size: 0.875rem;
+    fill: var(--ink2);
+  }
+  .b-grid {
+    stroke: #1c2a42;
+  }
+  .b-early path {
+    fill: none;
+    stroke-width: 0.25rem;
+    stroke-linecap: round;
+  }
+  .b-early path.guess {
+    stroke: #8fa6c6;
+    stroke-width: 0.125rem;
+    stroke-dasharray: 6 6;
+  }
+  .b-early .end {
+    font-size: 1rem;
+    font-weight: 600;
+    fill: var(--ink2);
+  }
+  .b-early .video {
+    fill: #fff;
+  }
+  .b-early .see {
+    fill: var(--us);
+  }
+  .b-early .from {
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  /* ---- after the first fight */
+  .b-ending {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+
+  /* ---- one moment, two ways */
+  .b-tree path {
+    fill: none;
+    stroke: #2f4265;
+    transition:
+      stroke 0.18s,
+      opacity 0.18s;
+  }
+  .b-tree text {
+    font-size: 1rem;
+    fill: var(--ink2);
+  }
+  .b-tree .name {
+    font-size: 1.25rem;
+    font-weight: 650;
+    fill: var(--ink);
+  }
+  .b-tree .leaf,
+  .b-tree .knot {
+    cursor: pointer;
+    transition: opacity 0.18s;
+  }
+  .b-tree .best path {
+    stroke: var(--them);
+  }
+  .b-tree .knot rect {
+    fill: var(--bg);
+  }
+  .b-tree .knot:hover .name,
+  .b-tree .leaf:hover .name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .b-tree .leaf:not(.best):hover path {
+    stroke: #56709f;
+  }
+  .b-tree .dim,
+  .b-tree .limb:not(.on) {
+    opacity: 0.35;
+  }
+  /* a box around a curved ribbon says nothing, so focus marks the name or the shape itself */
+  .b-picture svg [role="button"] {
+    outline: none;
+  }
+  .b-picture svg [role="button"]:focus-visible text {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .b-flow .ribbon:focus-visible path {
+    stroke: #fff;
+    stroke-width: 2;
+  }
+
+  /* ---- two endings */
+  .b-looks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .b-looks button h2 {
+    color: var(--ink2);
+    transition: color 0.15s;
+  }
+  .b-looks button:hover h2,
+  .b-looks button[aria-pressed="true"] h2 {
+    color: #fff;
+  }
+  .b-lean {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1rem;
+    height: 8.75rem;
+    margin-top: 0.75rem;
+  }
+  .b-which {
+    align-self: center;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .b-which button {
+    padding: 0.375rem 0;
+    font-size: 1.125rem;
+    font-weight: 650;
+  }
+  .b-which .a {
+    color: var(--them);
+  }
+  .b-which button:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .b-lean-line path {
+    fill: none;
+    stroke: #8fa6c6;
+    stroke-width: 0.1875rem;
+  }
+  .b-lean-line circle {
+    fill: #fff;
+  }
+  .b-lean-line .now {
+    font-weight: 650;
+    fill: #fff;
+  }
+
+  /* ---- a handful of rounds */
+  .b-strip {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2rem;
+    min-height: 0;
+  }
+  .b-strip > button {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-height: 0;
+    max-width: 34rem;
+  }
+  .b-strip > button > div {
+    pointer-events: none;
+  }
+  .b-strip > button:hover h2 {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* ---- the rounds, from the right */
+  .b-drawer-back {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: flex-end;
+    background: rgba(4, 8, 14, 0.72);
+    animation: b-fade 0.15s ease-out;
+  }
+  .b-drawer {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1.25rem 2.5rem;
+    width: min(82%, 100rem);
+    padding: 1.5rem 2rem 1.75rem;
+    background: #0d1626;
+    animation: b-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .b-drawer:focus {
+    outline: none;
+  }
+  .b-drawer > header {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+  .b-close {
+    display: grid;
+    place-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.375rem;
+  }
+  .b-close:hover {
+    background: var(--s2);
+  }
+  .b-drawer-list {
+    padding: 0 0.75rem;
+    margin: 0 -0.75rem;
+  }
+  .b-watch {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .b-watch h3 span {
+    font-weight: 450;
+    color: var(--ink2);
+  }
+}
+
+@keyframes b-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes b-drawer-in {
+  from {
+    transform: translateX(3rem);
+  }
+}
