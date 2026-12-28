@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMatch } from "./MatchContext";
-import { pageFor, SECTIONS } from "./nav";
+import { deeper, pageFor, SECTIONS } from "./nav";
 import { FilterPanel } from "./FilterPanel";
 import { CoachPanel } from "./CoachPanel";
 import { BottomBar } from "./playcall/BottomBar";
 import { Evidence } from "./playcall/Evidence";
-import { Seg, Tip } from "./playcall/kit";
+import { Chevron, Seg, Tip } from "./playcall/kit";
 import { MatchPicker } from "./playcall/MatchPicker";
 import { desk } from "./board2d/desk";
 import { useStore } from "./board2d/store";
@@ -23,15 +23,19 @@ import { DATA_VERSION } from "@/lib/types";
 
 type Page = ReturnType<typeof pageFor>;
 
-/** Top bar: the matchup, the four steps and the Operator, the pages of the open one, their side, Present and Ask AI. */
+/** Top bar: the matchup, the sections, the pages of the open one, their side, Present and Ask AI. */
 function TopBar({ page }: { page: Page }) {
-  const { them, coachOpen, setCoachOpen } = useMatch();
+  const { us, them, coachOpen, setCoachOpen } = useMatch();
   const { side, setSide, engine, present } = useFrame();
   const board = page.href === "/coach";
   const name = engine?.M.them.name ?? (them ? shortTeam(them.team.name) : "They");
   const at = page.parent ?? page.href;
   // a long name would push the pages out of the bar
   const who = name.length > 9 ? "They" : name;
+  // the page links of a section and long team names take the room of the full section names
+  const teams = [us, them].reduce((n, t) => n + (t ? shortTeam(t.team.name).length : 0), 0);
+  const tabs = !deeper(page.section).length;
+  const full = !tabs && teams <= 18;
   return (
     <>
       <Link href="/overview" className="logo" aria-label="ValC9Scout home">
@@ -43,21 +47,29 @@ function TopBar({ page }: { page: Page }) {
       <MatchPicker page={page} />
       <nav aria-label="Pages">
         <div className="steps-nav">
-          {SECTIONS.map((s) => (
-            <Link key={s.key} href={s.pages[0].href} className={s.key === page.section.key ? "step on" : "step"}>
-              {s.label}
-            </Link>
-          ))}
+          {SECTIONS.map((s) => {
+            const on = s.key === page.section.key;
+            return (
+              <Fragment key={s.key}>
+                <Link href={s.pages[0].href} className={on ? "step on" : "step"} data-tip={s.about && !on ? `${s.label}|${s.about}` : undefined}>
+                  {full ? s.label : (s.short ?? s.label)}
+                </Link>
+                {on && deeper(s).length > 0 && <MorePages key={page.href} page={page} />}
+              </Fragment>
+            );
+          })}
         </div>
-        <div className="pages-nav">
-          {page.section.pages
-            .filter((p) => !p.parent)
-            .map((p) => (
-              <Link key={p.href} href={p.href} className={p.href === at ? "page-link on" : "page-link"} aria-current={p.href === at ? "page" : undefined}>
-                {p.title}
-              </Link>
-            ))}
-        </div>
+        {tabs && (
+          <div className="pages-nav">
+            {page.section.pages
+              .filter((p) => !p.parent)
+              .map((p) => (
+                <Link key={p.href} href={p.href} className={p.href === at ? "page-link on" : "page-link"} aria-current={p.href === at ? "page" : undefined}>
+                  {p.title}
+                </Link>
+              ))}
+          </div>
+        )}
       </nav>
       {page.sides && (
         <Seg
@@ -80,6 +92,42 @@ function TopBar({ page }: { page: Page }) {
         Ask AI
       </button>
     </>
+  );
+}
+
+/** The pages behind the open section, one line each. */
+function MorePages({ page }: { page: Page }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const escape = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", outside);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const [first] = page.section.pages;
+  return (
+    <div className="more-pages" ref={ref}>
+      <button aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
+        More
+        <Chevron />
+      </button>
+      {open && (
+        <div>
+          {[first, ...deeper(page.section)].map((p) => (
+            <Link key={p.href} href={p.href} aria-current={p.href === page.href ? "page" : undefined} onClick={() => setOpen(false)}>
+              <b>{p.title}</b>
+              <span>{p.about}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -116,7 +164,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main className="app-page">
           {page.screen === "map" ? (
             <Stage overlay={engine && evidence && <Evidence key={evidence.title} e={evidence} close={close} />}>{children}</Stage>
-          ) : page.screen === "whole" ? (
+          ) : page.screen === "whole" || page.screen === "rounds" ? (
             children
           ) : (
             <div className="app-scroll text-slate-800">{children}</div>
@@ -152,7 +200,7 @@ function StaleData({ page }: { page: Page }) {
   const { recorded } = useFrame();
   if (!index) return null;
   if ((index.dataVersion ?? 1) >= DATA_VERSION)
-    return recorded || page.screen !== "map" ? null : (
+    return recorded || !["map", "rounds"].includes(page.screen) ? null : (
       <div role="status" className="no-print mx-8 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8438rem] text-slate-500">
         <span>Many positions here are estimated. For the recorded ones, run this once:</span>
         <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.7812rem] text-slate-950">npm run positions</code>

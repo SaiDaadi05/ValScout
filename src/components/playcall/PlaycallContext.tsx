@@ -10,6 +10,7 @@ import type { CuePart } from "@/lib/playcall/cues";
 import type { AttDef, Read } from "@/lib/playcall/reads";
 import { createEngine, EVERY_ROUND, type Engine, type RoundFilter } from "@/lib/playcall/engine";
 import type { MatchData } from "@/lib/playcall/types";
+import { forget } from "./rounds/kept";
 import { useStored } from "./useStored";
 
 /** A set of rounds behind a number, opened beside the page. */
@@ -55,10 +56,11 @@ interface Saved {
 }
 const NOTHING: Saved = { calls: {}, plan: null, own: [], notes: {}, spots: {} };
 
-/** Where a page opens: the read, branch, player or moment another page pointed at. */
+/** Where a page opens: the read, start, site, player or moment another page pointed at. */
 export interface Focus {
   read: string | null;
   path: string[];
+  finish: string | null;
   player: string | null;
   ability: string | null;
   moment: string;
@@ -99,7 +101,7 @@ interface Frame {
 
 const Ctx = createContext<Frame | null>(null);
 
-const START: Focus = { read: null, path: [], player: null, ability: null, moment: "won", round: null };
+const START: Focus = { read: null, path: [], finish: null, player: null, ability: null, moment: "won", round: null };
 
 export function PlaycallProvider({ children }: { children: ReactNode }) {
   const { them, themId, usId, filters, setFilters } = useMatch();
@@ -166,6 +168,8 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
     (href: string, { side: s, ...patch }: Partial<Focus> & { side?: AttDef } = {}) => {
       if (s) setFilters({ side: s === "def" ? "defender" : "attacker" });
       setFocus(patch);
+      // the page starts from what was pointed at, not from where it was left
+      if (Object.keys(patch).length) forget(href);
       setEvidence(null);
       // leaving from an open drawer takes the place of its history entry
       const to = patch.round ? `${href}?r=${patch.round.id}&t=${Math.round(patch.round.t)}` : href;

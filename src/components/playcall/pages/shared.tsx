@@ -1,15 +1,11 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { gap } from "@/lib/playcall/math";
-import type { Mix, Round } from "@/lib/playcall/model";
+import type { Round } from "@/lib/playcall/model";
 import { pageFor } from "../../nav";
 import { OPP } from "../colors";
-import { cx, Ends } from "../kit";
+import { cx } from "../kit";
 import { usePlaycall } from "../PlaycallContext";
-
-/** Four players or more to name in a sentence: "Yoru, Fade, Omen and Vyse". */
-export const listed = (a: string[]) => (a.length < 2 ? (a[0] ?? "") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
 /** The site to color for a group of rounds: only when it stands out from all rounds of the page. */
 export function useStandout() {
@@ -19,32 +15,6 @@ export function useStandout() {
     const v = Q.judge(rs, (r) => r.site === z, Q.share(all, z), all).verdict;
     return v === "held" || v === "lean" ? z : "";
   };
-}
-
-export interface Branch {
-  k: string;
-  rs: Round[];
-  n: number;
-  mix: Mix;
-}
-/** Every opening as a bar: as wide as it is common, split by where the round ended. */
-export function OpeningBars({ rs, on, width = 330 }: { rs: Round[]; on: (b: Branch) => void; width?: number }) {
-  const { V } = usePlaycall();
-  const standout = useStandout();
-  const list = V.children(rs, []);
-  return (
-    <div className="opens">
-      {list.map((b) => (
-        <button key={b.k} onClick={() => on(b)}>
-          <div className="open-head">
-            <b>{b.k}</b>
-            <span>{b.n}</span>
-          </div>
-          <Ends mix={b.mix} read={standout(b.rs, rs)} h={24} fs={13} width={Math.max(108, (width * b.n) / list[0].n)} />
-        </button>
-      ))}
-    </div>
-  );
 }
 
 /** Two shares on one line: the filled dot against the light one. */
@@ -71,7 +41,6 @@ export function Versus({
     </svg>
   );
 }
-export const clearGap = (a: readonly [number, number], b: readonly [number, number]) => gap(a[0], a[1], b[0], b[1]);
 
 /** What a page, or with `inline` one part of it, says when there is nothing to count. */
 export function Empty({ children, className, inline }: { children: React.ReactNode; className?: string; inline?: boolean }) {

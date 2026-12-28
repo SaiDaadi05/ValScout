@@ -1,22 +1,23 @@
 # ValC9Scout
 
-VALORANT match prep for coaches. Pick your team, the opponent and a map at the top left, then work through four steps, Scout, Read, Follow and Answer. The Operator has its own place beside them. The pages of what is open run along the top.
+VALORANT match prep for coaches. Pick your team, the opponent and a map at the top left, then go from what they do to what we answer. The Operator has its own place beside it. The first three sections open on one page, with everything that goes deeper under **More**.
 
-- **Scout**: who they are.
-  - **Overview**: the three things to know on this map, what they start with and where it ends.
+Each of the three draws the real rounds, one dot for one round, filled when they won it. Pick a group and its dots take their color, the map shows where those rounds went, and *Split these again* asks the next question about only them. The path along the top says which rounds you are looking at. Any dot opens its round.
+
+- **Opponent Overview**: who they are on this map, and how they like to play it.
+  - The rounds, split by where they finish, how they start, the first fight, what either team buys, the lineup or the match. Pick a player to see where that player stands.
+  - **Next to other teams**: where they stand out in the league, and both teams side by side. *Every metric* lists all of them.
   - **Map veto**: a predicted Bo3 veto with recommended bans and picks, the map pool and recent maps.
-  - **Opponent**: results, what changed with the last lineup, and where they stand in the league. *Every metric* lists all of them.
-  - **Players**: where one player stands, who with, first fights, utility and deaths, on one map. *Full stats* has the table for everybody.
-  - **Teams**: both teams on the same map, side by side.
-- **Read**: what gives them away.
-  - **Tells**: something you can see in the round, and what usually follows, put to the test. *The earlier pattern list* has every pattern in words.
-  - **Utility** and **Ability**: which ability follows which, and what one ability says about the round. *Against the league* compares every ability with the rest.
-  - **Fights** and **Economy**: duels, plants, movement across rounds and replays; what they buy and when they win with it.
-- **Follow**: how a round runs.
-  - **Tree**: where they stand, who wins the first fight, where it ends.
-  - **Explorer**: the same rounds split in two by one event, such as winning or losing the first fight.
-  - **Two endings**: rounds that start alike and end at different sites, moment by moment.
-  - **Round**: one round on the map, with all ten players running down the clock beside it.
+  - **Player stats** and **Economy**: every number for every player; what they buy against every buy of ours, and when they win with it.
+- **Early-Round Signs**: what you can notice in the first 30 seconds, and what usually follows.
+  - Pick a sign, a spot or an ability, and the rounds fall into two piles, with it and without it. *Add to the plan* puts the sign on the call sheet.
+  - **One ability** and **Abilities together**: what one ability says about the round, and which ability follows which. **Abilities in the league** compares them with the rest.
+  - **Every pattern in words**: one long list, with the rounds behind each line.
+- **Mid-Round Decisions**: what they do once the first fight is over, and where the round ends.
+  - The rounds as a tree, one question at a time: who wins the first fight, where, where they finish, who wins.
+  - **Same start, two endings**: rounds that start alike and end at different sites, moment by moment.
+  - **One round**: one round on the map, with all ten players running down the clock beside it.
+  - **Fights**: duels, plants, movement across rounds and replays.
 - **Answer**: what we do about it.
   - **War room**: set what you see, read what usually follows.
   - **Counters**: where our five could stand, or where to hit them.
@@ -32,11 +33,11 @@ Sky blue is our team, rose is the opponent; green and red only mean won and lost
 
 ### How sure is a read?
 
-Every number opens the rounds behind it. A site counts as a read only when the rounds with the cue differ clearly from the rounds without it (90% ranges), and it says whether that still holds with the lineup the team plays now. With too few rounds the page says so and suggests nothing. Suggestions are marked *suggested* until staff edit or approve them. A gap shows what happened together, not that one caused the other.
+Every number opens the rounds behind it. A sign counts only when the rounds with it differ clearly from the rounds without it (90% ranges), and it says whether that still holds with the lineup the team plays now. With too few rounds the page says so, shows the rounds themselves and suggests nothing. Suggestions are marked *suggested* until staff edit or approve them. A gap shows what happened together, not that one caused the other.
 
 ### Filters
 
-The bar at the bottom shows the filters of the open page. Map pages have matches, their buy and the opponent, and the Operator map has matches, the player, how they got it and the result. The detailed pages carry these over from page to page, with the rest under **All filters**.
+The three opening pages have their matches at the top left, and everything else is a split. On the other pages the bar at the bottom shows the filters: map pages have matches, their buy and the opponent, and the Operator map has matches, the player, how they got it and the result. The detailed pages carry these over from page to page, with the rest under **All filters**.
 
 | Filter | Options |
 | --- | --- |
@@ -90,7 +91,7 @@ If the page looks unstyled or panels overlap after a `git pull`, stop the dev se
 - `pipeline/assets.py` downloads the official minimaps (with their in-game to minimap transform and named callouts) and agent and ability icons from [valorant-api.com](https://valorant-api.com) into the gitignored `data/generated/`. GRID positions use the same in-game coordinates, so kills, casts and plants land on the real map, and zones use the real callout names.
 - `pipeline/geometry.py` uses those minimaps, turned so attackers spawn at the bottom and defenders at the top; if they could not be downloaded it falls back to drawing every map from player positions (there are no map images in the data), rotates it the same way and finds bomb sites by clustering plant positions. Site letters are inferred left to right; override them in `pipeline/common.py` (`SITE_ORDER`).
 - `pipeline/aggregate.py` builds per-team profiles, league baselines and round replays in `data/generated/`. Every map point, cast and per-player round line carries its round index, so the app can recount everything under any filter. It also writes player movement per round (`tracks/{team}-{map}.json` and inside each replay). The feed has no continuous movement stream: positions come from game events and from the frames around ability casts, so the app fills the gaps along walkable paths and marks estimated positions. Ability sizes, ranges and durations come from one table, `src/lib/abilityData.ts`, with a source and confidence for every figure ([docs/ability-data.md](docs/ability-data.md), [accuracy report](docs/ability-accuracy-report.md)); positions go through `src/lib/mapTransform.ts` ([docs/coordinates.md](docs/coordinates.md)). Rebuild the data after pulling this version (`npm run pipeline`).
-- `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. *The earlier pattern list* on Tells shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
+- `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. *Every pattern in words*, under Early-Round Signs, shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
 - `pipeline/positions.py` adds the moments at which the feed records all ten players at once (`positions/{game}.json`). It only adds files of its own.
 - `pipeline/ownership.py` follows every Operator through every round (`operator/{game}.json`): who has it, how they got it, what they hit with it and where it goes. `npm run positions` writes these files too; `npm run operator` writes only them. The Operator section (`src/lib/operator/`) counts everything it says from them, with sample sizes and evidence levels: [docs/operator.md](docs/operator.md).
 - The Next.js app (`src/`) reads those files through `/api/data/...`.

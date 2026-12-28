@@ -95,7 +95,7 @@ function TeamPage({ pick }: { pick: (name: string) => void }) {
           <h3>Players to know</h3>
           <OperatorToKnow
             others={watch.map((w) => (
-              <button key={w.name} className="watch" onClick={() => go("/players", { player: w.name, side: "att" })}>
+              <button key={w.name} className="watch" onClick={() => go("/overview", { player: w.name, side: "att" })}>
                 <Agent a={M.agentNow(M.them, w.name)} size={44} color={OPP} />
                 <span>
                   <b>{w.name}</b>
@@ -299,7 +299,7 @@ function PlayerCard({ name }: { name: string }) {
             <button className="act" onClick={() => go("/round", { round: { id: example.id, t: 5 } })}>
               Watch a round like this
             </button>
-            <button className="link" onClick={() => go("/players", { player: meet.player, side: "att" })}>
+            <button className="link" onClick={() => go("/overview", { player: meet.player, side: "att" })}>
               Study {meet.player}
             </button>
           </Row>

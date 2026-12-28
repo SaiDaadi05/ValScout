@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { MapPage } from "@/components/playcall/MapPage";
-import { Overview } from "@/components/playcall/pages/Overview";
+import { RoundsPage } from "@/components/playcall/rounds/RoundsPage";
+import { Overview } from "@/components/playcall/rounds/Overview";
 
-export const metadata: Metadata = { title: "Overview" };
+export const metadata: Metadata = { title: "Opponent Overview" };
 
 export default function Page() {
   return (
-    <MapPage>
+    <RoundsPage>
       <Overview />
-    </MapPage>
+    </RoundsPage>
   );
 }

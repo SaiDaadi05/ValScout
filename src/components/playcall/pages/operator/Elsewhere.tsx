@@ -2,12 +2,13 @@
 
 import type { ReactNode } from "react";
 import { inZone } from "@/lib/playcall/names";
-import { count, pct } from "@/lib/playcall/math";
+import { count, pct, plural } from "@/lib/playcall/math";
 import { OPP } from "../../colors";
 import { Agent, cx, Edit, Range } from "../../kit";
 import { useBriefing, useGoTo, useOperator, useOperatorHere } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
 import { Suggested } from "../../Present";
+import { Icon } from "../../rounds/kit";
 import { FindingMap } from "./FindingMap";
 import { LevelMark, Scope, useProof } from "./parts";
 
@@ -96,7 +97,7 @@ function Calls() {
   );
 }
 
-/** Way into the tells of the Operator from the page with all the others. */
+/** Way into the signs of the Operator from the list with all the others. */
 export function OperatorTells() {
   const { O } = useOperatorHere();
   return O ? <TellsLink /> : null;
@@ -105,8 +106,9 @@ function TellsLink() {
   const { B, show } = useOperator();
   const n = B.tells.tells.length;
   return n ? (
-    <button className="link" onClick={() => show("tells")} data-tip="Signs of their Operator|Whether they have one, and where it is">
-      {n} for the Operator
+    <button className="more" onClick={() => show("tells")}>
+      {n === 1 ? "The sign" : `${n} signs`} of their Operator
+      <Icon name="right" size={0.8} />
     </button>
   ) : null;
 }
@@ -119,8 +121,9 @@ function RoundsLink({ name }: { name: string }) {
   const { O, B, show } = useOperator();
   const n = B.op.filter((o) => o.start.some((c) => O.H.name(o, c) === name)).length;
   return n ? (
-    <button className="link" onClick={() => show("positions", { player: name, spot: null })} data-tip="With the Operator|Where they open, with whom, and what they do after contact">
-      With the Operator, {n} rounds
+    <button className="more" onClick={() => show("positions", { player: name, spot: null })}>
+      With the Operator, {plural(n, "round")}
+      <Icon name="right" size={0.8} />
     </button>
   ) : null;
 }
