@@ -305,9 +305,16 @@ function Detail({ x, d, c }: Line & { c: Call }) {
           <button className="link" onClick={() => open(evidenceOf(x, d))}>
             All {plural(j.n, "round")}
           </button>
-          <button className="link" onClick={() => go("/tells", { read: x.id })}>
-            Open in Tells
-          </button>
+          {/* signs of the first 30 seconds have a page, a fight and what follows have another */}
+          {x.phase === "Setup" || x.phase === "Utility" ? (
+            <button className="link" onClick={() => go("/signs", { read: x.id })}>
+              Open in Early-Round Signs
+            </button>
+          ) : (
+            <button className="link" onClick={() => go("/mid-round", { moment: "won" })}>
+              Open in Mid-Round Decisions
+            </button>
+          )}
         </Row>
       </div>
     </div>

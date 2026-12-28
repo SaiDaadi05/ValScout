@@ -119,6 +119,8 @@
   }
   .steps-nav {
     gap: 2px;
+  }
+  .steps-nav:not(:last-child) {
     padding-right: 12px;
     box-shadow: inset -1px 0 var(--hl);
   }
@@ -143,6 +145,58 @@
     background: var(--s2);
     color: #fff;
     font-weight: 650;
+  }
+  /* the pages behind the open section */
+  .more-pages {
+    position: relative;
+  }
+  .more-pages > button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 9px;
+    border-radius: 5px;
+    font-size: 14.5px;
+    color: var(--ink2);
+  }
+  .more-pages > button:hover,
+  .more-pages > button[aria-expanded="true"] {
+    background: var(--s2);
+    color: #fff;
+  }
+  .more-pages > div {
+    position: absolute;
+    top: calc(100% + 13px);
+    left: 0;
+    z-index: 60;
+    display: grid;
+    gap: 2px;
+    width: max-content;
+    padding: 8px;
+    background: #0f1929;
+    border: 1px solid #33476a;
+    border-radius: 6px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+  .more-pages > div a {
+    display: grid;
+    gap: 1px;
+    padding: 9px 14px;
+    border-radius: 4px;
+  }
+  .more-pages > div a:hover {
+    background: #22334f;
+  }
+  .more-pages > div a[aria-current] {
+    background: var(--s2);
+  }
+  .more-pages > div b {
+    font-size: 15.5px;
+    font-weight: 650;
+  }
+  .more-pages > div span {
+    font-size: 14px;
+    color: var(--ink2);
   }
   .page-link {
     display: flex;

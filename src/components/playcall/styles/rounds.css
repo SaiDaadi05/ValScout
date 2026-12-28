@@ -1,0 +1,1069 @@
+/* The pages on which every round is a dot. Sizes are in rem, so everything grows with the window and nothing falls under 13 px. */
+html:has(.dot-page) {
+  font-size: clamp(16px, min(1vw, 1.78vh), 25.6px);
+}
+.dot-page {
+  --line: rgba(143, 172, 210, 0.16);
+  height: 100%;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  ol {
+    margin: 0;
+    padding: 0;
+    text-wrap: pretty;
+  }
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  h4 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink2);
+  }
+  ol {
+    list-style: none;
+  }
+  .icon {
+    flex: none;
+  }
+  .soft {
+    color: var(--ink2);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid #7dd3fc;
+    outline-offset: 2px;
+    border-radius: 0.25rem;
+  }
+  /* a quiet text button */
+  .more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    width: max-content;
+    max-width: 100%;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #7dd3fc;
+    transition: color 0.15s;
+  }
+  .more:hover {
+    color: #fff;
+  }
+
+  .scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3b57 transparent;
+  }
+
+  /* ---- numbers */
+  .of {
+    white-space: nowrap;
+    color: var(--ink2);
+  }
+  .of b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .trust {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.875rem;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .trust svg {
+    width: 0.8125rem;
+  }
+  .trust.is-held {
+    color: var(--ink);
+  }
+  .finish {
+    display: flex;
+    gap: 2px;
+    height: 1.75rem;
+    font-size: 0.875rem;
+  }
+  .finish .part {
+    display: flex;
+    align-items: center;
+    min-width: max-content;
+    padding: 0 0.5rem;
+    background: #3a4f74;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    transition:
+      background 0.15s,
+      opacity 0.15s;
+  }
+  .finish .part:first-child {
+    border-radius: 0.25rem 0 0 0.25rem;
+  }
+  .finish .part:last-child {
+    border-radius: 0 0.25rem 0.25rem 0;
+  }
+  .finish .part.none {
+    background: #1c2a42;
+    color: var(--ink2);
+  }
+  .finish .part.read {
+    background: var(--them);
+    color: #23050b;
+  }
+  .finish button.part:hover {
+    background: #4b6496;
+  }
+  .finish button.part.read:hover {
+    background: #fda4af;
+  }
+  .finish.has-picked .part:not(.picked) {
+    opacity: 0.45;
+  }
+
+  /* ---- marks on the map */
+  .can {
+    cursor: pointer;
+  }
+  .rp-person {
+    transition: opacity 0.2s;
+  }
+  .rp-site.can:hover text {
+    fill: #fff;
+  }
+
+  /* ---- rounds, one by one */
+  .round-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--d) * 0.35);
+  }
+  .round-dots button {
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    border: 2px solid #5f769c;
+  }
+  .round-dots button.hit {
+    border-color: var(--them);
+    background: var(--them);
+  }
+  .round-dots button:enabled:hover,
+  .round-dots button.on {
+    outline: 2px solid #fff;
+    outline-offset: 1px;
+  }
+  .round-rows {
+    display: grid;
+  }
+  .round-rows > button:not(.more) {
+    display: grid;
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: center;
+    padding: 0.5rem 0.625rem;
+    margin: 0 -0.625rem;
+    border-radius: 0.375rem;
+    font-size: 0.9375rem;
+    transition: background 0.15s;
+  }
+  .round-rows > button:not(.more):hover {
+    background: var(--s1);
+  }
+  .round-rows > button.on:not(.more) {
+    background: var(--s2);
+  }
+  .round-rows i {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    border: 2px solid #5f769c;
+  }
+  .round-rows .hit i {
+    border-color: var(--them);
+    background: var(--them);
+  }
+  .round-rows b {
+    font-weight: 620;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .round-rows span {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .round-rows em {
+    grid-row: 1 / 3;
+    grid-column: 3;
+    font-style: normal;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .round-rows .more {
+    margin-top: 0.75rem;
+  }
+  .rp-clock {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .rp-clock .rail {
+    position: relative;
+    flex: 1;
+    display: flex;
+    padding: 0.375rem 0;
+  }
+  .rp-clock .rng {
+    height: 1.5rem;
+  }
+  .rp-clock .beats-on button {
+    position: absolute;
+    top: -0.125rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: -0.25rem;
+    border-radius: 50%;
+  }
+  .rp-clock .beats-on button::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+  .rp-clock .beats-on .plant {
+    border-radius: 0;
+    background: #fff;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .rp-clock time {
+    width: 3.5rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  /* ---- things that open */
+  .pop {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 60;
+    display: grid;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: #14203a;
+    border: 1px solid #33476a;
+    border-radius: 0.5rem;
+    box-shadow: 0 1.25rem 3rem rgba(0, 0, 0, 0.55);
+  }
+  .pop.up {
+    top: auto;
+    bottom: calc(100% + 0.5rem);
+  }
+  .rounds-filter {
+    position: relative;
+  }
+  .rounds-filter > button {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .rounds-filter > button b {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .rounds-filter > button:hover {
+    color: #fff;
+  }
+  .rounds-filter .pop {
+    width: max-content;
+    max-width: 34rem;
+  }
+  .rounds-filter h4 {
+    margin-bottom: 0.5rem;
+  }
+  .opps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .opps button {
+    padding: 0.3125rem 0.625rem;
+    border-radius: 0.3125rem;
+    font-size: 0.875rem;
+  }
+  .opps button i {
+    font-style: normal;
+    color: var(--ink2);
+  }
+  .opps button:hover {
+    background: #22334f;
+  }
+  .opps button[aria-pressed="true"],
+  .opps button[aria-pressed="true"] i {
+    background: #eaf0f9;
+    color: #0a1220;
+  }
+  .inline-pick {
+    position: relative;
+    display: inline-block;
+  }
+  .inline-pick > button {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    border-bottom: 2px solid #5f769c;
+    line-height: 1.2;
+    transition: border-color 0.15s;
+  }
+  .inline-pick > button .icon {
+    align-self: center;
+  }
+  .inline-pick > button:hover {
+    border-color: #fff;
+  }
+  .inline-pick .pop {
+    gap: 0;
+    padding: 0.375rem;
+    min-width: 16rem;
+    letter-spacing: 0;
+  }
+  .inline-pick .pop button {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.3125rem;
+    font-size: 1rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .inline-pick .pop button:hover {
+    background: #22334f;
+  }
+  .inline-pick .pop button[aria-selected="true"] {
+    background: #eaf0f9;
+    color: #0a1220;
+  }
+}
+html:has(.dot-page) .pc-tip {
+  max-width: 20rem;
+  font-size: 0.875rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dot-page * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Opponent Overview: left the dots, right the map they come from. */
+.dot-page {
+  .rounds-page {
+    display: grid;
+    grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+    gap: 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  /* a round that plays gets the room */
+  .rounds-page.watching {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  .stage-side,
+  .map-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  /* ---- what is selected */
+  .trail {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: 2rem;
+    margin-bottom: 0.5rem;
+  }
+  .trail .trail-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: 0.9375rem;
+    color: var(--ink3);
+  }
+  .trail .trail-step button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.1875rem 0;
+    color: var(--ink2);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .trail .trail-step b {
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .trail .trail-step button:hover {
+    color: #fff;
+  }
+  .lead {
+    margin-top: 0.5rem;
+    color: var(--ink2);
+  }
+  .lead b {
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .group-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1.5rem;
+    margin: 1.5rem 0 1.25rem;
+    color: var(--ink2);
+  }
+  .group-by button {
+    min-height: 2rem;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid transparent;
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .group-by button:hover {
+    color: #fff;
+  }
+  .group-by button[aria-pressed="true"] {
+    font-weight: 650;
+    color: #fff;
+    border-bottom-color: #fff;
+  }
+  .stage-side > .hint {
+    margin-top: 0.75rem;
+  }
+  .hint {
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+
+  /* ---- dots */
+  .dot-field {
+    display: block;
+    overflow: visible;
+  }
+  .dot-field circle {
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .dot-field circle:hover {
+    filter: brightness(1.35);
+  }
+  .dot-field:focus {
+    outline: none;
+  }
+  .dot-field .held {
+    display: none;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  .dot-field:focus-visible .held {
+    display: block;
+  }
+  .dot-field circle.on {
+    stroke: #fff;
+    fill: #fff;
+  }
+  .group-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    color: var(--ink2);
+    transition:
+      transform 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 0.2s;
+  }
+  .group-label b {
+    font-size: 1.0625rem;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .group-label i {
+    font-style: normal;
+    font-size: 1.0625rem;
+  }
+  .group-label small {
+    display: block;
+    font-size: 0.875rem;
+  }
+  .group-label:hover b,
+  .group-label.on b {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25rem;
+  }
+  .group-label.quiet {
+    opacity: 0.72;
+  }
+  .group-label.quiet:hover {
+    opacity: 1;
+  }
+
+  /* ---- beside the dots */
+  .map-side > h2 {
+    margin-bottom: 0.75rem;
+  }
+  .apart {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .apart li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1rem;
+  }
+  .apart small {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+    color: var(--ink2);
+  }
+  .map-side > .soft,
+  .map-side > .hint {
+    margin-top: 1rem;
+  }
+  .next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1.25rem;
+  }
+  .do {
+    padding: 0.5rem 1rem;
+    border-radius: 0.375rem;
+    background: #eaf0f9;
+    color: #0a1220;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    transition: background 0.15s;
+  }
+  .do:hover {
+    background: #fff;
+  }
+  .so-few {
+    max-height: 17rem;
+    margin-top: 0.75rem;
+  }
+  .so-few p {
+    margin-bottom: 0.25rem;
+    color: var(--ink2);
+  }
+
+  .round-rows button.hit i {
+    background: #a3b5cf;
+    border-color: #a3b5cf;
+  }
+  /* a name at the edge of the map may stand over it; the map sets its own overflow inline */
+  .field > svg {
+    overflow: visible !important;
+  }
+
+  /* ---- one round */
+  .one-round {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .one-round header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+  .one-round header .more {
+    white-space: nowrap;
+  }
+  .one-round > .soft {
+    margin-bottom: 0.75rem;
+  }
+  .one-round .now {
+    margin: 0.75rem 0 0.5rem;
+    font-weight: 600;
+  }
+}
+
+/* Early-Round Signs: the map asks, the piles answer. */
+.dot-page {
+  .signs-page {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 1.25rem 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  .signs-page > header {
+    grid-column: 1 / -1;
+  }
+  .signs-page .trust {
+    padding: 0;
+    border: 0;
+    margin-left: 0.5rem;
+    font-size: 1rem;
+  }
+  .picker,
+  .piles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .picker .pick:hover {
+    opacity: 0.22;
+  }
+  .clock-row {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin: 0.75rem 0 0.25rem;
+  }
+  .clock-row time {
+    width: 3rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+  .clock-row .rng {
+    height: 1.5rem;
+  }
+  .pile-head {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    color: var(--ink2);
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .pile-head b {
+    margin-right: 0.375rem;
+    font-size: 1.25rem;
+    font-weight: 650;
+    color: var(--ink2);
+  }
+  .pile-head:hover b,
+  .pile-head.on b {
+    color: #fff;
+  }
+  .pile-head.on b {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3rem;
+  }
+  .row-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-weight: 650;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .row-label i {
+    position: absolute;
+    top: 0;
+    font-style: normal;
+    font-weight: 500;
+    color: var(--ink2);
+    transition: left 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .row-label.says,
+  .row-label.says i {
+    color: var(--them);
+  }
+  .row-label.says i {
+    font-weight: 700;
+  }
+  .after-piles .next {
+    margin-top: 1rem;
+  }
+  .suggest {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.375rem 1.5rem;
+    margin-top: 1.25rem;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+  }
+  .after-piles > .hint {
+    margin-top: 1.25rem;
+  }
+  .suggest button:not(.more) {
+    font-size: 0.9375rem;
+    color: var(--ink2);
+    text-align: left;
+    transition: color 0.15s;
+  }
+  .suggest button:not(.more) b {
+    font-weight: 500;
+    color: var(--ink);
+    border-bottom: 1px solid #5f769c;
+  }
+  .suggest button:not(.more):hover b {
+    border-color: #fff;
+    color: #fff;
+  }
+  .suggest .pop {
+    right: 0;
+    left: auto;
+    width: max-content;
+    max-width: 100%;
+  }
+  .suggest .pop > div {
+    display: grid;
+    gap: 0.5rem;
+  }
+}
+
+/* Mid-Round Decisions: a tree that grows along the branch that was picked. */
+.dot-page {
+  .asks {
+    margin: 1rem 0 0.75rem;
+  }
+  .asks .inline-pick > button {
+    padding-bottom: 0.1875rem;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .asks .pop {
+    max-height: 22rem;
+    overflow-y: auto;
+  }
+  .rounds-page.wide-map {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .tree-page {
+    padding: 1.5rem 2rem;
+  }
+  .tree-ask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .tree-link {
+    fill: none;
+    stroke: #1b2940;
+    transition: stroke 0.2s;
+  }
+  .tree-link.open {
+    stroke: #3a4f74;
+  }
+  .ring {
+    fill: #0d1522;
+    cursor: pointer;
+    transition: fill 0.15s;
+  }
+  .ring.open {
+    fill: #070b12;
+    stroke: #8fa6c6;
+    stroke-width: 2;
+  }
+  .ring:hover {
+    fill: #152136;
+  }
+  .node-count {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .node-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--ink2);
+    transition:
+      transform 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+      opacity 0.2s;
+  }
+  .node-label b {
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .node-label small {
+    font-size: 0.875rem;
+  }
+  .node-label.front {
+    max-width: 9rem;
+  }
+  .node-label.back {
+    width: 7.25rem;
+    text-align: center;
+  }
+  .node-label.back b {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--ink2);
+  }
+  .node-label.back.open b {
+    font-weight: 650;
+    color: #fff;
+  }
+  .node-label.quiet {
+    opacity: 0.72;
+  }
+  .node-label:hover b {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+  .scrub time {
+    width: 7.25rem;
+    font-size: 1rem;
+  }
+
+  .versus-page {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem 3rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  .versus-page > header,
+  .versus-page > .scrub {
+    grid-column: 1 / -1;
+  }
+  .versus-page header .more {
+    margin-bottom: 0.75rem;
+  }
+  .versus-page > section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  .versus-dots {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+  }
+  /* the finish has the color here, won rounds are only filled */
+  .versus-dots .round-dots .hit {
+    background: #a3b5cf;
+    border-color: #a3b5cf;
+  }
+  .versus-dots > span {
+    white-space: nowrap;
+  }
+  .versus-page > .scrub {
+    justify-self: center;
+    width: min(100%, 44rem);
+    margin: 0;
+  }
+}
+
+/* What the dots and the diamonds mean, and what goes into the plan. */
+.dot-page {
+  .dot-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4375rem;
+    margin-left: auto;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+    white-space: nowrap;
+  }
+  .dot-key i {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    border: 0.125rem solid #a3b5cf;
+    border-radius: 50%;
+  }
+  .dot-key i.won {
+    background: #a3b5cf;
+  }
+  .dot-key i:not(.won) {
+    margin-left: 0.75rem;
+  }
+  .picker .group-by {
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0 0 0.5rem;
+  }
+  .ability-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .ability-row > button:not(.more) {
+    padding: 0.1875rem;
+    min-height: 0;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    line-height: 0;
+  }
+  .ability-row > button:not(.more):hover {
+    border-color: #5f769c;
+  }
+  .ability-row > button[aria-pressed="true"] {
+    border-color: #fff;
+  }
+  .ability-row .more {
+    margin-left: 0.5rem;
+    border: 0;
+    font-size: 0.9375rem;
+    color: #7dd3fc;
+  }
+  .ability-row .pop {
+    max-height: calc(100vh - 21rem);
+    overflow-y: auto;
+    grid-template-columns: repeat(3, 11.5rem);
+    gap: 0.25rem;
+    padding: 0.75rem;
+  }
+  .ability-row .pop button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    border-radius: 0.3125rem;
+    font-size: 0.9375rem;
+    text-align: left;
+    color: var(--ink);
+  }
+  .ability-row .pop button b {
+    flex: 1;
+    font-weight: 500;
+  }
+  .ability-row .pop button i {
+    font-style: normal;
+    color: var(--ink2);
+  }
+  .ability-row .pop button:hover {
+    background: #22334f;
+  }
+  .ability-row .pop button[aria-pressed="true"],
+  .ability-row .pop button[aria-pressed="true"] i {
+    background: #eaf0f9;
+    color: #0a1220;
+  }
+  .throw {
+    cursor: pointer;
+  }
+  .throw:hover {
+    fill: #fff;
+    opacity: 1;
+  }
+  .in-plan {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+  }
+  .in-plan a {
+    border-bottom: 1px solid #5f769c;
+  }
+  .in-plan a:hover {
+    color: #fff;
+  }
+}
+
+/* Next to other teams: one line for every number, one dot for every team. */
+.dot-page {
+  .league-page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 1.25rem;
+    height: 100%;
+    padding: 1.5rem 2rem 1.25rem;
+  }
+  .league-page > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 2rem;
+  }
+  .league-page .dot-key {
+    align-self: end;
+  }
+  .league-page .dot-key i:not(:first-child) {
+    margin-left: 0.75rem;
+  }
+  .dot-key i.other {
+    border-color: #5f769c;
+    background: #5f769c;
+  }
+  .strips {
+    display: grid;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .strip {
+    display: grid;
+    grid-template-columns: 17.5rem minmax(0, 1fr) 4rem 9rem;
+    gap: 1.25rem;
+    align-items: center;
+    max-height: 4.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .strip b {
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-align: right;
+  }
+  .strip em {
+    font-style: normal;
+    font-size: 0.9375rem;
+    color: var(--ink2);
+  }
+}

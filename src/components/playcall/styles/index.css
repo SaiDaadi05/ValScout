@@ -1,9 +1,9 @@
 @import "./frame.css";
 @import "./base.css";
-@import "./scout.css";
-@import "./read.css";
-@import "./follow.css";
+@import "./abilities.css";
+@import "./endings.css";
 @import "./answer.css";
 @import "./board.css";
 @import "./operator.css";
 @import "./operator-tree.css";
+@import "./rounds.css";

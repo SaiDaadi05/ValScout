@@ -580,16 +580,6 @@ export function ByMatch({
   );
 }
 
-export const Bar = ({ value, text, color, base }: { value: number; text: string; color: string; base?: number }) => (
-  <div className="bar">
-    <div>
-      <i style={{ width: `${value * 100}%`, background: color }} />
-      {base != null && <u style={{ left: `${base * 100}%` }} data-tip={`Normal ${Math.round(base * 100)}%`} />}
-    </div>
-    <span>{text}</span>
-  </div>
-);
-
 /** Chance to win over one round, for the team it belongs to. */
 export function WinLine({ r, w, h, t, max }: { r: Round; w: number; h: number; t?: number; max?: number }) {
   const { M } = usePlaycall();

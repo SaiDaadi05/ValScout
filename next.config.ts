@@ -10,13 +10,18 @@ const nextConfig: NextConfig = {
     // The dev cache on disk kept serving old CSS after a git pull, which broke the layout.
     turbopackFileSystemCacheForDev: false,
   },
-  // addresses from before the pages were grouped into Scout, Read, Follow and Answer
+  // the start page, and addresses of pages that became part of another one
   redirects: async () =>
     [
       ["/", "/overview"],
       ["/plan", "/veto"],
-      ["/unusual", "/opponent"],
-      ["/patterns", "/tells"],
+      ["/unusual", "/teams"],
+      ["/opponent", "/teams"],
+      ["/players", "/overview"],
+      ["/patterns", "/signs"],
+      ["/tells", "/signs"],
+      ["/tree", "/mid-round"],
+      ["/explorer", "/mid-round"],
     ].map(([source, destination]) => ({ source, destination, permanent: false })),
   turbopack: {
     rules: {

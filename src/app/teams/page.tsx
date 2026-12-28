@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { MapPage } from "@/components/playcall/MapPage";
-import { Teams } from "@/components/playcall/pages/Teams";
+import { RoundsPage } from "@/components/playcall/rounds/RoundsPage";
+import { Teams } from "@/components/playcall/rounds/Teams";
 
-export const metadata: Metadata = { title: "Teams" };
+export const metadata: Metadata = { title: "Next to other teams" };
 
 export default function Page() {
   return (
-    <MapPage>
+    <RoundsPage>
       <Teams />
-    </MapPage>
+    </RoundsPage>
   );
 }
