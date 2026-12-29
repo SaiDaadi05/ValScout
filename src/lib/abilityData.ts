@@ -54,10 +54,10 @@ const VALOPLANT = "ValoPlant board, measured on screen 2026-12-20 (docs/valoplan
 
 /** Top-down shape of one zone, in meters, around the ability's anchor and facing. */
 export type Geometry =
-  /** footprint of a sphere or cylinder; body = how it stands up in 3D (cylinder = open-topped ring, dome = sphere sitting on the ground) */
-  | { type: "circle"; r: Figure | null; body?: "cylinder" | "dome" }
-  /** a strip along the facing, from `start` ahead of the anchor; body tube = a lying cylinder in 3D, as wide as the strip */
-  | { type: "rect"; length: Figure | null; width: Figure | null; start?: Figure; body?: "tube" }
+  /** footprint of a sphere or cylinder */
+  | { type: "circle"; r: Figure | null }
+  /** a strip along the facing, from `start` ahead of the anchor */
+  | { type: "rect"; length: Figure | null; width: Figure | null; start?: Figure }
   /** a sector clipped by walls when it needs line of sight; r null = until a wall or the map edge */
   | { type: "cone"; r: Figure | null; angle: Figure | null; los: boolean }
   /** everything with line of sight to the anchor within r (null = unlimited) */
@@ -180,7 +180,7 @@ type Def = Omit<AbilitySpec, "agentId" | "agentName" | "abilityId" | "requiresLi
 
 export const abilityKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
-const circle = (id: string, label: string, r: Figure | null, role: ZoneRole = "area", extra: Partial<Zone> = {}, body?: "cylinder" | "dome"): Zone => ({ id, label, role, geo: { type: "circle", r, ...(body ? { body } : {}) }, ...extra });
+const circle = (id: string, label: string, r: Figure | null, role: ZoneRole = "area", extra: Partial<Zone> = {}): Zone => ({ id, label, role, geo: { type: "circle", r }, ...extra });
 const NO_GEO_LIMIT = "Self or ally effect with no area on the map; shown as a marker only.";
 const FLASH_LIMIT = "Blinds anyone with line of sight to the detonation, with no range limit; the drawn area is line of sight on the minimap's floor plan, which has no doors, boxes, heights or smokes.";
 const HEIGHT_LIMIT = "The minimap is flat: height, ledges and elevation changes are not modelled.";
@@ -241,7 +241,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Aftershock", slot: "C", category: "damage", page: "Aftershock", behaviour: "drawn",
       cast: { mode: "placed", range: gf(35), surface: "vertical" },
       timing: { windup: gf(2.2) },
-      zones: [{ id: "blast", label: "Blast through the wall (2 hits of 80)", role: "area", geo: { type: "rect", length: gf(10, "cylinder length"), width: der(6, "2 x the 3 m cylinder radius (v3.0)"), body: "tube" }, throughWalls: true }],
+      zones: [{ id: "blast", label: "Blast through the wall (2 hits of 80)", role: "area", geo: { type: "rect", length: gf(10, "cylinder length"), width: der(6, "2 x the 3 m cylinder radius (v3.0)") }, throughWalls: true }],
       mount: { faces: "through", height: "any" },
       walls: true, place: ["Must be placed on a wall the charge can pass through"],
       limits: ["Place it on the wall and face it through the wall; the 10 m cylinder starts at the wall."],
@@ -359,7 +359,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Cyber Cage", slot: "Q", category: "smoke", page: "Cyber_Cage", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal" },
       timing: { duration: gf(7.25, "0.75 s forming, 6 s full, 0.5 s fading"), persists: true },
-      zones: [circle("cage", "Smoke cage (open-topped cylinder)", gf(3.72), "area", { expand: gf(0.75, "formation") }, "cylinder")],
+      zones: [circle("cage", "Smoke cage (open-topped cylinder)", gf(3.72), "area", { expand: gf(0.75, "formation") })],
       los: true,
       conflicts: ["The replay's old table drew Cyber Cage at 3.3 m; the wiki gives 3.72 m (game files)."],
       limits: ["Thrown hidden and activated later: the replay can't tell when it was triggered."],
@@ -411,7 +411,7 @@ export const ABILITIES: AbilitySpec[] = [
       cast: { mode: "fired", speed: gf(82.5), maxTravel: gf(40), bounces: 1 },
       timing: { windup: gf(0.5), duration: gf(7, "cocoon") },
       zones: [
-        { id: "beam", label: "Nanowire pulse", role: "area", geo: { type: "rect", length: gf(40), width: der(6, "2 x the 3 m pulse radius (estimated)"), body: "tube" } },
+        { id: "beam", label: "Nanowire pulse", role: "area", geo: { type: "rect", length: gf(40), width: der(6, "2 x the 3 m pulse radius (estimated)") } },
         { id: "end", label: "Sphere at the end of its path", role: "secondary", geo: { type: "circle", r: gf(6.5) } },
       ],
       limits: ["Drawn straight; in game it can ricochet once off terrain."],
@@ -566,7 +566,7 @@ export const ABILITIES: AbilitySpec[] = [
     {
       name: "Undercut", slot: "Q", category: "debuff", page: "Undercut", behaviour: "drawn",
       cast: { mode: "fired", speed: gf(22.5) },
-      zones: [{ id: "bolt", label: "Bolt: vulnerable, suppress", role: "area", geo: { type: "rect", length: der(34.875, "22.5 m/s x 1.55 s (wiki)"), width: der(6, "2 x the 3 m radius"), body: "tube" }, throughWalls: true }],
+      zones: [{ id: "bolt", label: "Bolt: vulnerable, suppress", role: "area", geo: { type: "rect", length: der(34.875, "22.5 m/s x 1.55 s (wiki)"), width: der(6, "2 x the 3 m radius") }, throughWalls: true }],
       timing: { duration: gf(4, "vulnerable") },
       walls: true,
     },
@@ -664,7 +664,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Lockdown", slot: "X", category: "debuff", page: "Lockdown", behaviour: "drawn",
       cast: { mode: "placed", range: gf(0.5) },
       timing: { windup: ig(13), duration: gf(8, "detain") },
-      zones: [circle("detain", "Detain (sphere)", gf(32.5), "area", { throughWalls: true }, "dome")],
+      zones: [circle("detain", "Detain (sphere)", gf(32.5), "area", { throughWalls: true })],
       walls: true,
     },
   ]),
@@ -673,7 +673,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "M-pulse", slot: "C", category: "debuff", page: "M-pulse", behaviour: "drawn",
       cast: { mode: "thrown", surface: "horizontal" },
       timing: { windup: gf(1), duration: der(4, "3 pulses, one every 2 s, the first 1 s after landing: the last at 5 s") },
-      zones: [circle("pulse", "Concuss enemies or heal allies (sphere)", gf(5.5), "area", {}, "dome")],
+      zones: [circle("pulse", "Concuss enemies or heal allies (sphere)", gf(5.5), "area")],
     },
     { name: "Harmonize", slot: "Q", category: "buff", page: "Harmonize", behaviour: "marker-only", cast: { mode: "ally" }, limits: [NO_GEO_LIMIT] },
     {
@@ -721,7 +721,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Paranoia", slot: "Q", category: "debuff", page: "Paranoia", behaviour: "drawn",
       cast: { mode: "fired", speed: pn(20, "v11.08"), maxTravel: pn(25, "v11.08") },
       timing: { duration: gf(2, "nearsight") },
-      zones: [{ id: "strip", label: "Nearsight strip", role: "area", geo: { type: "rect", length: pn(25, "v11.08", "travel length"), width: der(8.6, "2 x the 4.3 m orb radius (game files)"), body: "tube" }, throughWalls: true }],
+      zones: [{ id: "strip", label: "Nearsight strip", role: "area", geo: { type: "rect", length: pn(25, "v11.08", "travel length"), width: der(8.6, "2 x the 4.3 m orb radius (game files)") }, throughWalls: true }],
       walls: true,
     },
     {
@@ -872,7 +872,7 @@ export const ABILITIES: AbilitySpec[] = [
       name: "Hunter's Fury", slot: "X", category: "damage", page: "Hunter%27s_Fury", behaviour: "drawn",
       cast: { mode: "fired" },
       timing: { duration: gf(6, "cast window") },
-      zones: [{ id: "beam", label: "Three wall-piercing blasts (80 each)", role: "area", geo: { type: "rect", length: gf(66), width: der(3.52, "2 x the 1.76 m cylinder radius"), body: "tube" }, throughWalls: true }],
+      zones: [{ id: "beam", label: "Three wall-piercing blasts (80 each)", role: "area", geo: { type: "rect", length: gf(66), width: der(3.52, "2 x the 1.76 m cylinder radius") }, throughWalls: true }],
       walls: true,
     },
   ]),

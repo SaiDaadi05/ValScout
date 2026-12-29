@@ -1,9 +1,7 @@
 /**
- * The tactics board's state, shared by the 2D and 3D views. Both views read and write this one
- * object, so switching views never copies, resets or duplicates a plan.
- *
- * Positions are VALORANT world units (cm) and a world yaw (see mapTransform.ts). The 3D view turns
- * them into scene meters with board3d/coordinates.ts and back, losslessly.
+ * The board as a flat list: what Ask AI draws, and what was saved per map before plans existed.
+ * plan/bridge.ts turns it into a plan. Positions are VALORANT world units (cm) and a world yaw
+ * (see mapTransform.ts).
  */
 import type { MapTransform, Vec2 } from "./mapTransform";
 
@@ -22,12 +20,6 @@ export interface Item {
   /** world yaw in degrees */
   yaw: number;
   vision: boolean;
-  /**
-   * Meters above the floor under the item, when it is not standing on that floor (on a box or a
-   * ledge). Optional: boards saved before the 3D view have none and sit on the floor. Moving an item
-   * in 2D clears it, since the flat map can't tell what it is standing on.
-   */
-  lift?: number;
 }
 
 export interface Stroke {

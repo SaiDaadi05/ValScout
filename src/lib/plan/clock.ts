@@ -92,7 +92,7 @@ export function poseAt(a: AgentObj, m: PlanMap, t: number): Pose {
   for (const [s, yaw] of a.looks) if (s <= t && s >= since) h = m.tf.yawToMapHeading(yaw);
   return { p, h, leg, moving, dead: a.out !== undefined && t >= a.out };
 }
-/** The same spot in world units, for the 3D view and for saving. */
+/** The same spot in world units, as plans are saved. */
 export function worldAt(a: AgentObj, m: PlanMap, t: number): { x: number; y: number; yaw: number } {
   const q = poseAt(a, m, t);
   const [x, y] = legsOf(a, m).some((l) => l.t0 <= t) ? m.tf.boxToWorld(q.p) : [a.x, a.y];

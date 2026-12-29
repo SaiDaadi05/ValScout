@@ -64,9 +64,9 @@ const add = (p: Vec2, dx: number, dy: number): Vec2 => [p[0] + dx, p[1] + dy];
 export function shifted<T extends Obj>(o: T, dx: number, dy: number): T {
   switch (o.kind) {
     case "agent":
-      return { ...o, x: o.x + dx, y: o.y + dy, lift: undefined, moves: o.moves.map((m) => ({ ...m, to: m.to.map((p) => add(p, dx, dy)) })) };
+      return { ...o, x: o.x + dx, y: o.y + dy, moves: o.moves.map((m) => ({ ...m, to: m.to.map((p) => add(p, dx, dy)) })) };
     case "ability":
-      return { ...o, x: o.x + dx, y: o.y + dy, lift: undefined, path: o.path?.map((p) => add(p, dx, dy)) };
+      return { ...o, x: o.x + dx, y: o.y + dy, path: o.path?.map((p) => add(p, dx, dy)) };
     case "line":
       return { ...o, pts: o.pts.map((p) => add(p, dx, dy)) };
     case "measure":
@@ -118,14 +118,14 @@ export function dropKind(a: AgentObj, m: PlanMap, t: number, start: number, to: 
 /** Moves a player at a second of the plan: their start spot, the end of the run they are on, or a new run from here. */
 export function sendTo(a: AgentObj, m: PlanMap, t: number, start: number, to: Vec2, pace: Pace = "run", free = false): AgentObj {
   const kind = dropKind(a, m, t, start, m.tf.worldToBox(to));
-  if (kind === "start") return { ...a, x: to[0], y: to[1], lift: undefined };
+  if (kind === "start") return { ...a, x: to[0], y: to[1] };
   if (kind === "run") return withMove(a, { t: r1(t), to: [to], pace, ...(free ? { free } : {}) });
   return retarget(a, poseAt(a, m, t).leg!.i, to);
 }
 /** Fixes the spot a player is at now, whatever put them there. */
-export function nudge(a: AgentObj, m: PlanMap, t: number, to: Vec2, lift?: number): AgentObj {
+export function nudge(a: AgentObj, m: PlanMap, t: number, to: Vec2): AgentObj {
   const leg = poseAt(a, m, t).leg;
-  return leg ? retarget(a, leg.i, to) : { ...a, x: to[0], y: to[1], lift };
+  return leg ? retarget(a, leg.i, to) : { ...a, x: to[0], y: to[1] };
 }
 export const retarget = (a: AgentObj, i: number, to: Vec2): AgentObj => ({ ...a, moves: a.moves.map((mv, k) => (k === i ? { ...mv, to: [...mv.to.slice(0, -1), to], dur: undefined } : mv)) });
 export const withMove = (a: AgentObj, mv: Move): AgentObj => ({ ...a, moves: [...a.moves.filter((x) => Math.abs(x.t - mv.t) > 0.05), mv].sort((x, y) => x.t - y.t) });

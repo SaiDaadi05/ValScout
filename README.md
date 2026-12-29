@@ -22,7 +22,7 @@ Each of the three draws the real rounds, one dot for one round, filled when they
   - **War room**: what deserves attention first, one at a time, or set what you see and read what usually follows.
   - **Counters**: one moment splits their rounds into a few paths, each with our response. What they do, what has worked against them and what is only our idea stay apart.
   - **Call sheet**: the map in the middle and every call next to the place it is about, or all of them as a list. Rewrite, assign and approve them there.
-  - **Board**: plans on a clock. Both fives with real walking times and utility at its real size, drawing tools, their usual spots and real rounds on top, a check of the plan, side by side with a recorded round, 2D or 3D, and export as picture, PDF, video or file ([docs/board-2d.md](docs/board-2d.md), [docs/board-3d.md](docs/board-3d.md)).
+  - **Board**: plans on a clock. Both fives with real walking times and utility at its real size, drawing tools, their usual spots and real rounds on top, a check of the plan, side by side with a recorded round, and export as picture, PDF, video or file ([docs/board.md](docs/board.md)).
   - **Match brief**: a poster of their five with what to remember, our calls, and one card for each of our players. *Print* puts each on a sheet.
 - **Operator**: their Operator, from the whole season down to one round ([docs/operator.md](docs/operator.md)).
   - **Map**: every Operator round as one network. Click from the team to a map, a side and a position, then on a round to watch it. The panel beside it says what stands out there, what gives it away and how to beat it.

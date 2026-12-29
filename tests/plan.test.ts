@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { abilitySpec, ABILITIES } from "../src/lib/abilityData.ts";
 import { migrateBoard } from "../src/lib/board.ts";
-import { boardToPlan, pageToBoard } from "../src/lib/plan/bridge.ts";
+import { boardToPlan } from "../src/lib/plan/bridge.ts";
 import { eventsOf, legsOf, lifeOf, measure, poseAt, stageAt, stamp, worldAt } from "../src/lib/plan/clock.ts";
 import { addPhase, backTo, begin, change, clearLayer, copyOf, dropKind, faceAt, keepVersion, newPage, newPlan, order, redo, remove, sendTo, setFive, swapAgent, swapSides, turned, undo, whole } from "../src/lib/plan/edit.ts";
 import { curved, dist, hit, len, rounded, sees, simplify, view, within } from "../src/lib/plan/geo.ts";
@@ -268,17 +268,28 @@ test("a plan survives storage and files; broken parts are dropped, not guessed",
   assert.equal(bad.pages[0].objs.length, 2);
 });
 
-test("boards saved by the old versions become a plan with every spot kept, and go back to the 3D view unchanged", () => {
+test("boards saved by the old versions become a plan with every spot, facing and drawing kept", () => {
   const uv: Vec2 = [0.42, 0.61];
   const old = migrateBoard({ items: [{ id: 3, kind: "agent", team: "def", agent: "sage", u: uv[0], v: uv[1], rot: 90, vision: true }, { id: 4, kind: "ability", team: "def", agent: "sage", ability: "Barrier Orb", u: 0.4, v: 0.6, rot: 0, vision: true }], strokes: [{ c: "#fff", pts: [[1, 2], [30, 40]] }], rosters: { def: ["sage"] }, us: "def" }, haven.tf);
-  const p = boardToPlan(old, "haven", "Saved board");
-  const g = p.pages[0];
+  const g = boardToPlan(old, "haven", "Saved board").pages[0];
   assert.equal(g.objs.length, 3);
-  const b = pageToBoard(p, g, haven, 77, () => true);
-  assert.deepEqual(b.items.map((i) => [i.id, i.x, i.y]), old.items.map((i) => [i.id, i.x, i.y]));
-  assert.ok(Math.abs(b.items[0].yaw - old.items[0].yaw) < 1e-6);
-  assert.deepEqual(b.strokes[0].pts, old.strokes[0].pts);
+  const placed = g.objs.filter((o) => o.kind === "agent" || o.kind === "ability");
+  assert.deepEqual(placed.map((i) => [i.id, i.x, i.y, i.yaw]), old.items.map((i) => [i.id, i.x, i.y, i.yaw]));
+  assert.deepEqual(g.objs.flatMap((o) => (o.kind === "line" ? [o.pts] : [])), old.strokes.map((s) => s.pts));
   assert.equal(poseAt(g.objs.find((o) => o.kind === "agent") as AgentObj, haven, 0).h, 90);
+});
+
+test("plans, files and boards that still carry a height open with everything else unchanged", () => {
+  const w = spot(haven, "C Long");
+  const p = newPlan("haven", "C split", { pages: [newPage("x", { objs: [agent(w, { yaw: 40, looks: [[5, 90]], moves: [{ t: 3, to: [w], pace: "run" }] }), ability("Dark Cover", w, { t: 12, dur: 15 }), { kind: "line", id: 7, made: "pen", pts: [w, [w[0] + 300, w[1]]], color: "#fff", width: 3, dash: 0, alpha: 1 }], plant: { t: 50, x: w[0], y: w[1] } })] });
+  const plain = JSON.parse(JSON.stringify(keepVersion(p, "before"))) as typeof p;
+  const high = (q: typeof p): unknown => JSON.parse(JSON.stringify(q), (k, v) => (v && (v.kind === "agent" || v.kind === "ability") ? { ...v, lift: 1.8 } : v));
+  assert.match(JSON.stringify(high(plain)), /"lift":1.8/);
+  assert.deepEqual(JSON.parse(JSON.stringify(readPlan(high(plain)))), plain);
+  assert.deepEqual(openFile(JSON.stringify(high(plain)))!.pages, readPlan(plain)!.pages);
+  const item = { id: 3, kind: "agent", team: "def", agent: "sage", x: w[0], y: w[1], yaw: 10, vision: false };
+  const flat = (lift?: number) => boardToPlan(migrateBoard({ v: 2, items: [{ ...item, ...(lift ? { lift } : {}) }], strokes: [], rosters: {}, us: "def" }, haven.tf), "haven", "Saved board").pages[0].objs;
+  assert.deepEqual(flat(2), flat());
 });
 
 test("the round clock: buy time, round time, then the spike's own 45 seconds", () => {

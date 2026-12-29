@@ -164,7 +164,7 @@ export function Top({ narrow }: { narrow: boolean }) {
       </button>
       <Pages />
       <span className="grow" />
-      {!narrow && !ui.view3d && (
+      {!narrow && (
         <>
           {desk.fives.against && chip("usual", `${desk.fives.against.name} spots`, `Where ${desk.fives.against.name} usually stand at this time|Recorded positions, over your plan`)}
           {chip("cones", "Vision", "What our players see|Smokes, walls and closed doors block it")}
@@ -172,15 +172,7 @@ export function Top({ narrow }: { narrow: boolean }) {
       )}
       <Sq icon="two" tip="Side by side|This plan next to another one, an older version or a real round" run={() => desk.ui.patch({ over: "compare", menu: null })} />
       <ViewMenu />
-      <span className="seg" role="group" aria-label="View">
-        <button className={ui.view3d ? "" : "on"} data-testid="view-2d" aria-pressed={!ui.view3d} onClick={() => desk.ui.patch({ view3d: false })}>
-          2D
-        </button>
-        <button className={ui.view3d ? "on" : ""} data-testid="view-3d" aria-pressed={ui.view3d} disabled={!!ui.no3d} data-tip={ui.no3d ?? "The same plan in 3D"} onClick={() => desk.ui.patch({ view3d: true, armed: null, menu: null, tool: "select" })}>
-          3D
-        </button>
-      </span>
-      {!ui.view3d && <Sq icon="flip" tip="Turn the map around|See it from the other team's side. Drag empty map for any angle, R puts it back" run={desk.halfTurn} />}
+      <Sq icon="flip" tip="Turn the map around|See it from the other team's side. Drag empty map for any angle, R puts it back" run={desk.halfTurn} />
       <Sq icon="full" tip="Only the map (F)" on={ui.full} run={() => desk.full()} />
       {!ui.side && <Sq icon="left" tip="Show the clock and the opponent" run={() => desk.panels({ side: true })} />}
     </div>

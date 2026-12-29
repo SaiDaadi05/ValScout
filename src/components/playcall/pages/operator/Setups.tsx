@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import type { OpRound } from "@/lib/operator/ownership";
 import type { Setup } from "@/lib/operator/setups";
 import { day, pct, plural } from "@/lib/playcall/math";
-import { useBring } from "../../../board2d/bring";
+import { useBring } from "../../../board/bring";
 import { GRAY } from "../../colors";
 import { Field, Formation } from "../../field";
 import { cx, Fit, Row, Seg, Slider } from "../../kit";

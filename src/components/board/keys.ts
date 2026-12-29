@@ -12,7 +12,7 @@ let run = 0;
 /** Every shortcut of the board, for the list behind "?". */
 export const KEYS: [string, [string, string][]][] = [
   ["Tools", [["Select", "V"], ["Run", "W"], ["Arrow", "A"], ["Draw", "P"], ["Zone", "Z"], ["Circle or box", "O"], ["Text", "T"], ["Number", "N"], ["Measure", "M"], ["Sightline", "S"], ["Plant", "B"], ["Erase", "E"]]],
-  ["Map", [["Zoom", "Wheel or pinch"], ["Turn", "Drag empty map"], ["Slide", "Right drag or two fingers"], ["Move the map with any tool", "Hold Space"], ["Whole map", "R"], ["Turn around", "X"], ["Zoom to the selection", "Double click"], ["Only the map", "F"], ["2D or 3D", "3"]]],
+  ["Map", [["Zoom", "Wheel or pinch"], ["Turn", "Drag empty map"], ["Slide", "Right drag or two fingers"], ["Move the map with any tool", "Hold Space"], ["Whole map", "R"], ["Turn around", "X"], ["Zoom to the selection", "Double click"], ["Only the map", "F"]]],
   ["Selection", [["Add or take out", "Shift click"], ["Box", "Shift drag"], ["Everything", "mod A"], ["Duplicate", "mod D"], ["Copy, cut, paste", "mod C X V"], ["Group, ungroup", "mod G, ⇧ mod G"], ["Forward, back", "mod ] ["], ["Turn 15°", "] ["], ["Move a little", "Arrow keys"], ["Move 1 m", "Shift arrows"], ["Lock", "L"], ["Hide", "H"], ["Remove", "Delete"]]],
   ["While dragging", [["No snapping", "Alt"], ["Steps of 15°", "Shift"], ["Draw the run by hand", "Shift with Run"], ["Keep placing", "Shift click"], ["Finish a line", "Enter"], ["Stop", "Esc"]]],
   ["Clock", [["Play, pause", "Space"], ["Next, previous event", ". ,"], ["Half a second", "Shift . ,"], ["Start, end", "Home End"]]],
@@ -77,7 +77,7 @@ export function onKeyDown(e: KeyboardEvent) {
   }
   const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
   if (arrow) {
-    if (!u.sel.size || u.view3d) return;
+    if (!u.sel.size) return;
     stop(e);
     // the way it looks on screen, whichever way the map is turned
     const r = (-desk.view.get().turn * Math.PI) / 180;
@@ -117,10 +117,8 @@ export function onKeyDown(e: KeyboardEvent) {
     f: () => desk.full(),
     l: desk.lock,
     h: () => desk.hide(),
-    "3": () => !u.no3d && desk.ui.patch({ view3d: !u.view3d, armed: null, tool: "select" }),
   };
-  // the 3D view has its own camera keys
-  const f = u.view3d && "rfx".includes(k) ? undefined : (act[e.key] ?? act[k]);
+  const f = act[e.key] ?? act[k];
   if (f) {
     if ((e.key === "l" || e.key === "h") && !u.sel.size) return;
     if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
@@ -128,7 +126,7 @@ export function onKeyDown(e: KeyboardEvent) {
     f();
     return;
   }
-  if (TOOL_KEYS[k] && !e.shiftKey && (!u.view3d || "vps".includes(k))) {
+  if (TOOL_KEYS[k] && !e.shiftKey) {
     stop(e);
     desk.use(TOOL_KEYS[k]);
   }

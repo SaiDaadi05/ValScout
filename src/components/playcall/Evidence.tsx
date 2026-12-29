@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clock, pct, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
-import { useBring } from "../board2d/bring";
+import { useBring } from "../board/bring";
 import { RoundMap } from "./field";
 import { ByMatch, Col, cx, Fit, PlayButton, Row, Seg, Slider, usePlay } from "./kit";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";

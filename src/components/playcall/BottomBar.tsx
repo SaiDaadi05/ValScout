@@ -8,7 +8,7 @@ import { BUY_LABEL, title } from "@/lib/format";
 import { day, plural } from "@/lib/playcall/math";
 import type { Buy } from "@/lib/types";
 import { EVERY_ROUND, type RoundFilter } from "@/lib/playcall/engine";
-import { Transport } from "../board2d/Transport";
+import { Transport } from "../board/Transport";
 import { Pick, Row, type Option } from "./kit";
 import { OperatorFilters } from "./OperatorFilters";
 import { TreeFilters } from "./pages/operator/tree/TreeBars";

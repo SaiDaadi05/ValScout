@@ -1,4 +1,4 @@
-/** What a wheel event asks of a map: the two boards share this, so a gesture means the same in 2D and 3D. */
+/** What a wheel event asks of a map: every map shares this, so a gesture means the same everywhere. */
 export type WheelLike = Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" | "ctrlKey" | "metaKey" | "timeStamp"> & { wheelDeltaY?: number };
 
 /**

@@ -112,8 +112,6 @@ interface Ui {
   kit: boolean;
   side: boolean;
   full: boolean;
-  view3d: boolean;
-  no3d: string | null;
   show: Shown;
   look: Look;
   over: Over;
@@ -168,7 +166,7 @@ const quiet = () => typeof window !== "undefined" && window.matchMedia("(prefers
 
 class Desk {
   doc = new Store<Doc | null>(null);
-  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, view3d: false, no3d: null, show: SHOW, look: LOOK, over: null, libTab: "plans", menu: null, note: null, typing: null, asking: null });
+  ui = new Store<Ui>({ tool: "select", armed: null, sel: NONE, held: false, pen: PEN, tab: "clock", kit: true, side: true, full: false, show: SHOW, look: LOOK, over: null, libTab: "plans", menu: null, note: null, typing: null, asking: null });
   scout = new Store<Scout>({ heat: true, spots: true, used: false, moves: false, first: false, plants: false, who: null, site: null, won: "all" });
   cmp = new Store<{ b: Other | null; how: "side" | "over"; by: "plant" | "clock" }>({ b: null, how: "side", by: "plant" });
   clock = new Store<Clock>({ t: 0, playing: false, rate: 1 });
@@ -455,15 +453,15 @@ class Desk {
     if (!n || !spec) return { x: at[0], y: at[1], yaw: this.facing(a.team) };
     return landing(spec, n.page.objs, a, at, this.facing(a.team), n.m, this.t, snap);
   };
-  put1 = (a: Armed, at: Vec2, snap = true, over: { lift?: number; yaw?: number } = {}) => {
+  put1 = (a: Armed, at: Vec2, snap = true) => {
     const n = this.now;
     if (!n) return;
-    const p = { ...this.aim(a, at, snap), ...(over.yaw !== undefined ? { yaw: over.yaw } : {}) };
+    const p = this.aim(a, at, snap);
     const t = Math.round(this.t * 10) / 10;
     // the same player twice on a page would be two of them: a second drop moves the first
     const there = a.kind === "agent" ? n.page.objs.find((o) => o.kind === "agent" && o.team === a.team && o.agent === a.agent) : null;
     if (there) {
-      this.set([there.id], (o) => (o.kind === "agent" ? nudge(o, n.m, t, at, over.lift) : o));
+      this.set([there.id], (o) => (o.kind === "agent" ? nudge(o, n.m, t, at) : o));
       this.pick([there.id]);
       return;
     }
@@ -474,8 +472,8 @@ class Desk {
       const name = a.name ?? pl.rosters[a.team].find((s) => s.agent === a.agent)?.name;
       const o: Obj =
         a.kind === "agent"
-          ? { kind: "agent", id, team: a.team, agent: a.agent, name, x: p.x, y: p.y, yaw: p.yaw, moves: [], looks: [], basis: a.team === pl.us ? "placed" : "guess", ...(over.lift ? { lift: over.lift } : {}) }
-          : { kind: "ability", id, team: a.team, agent: a.agent, ability: a.ability!, x: p.x, y: p.y, yaw: p.yaw, t, by, basis: a.team === pl.us ? "placed" : "guess", ...(over.lift && p.x === at[0] ? { lift: over.lift } : {}) };
+          ? { kind: "agent", id, team: a.team, agent: a.agent, name, x: p.x, y: p.y, yaw: p.yaw, moves: [], looks: [], basis: a.team === pl.us ? "placed" : "guess" }
+          : { kind: "ability", id, team: a.team, agent: a.agent, ability: a.ability!, x: p.x, y: p.y, yaw: p.yaw, t, by, basis: a.team === pl.us ? "placed" : "guess" };
       const next = onPage(pl, n.page.id, (g) => ({ ...g, objs: [...g.objs, o] }));
       return on ? next : { ...next, rosters: { ...next.rosters, [a.team]: [...next.rosters[a.team], { agent: a.agent, ...(name ? { name } : {}) }] } };
     });

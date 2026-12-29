@@ -51,7 +51,6 @@ export interface AgentObj extends Common {
   x: number;
   y: number;
   yaw: number;
-  lift?: number;
   /** what they see is drawn */
   cone?: boolean;
   moves: Move[];
@@ -76,7 +75,6 @@ export interface AbilityObj extends Common {
   x: number;
   y: number;
   yaw: number;
-  lift?: number;
   /** the player who uses it */
   by?: number;
   /** second it is up, the moment teams call. It is cast a little earlier, see clock.ts */
