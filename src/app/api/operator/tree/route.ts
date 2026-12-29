@@ -1,4 +1,5 @@
 import { treeHead, treePart } from "@/lib/operator/server/tree";
+import { failed } from "@/lib/server/build";
 
 const TEAM = /^\d+$/;
 const MAP = /^[a-z]+$/;
@@ -15,6 +16,6 @@ export async function GET(req: Request) {
     return new Response(JSON.stringify(found, plain), { headers: { "content-type": "application/json", "cache-control": "private, max-age=300" } });
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "missing", hint: "Run the data pipeline first: npm run pipeline" }, { status: 404 });
+    return failed(e);
   }
 }

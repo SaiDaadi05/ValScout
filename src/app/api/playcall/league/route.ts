@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mapLeague, teamCircuit } from "@/lib/playcall/server/load";
+import { failed } from "@/lib/server/build";
 
 const second = z.number().min(0).max(100);
 const zone = z.string().max(8);
@@ -38,6 +39,6 @@ export async function POST(req: Request) {
     return Response.json(await mapLeague(map, await teamCircuit(them), them, cues));
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "missing" }, { status: 404 });
+    return failed(e);
   }
 }

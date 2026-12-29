@@ -1,5 +1,5 @@
-orjson
-zstandard
-numpy
-scipy
-pillow
+orjson==3.13.0
+zstandard==0.26.0
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0

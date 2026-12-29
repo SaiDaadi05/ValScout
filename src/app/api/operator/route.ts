@@ -1,4 +1,5 @@
 import { operatorData } from "@/lib/operator/server/load";
+import { failed } from "@/lib/server/build";
 
 /** Who carried an Operator in every round of one team, how they got it and what they hit with it. */
 export async function GET(req: Request) {
@@ -8,6 +9,6 @@ export async function GET(req: Request) {
     return Response.json(await operatorData(team), { headers: { "cache-control": "private, max-age=300" } });
   } catch (e) {
     console.error(e);
-    return Response.json({ error: "missing", hint: "Run the data pipeline first: npm run pipeline" }, { status: 404 });
+    return failed(e);
   }
 }

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 
@@ -43,6 +44,21 @@ def pos(st: dict | None):
 
 def first_key(d: dict | None):
     return next(iter(d), None) if d else None
+
+
+# seconds a supplement row may be away from the feed event it names; wide on purpose, rejects are logged
+SUPPLEMENT_TOLERANCE = 2.0
+
+
+def mismatch(row: dict, gid: str, cast: list) -> str | None:
+    """What a supplement row disagrees on with the feed cast it names, or None when they are the same cast."""
+    if row.get("game_id") != gid:
+        return "game"
+    if row.get("player_id") != cast[1]:
+        return "player"
+    if abs(ts(row["occurred_at"]) - cast[0]) > SUPPLEMENT_TOLERANCE:
+        return "time"
+    return None
 
 
 def extract(sid: str) -> dict:
@@ -164,7 +180,7 @@ def extract(sid: str) -> dict:
                 elif t == "player-used-ability":
                     c = [round(t_env, 2), a.get("id"), tg.get("id"), None, pos(ast), None, rn]
                     gd["casts"].append(c)
-                    cast_ix[e["id"]] = c
+                    cast_ix[e["id"]] = (gid, c)
                 elif t == "team-won-game":
                     gd["winner"] = a.get("id")
 
@@ -174,9 +190,19 @@ def extract(sid: str) -> dict:
     # Ability supplement: precise caster position, aim and the ability slot (ULTIMATE etc.)
     sp = f"{DATA_DIR}/val-ability-supplements/{sid}.jsonl.zst"
     if os.path.exists(sp):
+        # casts already counted, by game, player, ability and time: a repeated row must not add another
+        seen = {(gid, c[1], c[2], c[0]) for gid, gd in out["games"].items() for c in gd["casts"]}
+        rejects: Counter[str] = Counter()
         with zstandard.open(sp, "rt", encoding="utf-8") as f:
             for line in f:
                 c = orjson.loads(line)
+                joined = cast_ix.get(c.get("grid_event_id")) if c.get("in_grid") else None
+                if joined:
+                    why = mismatch(c, *joined)
+                    if why:
+                        # the row contradicts the event it names, so nothing in it is used
+                        rejects[f"different {why}"] += 1
+                        continue
                 ip = c.get("interpolated")
                 good = ip and c.get("quality") in ("ok", "missing_after", "missing_before")
                 # the caster's position at the cast and the movement frames around it (5 Hz, 1 Hz in
@@ -191,26 +217,34 @@ def extract(sid: str) -> dict:
                     for fr in (c.get("frame_before"), c.get("frame_after")):
                         if fr and fr.get("position") and abs(fr.get("offset_ms") or 0) <= 120000:
                             sup.append([round(t0 + fr["offset_ms"] / 1000, 2), c["player_id"], round(fr["position"]["x"]), round(fr["position"]["y"])])
-                if c.get("in_grid") and c.get("grid_event_id") in cast_ix:
-                    row = cast_ix[c["grid_event_id"]]
+                if joined:
+                    row = joined[1]
                     row[3] = c.get("slot")
                     if good:
                         row[4] = [round(ip["position"]["x"]), round(ip["position"]["y"])]
                         row[5] = [round(ip["view"]["x"], 3), round(ip["view"]["y"], 3)]
                 elif not c.get("in_grid") and c.get("game_id") in out["games"] and good:
                     # buy-phase / between-round casts that GRID does not report
+                    t_cast = round(ts(c["occurred_at"]), 2)
+                    key = (c["game_id"], c["player_id"], c.get("ability"), t_cast)
+                    if key in seen:
+                        rejects["duplicate cast"] += 1
+                        continue
+                    seen.add(key)
                     out["games"][c["game_id"]]["casts"].append([
-                        round(ts(c["occurred_at"]), 2), c["player_id"], c.get("ability"), c.get("slot"),
+                        t_cast, c["player_id"], c.get("ability"), c.get("slot"),
                         [round(ip["position"]["x"]), round(ip["position"]["y"])],
                         [round(ip["view"]["x"], 3), round(ip["view"]["y"], 3)], None,
                     ])
+        if rejects:
+            print(f"{sid} supplement rows rejected: " + ", ".join(f"{n} {why}" for why, n in rejects.items()), file=sys.stderr, flush=True)
     # drop games that never got a map or rounds (feed gaps)
     out["games"] = {k: v for k, v in out["games"].items() if v["map"] and v["rounds"]}
     return out
 
 
-# bump when the extract format changes, so cached extracts from an older version are rebuilt
-EXTRACT_VERSION = 2
+# bump when the extract format or the rows it accepts change, so cached extracts from an older version are rebuilt
+EXTRACT_VERSION = 3
 VERSION_FILE = EXTRACT_DIR / "VERSION"
 
 
@@ -219,7 +253,10 @@ def run_one(sid: str, fresh: bool = False) -> str:
     if dst.exists() and not fresh:
         return f"{sid} cached"
     data = extract(sid)
-    dst.write_bytes(orjson.dumps(data))
+    # a finished file is taken as cached, so an interrupted run must never leave half of one under that name
+    tmp = EXTRACT_DIR / f"{sid}.json.tmp"
+    tmp.write_bytes(orjson.dumps(data))
+    os.replace(tmp, dst)
     return f"{sid} " + ", ".join(f"{g['map']}:{len(g['rounds'])}" for g in data["games"].values())
 
 

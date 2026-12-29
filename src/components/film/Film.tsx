@@ -59,8 +59,9 @@ const NO_ART: Art = { agents: {}, guns: {} };
 const NO_ICONS: IconIndex = { agents: {}, abilities: {} };
 const noMoney = (team: string): EconFile => ({ team, weapons: [""], names: [], games: [], rounds: [] });
 
-// counting a matchup takes a moment, so it is kept while its rounds are
-const held = new WeakMap<Engine, FilmSet>();
+// counting a matchup takes a moment, so it is kept while its rounds are, and counted again only when
+// a file it was made from has changed, as when one that failed has come in since
+const held = new WeakMap<Engine, { from: readonly unknown[]; set: FilmSet }>();
 
 /** The matchup picked at the top, counted for these pages. */
 export function useFilmSet(): { set?: FilmSet; error?: string } {
@@ -73,8 +74,9 @@ export function useFilmSet(): { set?: FilmSet; error?: string } {
   const waiting = eco.loading || usEco.loading || art.loading || icons.loading;
   const set = useMemo(() => {
     if (!engine || !map || !us || !them || !league || waiting || us.team.id !== usId || them.team.id !== themId) return;
+    const from = [eco.data, usEco.data, art.data, icons.data];
     const had = held.get(engine);
-    if (had) return had;
+    if (had && from.every((x, i) => x === had.from[i])) return had.set;
     const money = createEconomy(eco.data ?? noMoney(themId));
     const fights = createFights(engine);
     const people = createPeople(engine, them, league, money, fights);
@@ -84,7 +86,7 @@ export function useFilmSet(): { set?: FilmSet; error?: string } {
       art: art.data ?? NO_ART, icons: icons.data ?? NO_ICONS, missing: !eco.data || !art.data,
       names: { them: shortTeam(them.team.name), us: shortTeam(us.team.name), map: title(map) },
     };
-    held.set(engine, made);
+    held.set(engine, { from, set: made });
     return made;
   }, [engine, map, us, them, league, waiting, usId, themId, eco.data, usEco.data, art.data, icons.data]);
   return { set, error: error ?? teamError };

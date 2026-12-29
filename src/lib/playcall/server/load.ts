@@ -1,5 +1,6 @@
 import { open, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { perBuild } from "../../server/build.ts";
 import type { GameRow, Index, MapMeta, Replay, TeamProfile } from "../../types.ts";
 import { STEP, STEPS } from "../floor.ts";
 import { createCues, type CuePart } from "../cues.ts";
@@ -17,20 +18,8 @@ const json = async <T>(rel: string): Promise<T> => JSON.parse(await readFile(fil
 
 /** Remembers the last few results, so switching pages or going back does not rebuild them. */
 function remember<T>(size: number, make: (key: string) => Promise<T>) {
-  const held = new Map<string, Promise<T>>();
-  return (key: string) => {
-    const had = held.get(key);
-    if (had) {
-      held.delete(key);
-      held.set(key, had);
-      return had;
-    }
-    const p = make(key);
-    held.set(key, p);
-    p.catch(() => held.delete(key));
-    if (held.size > size) held.delete(held.keys().next().value!);
-    return p;
-  };
+  const once = perBuild(size);
+  return (key: string) => once(key, () => make(key));
 }
 
 const floorOf = remember<MapData>(13, async (map) => buildFloor(await json<MapMeta>(`maps/${map}.json`), decodePng(await readFile(file(`maps/${map}.png`)))));
