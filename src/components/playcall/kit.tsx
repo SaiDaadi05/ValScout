@@ -619,7 +619,9 @@ export function Tip() {
       const el = ref.current;
       if (!el) return;
       const { clientX, clientY } = e as globalThis.PointerEvent;
-      const text = (e.target as Element | null)?.closest?.("[data-tip]")?.getAttribute("data-tip");
+      const at = (e.target as Element | null)?.closest?.("[data-tip]");
+      // the dark pages show their own
+      const text = at?.closest(".film") ? null : at?.getAttribute("data-tip");
       if (!text) {
         el.style.opacity = "0";
         return;
