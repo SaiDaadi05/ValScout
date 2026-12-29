@@ -64,7 +64,16 @@ export const monthLong = (date: string) => MONTHS_LONG[+date.slice(5, 7) - 1];
 /** "17 Jun" from an ISO date. */
 export const day = (date: string) => `${+date.slice(8, 10)} ${monthOf(date)}`;
 
-export const lower = (s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
+/** "Jan to Aug 2025" from ISO dates in any order, "Nov 2025 to Feb 2026" across years, "" without any. */
+export function span(dates: string[]) {
+  if (!dates.length) return "";
+  const s = [...dates].sort();
+  const [a, b] = [s[0], s[s.length - 1]];
+  const [from, to] = [a, b].map((d) => `${monthOf(d)} ${d.slice(0, 4)}`);
+  return from === to ? to : `${a.slice(0, 4) === b.slice(0, 4) ? monthOf(a) : from} to ${to}`;
+}
+
+export const lower =(s: string) => (s ? s[0].toLowerCase() + s.slice(1) : s);
 export const noDot = (s: string) => s.replace(/\.$/, "");
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const ordinal = (n: number) => n + (["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] ?? "th");

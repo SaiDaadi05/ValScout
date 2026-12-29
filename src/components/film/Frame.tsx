@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { EVERY_ROUND } from "@/lib/playcall/engine";
-import { day } from "@/lib/playcall/math";
+import { day, span } from "@/lib/playcall/math";
 import { useFilm } from "./Film";
 import { StageProvider, Walk, type Evidence } from "./kit";
 import { OURS, PAGE_NAME, pageOf, THEIRS, type PageKey } from "./names";
@@ -12,7 +12,7 @@ import { cx, useKeys } from "./ui/base";
 
 /** What stays around every page: its neighbors, the side, which rounds count, and the sheet with the rounds behind a number. */
 export function Frame({ children }: { children: ReactNode }) {
-  const { T, U, place, back, from, side, setSide, all, att, def, filter, set } = useFilm();
+  const { M, T, U, place, back, from, side, setSide, all, att, def, filter, set } = useFilm();
   const [open, setOpen] = useState(false);
   const [proof, setProof] = useState<Evidence | null>(null);
   const [quietAt, setQuietAt] = useState<PageKey | null>(null);
@@ -46,7 +46,9 @@ export function Frame({ children }: { children: ReactNode }) {
     </Link>
   );
   const filtered = JSON.stringify(filter) !== JSON.stringify(EVERY_ROUND);
-  const counted = side === "att" ? att.length : def.length;
+  const counted = place.page === "MB" ? all : side === "att" ? att : def;
+  // when the counted rounds were played, so that a past season never reads as this week
+  const played = useMemo(() => span([...new Set(counted.map((r) => r.g))].map((g) => M.them.games[g].date)), [counted, M]);
   return (
     <StageProvider value={value}>
       <div ref={ref} className={cx("a-root", quiet && "a-quiet", from && !quiet && "a-came")}>
@@ -58,7 +60,7 @@ export function Frame({ children }: { children: ReactNode }) {
           <div className="a-right">
             {place.page !== "MB" && place.page !== "MV" && <Walk label="Side" className="a-side" value={side} onPick={setSide} items={[{ key: "att", name: ours ? "We defend" : "They attack" }, { key: "def", name: ours ? "We attack" : "They defend" }]} />}
             <button className={cx("a-count", filtered && "a-on")} data-tip="Which rounds count|Matches, their buy, the Operator, the opponent" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {place.page === "MV" ? "More filters" : `${place.page === "MB" ? all.length : counted} rounds${filtered ? ", filtered" : ""}`}
+              {place.page === "MV" ? "More filters" : `${counted.length} rounds${played && `, ${played}`}${filtered ? ", filtered" : ""}`}
             </button>
           </div>
         </header>

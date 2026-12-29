@@ -21,11 +21,11 @@ export interface Round extends RawRound {
 /** Where the season is split: from the first match of the lineup the team plays now. */
 export interface Since {
   from: number;
-  /** "since June" */
+  /** "since June 2025", always with the year: the matches can be from a past season */
   text: string;
-  /** "Since June" */
+  /** "Since June 2025" */
   label: string;
-  /** "February to May" */
+  /** "February to May 2025" */
   before: string;
 }
 
@@ -111,11 +111,11 @@ function splitSeason(t: TeamRounds): Since | null {
   const d = t.games[from].date;
   const prev = t.games[from - 1].date;
   const first = t.games[0].date;
-  const year = d.slice(0, 4) !== t.games[n - 1].date.slice(0, 4) || first.slice(0, 4) !== t.games[n - 1].date.slice(0, 4) ? ` ${d.slice(0, 4)}` : "";
-  const when = prev.slice(0, 7) === d.slice(0, 7) ? day(d) : `${monthLong(d)}${year}`;
-  const a = monthLong(first);
-  const b = monthLong(prev);
-  return { from, text: `since ${when}`, label: `Since ${when}`, before: first.slice(0, 7) === prev.slice(0, 7) ? `In ${a}` : `${a} to ${b}` };
+  const year = (date: string) => date.slice(0, 4);
+  const when = `${prev.slice(0, 7) === d.slice(0, 7) ? day(d) : monthLong(d)} ${year(d)}`;
+  const a = `${monthLong(first)}${year(first) === year(prev) ? "" : ` ${year(first)}`}`;
+  const b = `${monthLong(prev)} ${year(prev)}`;
+  return { from, text: `since ${when}`, label: `Since ${when}`, before: first.slice(0, 7) === prev.slice(0, 7) ? `In ${b}` : `${a} to ${b}` };
 }
 
 export function createModel(data: MatchData) {
