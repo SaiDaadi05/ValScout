@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { failed, isMissing } from "@/lib/server/build";
 
 const DATA_DIR = process.env.SCOUT_DATA_DIR ?? path.join(process.cwd(), "data", "generated");
 
@@ -18,10 +19,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/data/[...path]"
     return new Response(new Uint8Array(buf), {
       headers: { "content-type": type, "cache-control": /^(icons|art)\//.test(rel) ? "private, max-age=86400" : "private, max-age=300" },
     });
-  } catch {
-    return Response.json(
-      { error: "missing", hint: "Run the data pipeline first: npm run pipeline" },
-      { status: 404 },
-    );
+  } catch (e) {
+    if (!isMissing(e)) console.error(e);
+    return failed(e);
   }
 }

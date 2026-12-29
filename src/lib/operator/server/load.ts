@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { shortTeam } from "../../playcall/names.ts";
+import { perBuild } from "../../server/build.ts";
 import type { Index, TeamProfile } from "../../types.ts";
 import type { Carry, How, OpData, OpGame, OpNormal, OpRow, Purse, Shot } from "../types.ts";
 
@@ -89,10 +90,10 @@ const circuitOf = (event: string) => (event.includes("Game Changers") ? "gc" : "
 export const isPistol = (rn: number) => rn === 1 || rn === 13;
 
 type Tally = { circuit: string; map: string; side: 0 | 1; team: string; n: [number, number, number, number, number] };
-let tallies: Promise<Tally[]> | undefined;
-/** Operator rounds per team, map and side over every match there is. Read once per server. */
-function everyTeam(): Promise<Tally[]> {
-  tallies ??= (async () => {
+const tallies = perBuild(1);
+/** Operator rounds per team, map and side over every match there is. Read once per data build. */
+const everyTeam = (): Promise<Tally[]> =>
+  tallies("", async () => {
     const all = new Map<string, Tally>();
     const files = (await readdir(file("operator"))).filter((f) => f.endsWith(".json"));
     for (let i = 0; i < files.length; i += 24) {
@@ -118,10 +119,7 @@ function everyTeam(): Promise<Tally[]> {
       }
     }
     return [...all.values()];
-  })();
-  tallies.catch(() => (tallies = undefined));
-  return tallies;
-}
+  });
 
 async function normalFor(circuit: string, skip: string): Promise<OpNormal> {
   const list = (await everyTeam()).filter((t) => t.circuit === circuit && t.team !== skip);
@@ -140,20 +138,13 @@ export async function carriersOf(gid: string, team: string): Promise<Map<number,
   return g && new Map(g.rounds.map((r) => [r.rn, r.carries.map((c) => [g.players[c.j], c.from, c.to])]));
 }
 
-const held = new Map<string, Promise<OpData>>();
-export function operatorData(team: string): Promise<OpData> {
-  const had = held.get(team);
-  if (had) return had;
-  const p = (async (): Promise<OpData> => {
+const teams = perBuild(6);
+export const operatorData = (team: string): Promise<OpData> =>
+  teams(team, async () => {
     const profile = await json<TeamProfile>(`teams/${team}.json`);
     const files = await Promise.all(profile.games.map((g) => json<OwnershipFile>(`operator/${g.gid}.json`).catch(() => null)));
     const games = files.flatMap((f) => (f ? (gameOf(f, team) ?? []) : [])).sort((a, b) => a.date.localeCompare(b.date) || a.gid.localeCompare(b.gid));
     const circuit = (await json<Index>("index.json")).teams.find((t) => t.id === team)?.circuit ?? "vct";
     const normal = games.length ? await normalFor(circuit, team) : { teams: 0, rows: {} };
     return { team, name: shortTeam(profile.team.name), games, normal, missing: profile.games.length - games.length };
-  })();
-  held.set(team, p);
-  p.catch(() => held.delete(team));
-  if (held.size > 6) held.delete(held.keys().next().value!);
-  return p;
-}
+  });

@@ -3,6 +3,7 @@ import path from "node:path";
 import { contours } from "d3";
 import { routeLines } from "../../mapRoutes.ts";
 import { decodePng } from "../../playcall/server/png.ts";
+import { perBuild } from "../../server/build.ts";
 import type { MapShape } from "../tree/types.ts";
 
 const DATA_DIR = process.env.SCOUT_DATA_DIR ?? path.join(process.cwd(), "data", "generated");
@@ -75,13 +76,6 @@ async function trace(map: string): Promise<MapShape> {
   return { floor: line(floor, 0.5, 0.9, 30), walls: line(walls, 0.45, 0.45, 5), rough: line(floor, 0.5, 5, 500), box: box.map(Math.round) as MapShape["box"] };
 }
 
-const held = new Map<string, Promise<MapShape>>();
-/** The outline of a map. Every map is traced once per server. */
-export function outlineOf(map: string): Promise<MapShape> {
-  let p = held.get(map);
-  if (!p) {
-    held.set(map, (p = trace(map)));
-    p.catch(() => held.delete(map));
-  }
-  return p;
-}
+const outlines = perBuild(Infinity);
+/** The outline of a map. Every map is traced once per data build. */
+export const outlineOf = (map: string): Promise<MapShape> => outlines(map, () => trace(map));

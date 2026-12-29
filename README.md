@@ -55,6 +55,8 @@ League comparisons stay on full-season numbers, so they hide while a filter narr
 
 ## Running it
 
+You need **Node.js 22.18 or newer in the 22 line, or 24 and up** (the tests and report scripts run TypeScript files directly with `node`) and **Python 3.13 or 3.14**. CI runs Node 22 and Python 3.13. The Python packages are pinned in `pipeline/requirements.txt`.
+
 The GRID data is licensed for the hackathon only and is **never committed** here. `data/` is gitignored.
 
 ```bash
