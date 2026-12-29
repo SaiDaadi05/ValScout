@@ -18,12 +18,12 @@
   }
   & .a-postergun {
     position: absolute;
-    right: -3%;
+    right: var(--a-pad);
+    display: grid;
+    justify-items: end;
     & p {
       font-size: 15px;
       color: var(--a-soft);
-      text-align: right;
-      padding-right: 74px;
       margin-top: 10px;
     }
   }
@@ -61,7 +61,7 @@
       gap: 26px;
       margin-top: auto;
       & .a-of {
-        font-size: 44px;
+        font-size: calc(44px * var(--fit, 1));
         & b {
           font-size: 3.4em;
         }
@@ -87,7 +87,7 @@
     }
   }
   & .a-ourmove {
-    font: 800 33px/1.05 var(--a-big);
+    font: 800 calc(33px * var(--fit, 1)) / 1.05 var(--a-big);
     color: var(--a-us);
     display: flex;
     align-items: baseline;

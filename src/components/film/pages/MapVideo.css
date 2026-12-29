@@ -135,6 +135,7 @@
     & li {
       min-height: 0;
       display: grid;
+      container-type: size;
       border-bottom: 1px solid var(--a-line);
       &:last-child {
         border: 0;
@@ -210,6 +211,21 @@
       }
       & b {
         color: var(--a-dim);
+      }
+    }
+  }
+  /* a low window: the name and the gun still fit under each other */
+  @container (max-height: 66px) {
+    & .a-man {
+      row-gap: 2px;
+      & .a-who b {
+        font-size: 21px;
+      }
+      & .a-what {
+        height: 27px;
+        & > * {
+          zoom: 0.8;
+        }
       }
     }
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import type { Round } from "@/lib/playcall/model";
 import { clock, count, gap, lower, median, ordinal, plural } from "@/lib/playcall/math";
 import type { Fact } from "../analysis/facts";
@@ -65,11 +65,29 @@ function useWords() {
   };
 }
 
+/** Makes the words of a column smaller, step by step, until its last part ends inside it. */
+function useFitDown() {
+  const ref = useRef<HTMLElement>(null);
+  const fit = () => {
+    const e = ref.current;
+    const last = e?.lastElementChild as HTMLElement | null | undefined;
+    if (!e || !last) return;
+    for (let k = 1; k >= 0.6; k -= 0.04) {
+      e.style.setProperty("--fit", k.toFixed(2));
+      if (last.offsetTop + last.offsetHeight <= e.clientHeight) return;
+    }
+  };
+  useLayoutEffect(fit);
+  useEffect(() => void document.fonts.ready.then(fit), []);
+  return ref;
+}
+
 function Threats({ W, H }: { W: number; H: number }) {
   const { facts, side, place, tune, go, T, U, filter, scope, plan } = useFilm();
   const { show } = useStage();
   const words = useWords();
   const chosen = useChosen();
+  const column = useFitDown();
   const list = useMemo(() => {
     const top = facts.top(5, side);
     const asked = place.params.fact ? facts.byId.get(place.params.fact) : undefined;
@@ -97,8 +115,8 @@ function Threats({ W, H }: { W: number; H: number }) {
   return (
     <div ref={ref}>
       <Poster key={f.id} f={f} W={W} H={H} />
-      <article className="a-threat" key={`t${f.id}`}>
-        <h1 style={{ fontSize: size, maxWidth: (f.kind === "habit" || f.kind === "fight") && !f.player && !f.id.startsWith("first-") ? W * 0.46 : undefined }}>{f.head}</h1>
+      <article ref={column} className="a-threat" key={`t${f.id}`}>
+        <h1 style={{ fontSize: `calc(${size}px * var(--fit, 1))`, maxWidth: (f.kind === "habit" || f.kind === "fight") && !f.player && !f.id.startsWith("first-") ? W * 0.46 : undefined }}>{f.head}</h1>
         <div>
           <button className="a-num" onClick={open} data-tip={evidence ? "Show the rounds" : `Open ${PAGE_NAME[f.page]}`}><Of k={league ? ordinal(f.k) : f.k} n={f.n} /></button>
           <p><b>{f.player && under.startsWith(f.player) ? under : cap(under)}.</b>{w.normal && <> {w.normal}</>}<br />{w.why}</p>
@@ -200,7 +218,7 @@ function Small({ f }: { f: Fact }) {
   const about = useAbout()(f);
   const agentOf = useAgentOf();
   const { M } = useFilm();
-  if (f.kind === "money") { const g = gunOf(f); return <i className="a-mini">{g && <BigGun gun={g} length={96} />}</i>; }
+  if (f.kind === "money") { const g = gunOf(f); return <i className="a-mini">{g && <BigGun gun={g} length={64} />}</i>; }
   if (about.length) return <Face agent={agentOf(about[0], f.rs)} w={64} h={64} head={0.52} />;
   if (f.id.startsWith("first-")) return <i className="a-mini a-numeral">1st</i>;
   if (f.kind === "change") return <Face agent={M.agentNow(M.them, M.them.lineup[0])} w={64} h={64} head={0.52} />;
