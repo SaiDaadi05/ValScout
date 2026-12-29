@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState } from "react";
 import { useMatch } from "./MatchContext";
 import { deeper, pageFor, SECTIONS } from "./nav";
 import { FilterPanel } from "./FilterPanel";
@@ -22,6 +23,8 @@ import { shortTeam } from "@/lib/playcall/names";
 import { DATA_VERSION } from "@/lib/types";
 
 type Page = ReturnType<typeof pageFor>;
+
+const FilmStage = dynamic(() => import("./film/FilmStage").then((m) => m.FilmStage));
 
 /** Top bar: the matchup, the sections, the pages of the open one, their side, Present and Ask AI. */
 function TopBar({ page }: { page: Page }) {
@@ -59,7 +62,7 @@ function TopBar({ page }: { page: Page }) {
             );
           })}
         </div>
-        {tabs && (
+        {tabs && page.screen !== "film" && (
           <div className="pages-nav">
             {page.section.pages
               .filter((p) => !p.parent)
@@ -71,7 +74,7 @@ function TopBar({ page }: { page: Page }) {
           </div>
         )}
       </nav>
-      {page.sides && (
+      {page.sides && page.screen !== "film" && (
         <Seg
           label="Side"
           value={side}
@@ -153,7 +156,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {!alone && (
         <ScaledBar height="header">
           {(style) => (
-            <header className="pc app-head" style={style}>
+            <header className={page.screen === "film" ? "pc app-head on-film" : "pc app-head"} style={style}>
               <TopBar page={page} />
             </header>
           )}
@@ -164,6 +167,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <main className="app-page">
           {page.screen === "map" ? (
             <Stage overlay={engine && evidence && <Evidence key={evidence.title} e={evidence} close={close} />}>{children}</Stage>
+          ) : page.screen === "film" ? (
+            <Suspense>
+              <FilmStage>{children}</FilmStage>
+            </Suspense>
           ) : page.screen === "whole" || page.screen === "rounds" ? (
             children
           ) : (
@@ -181,13 +188,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </aside>
         )}
       </div>
-      <ScaledBar height="footer">
-        {(style) => (
-          <footer className="pc app-foot" style={style}>
-            <BottomBar page={page} filtersOpen={filtersOpen} setFiltersOpen={(o) => setFiltersOn(o ? page.href : null)} />
-          </footer>
-        )}
-      </ScaledBar>
+      {page.screen !== "film" && (
+        <ScaledBar height="footer">
+          {(style) => (
+            <footer className="pc app-foot" style={style}>
+              <BottomBar page={page} filtersOpen={filtersOpen} setFiltersOpen={(o) => setFiltersOn(o ? page.href : null)} />
+            </footer>
+          )}
+        </ScaledBar>
+      )}
       {presenting && engine && page.href !== "/operator" && <Present close={() => present(false)} />}
       <Tip />
     </div>
@@ -200,7 +209,7 @@ function StaleData({ page }: { page: Page }) {
   const { recorded } = useFrame();
   if (!index) return null;
   if ((index.dataVersion ?? 1) >= DATA_VERSION)
-    return recorded || !["map", "rounds"].includes(page.screen) ? null : (
+    return recorded || !["map", "rounds", "film"].includes(page.screen) ? null : (
       <div role="status" className="no-print mx-8 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8438rem] text-slate-500">
         <span>Many positions here are estimated. For the recorded ones, run this once:</span>
         <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[0.7812rem] text-slate-950">npm run positions</code>

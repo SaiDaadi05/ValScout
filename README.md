@@ -8,7 +8,7 @@ Each of the three draws the real rounds, one dot for one round, filled when they
   - The rounds, split by where they finish, how they start, the first fight, what either team buys, the lineup or the match. Pick a player to see where that player stands.
   - **Next to other teams**: where they stand out in the league, and both teams side by side. *Every metric* lists all of them.
   - **Map veto**: a predicted Bo3 veto with recommended bans and picks, the map pool and recent maps.
-  - **Player stats** and **Economy**: every number for every player; what they buy against every buy of ours, and when they win with it.
+  - **Player stats**: who each of them is, what stands out about them and how to prepare, with fights, guns, abilities and a comparison of two players. **Economy**: what they buy next after every kind of round, with which guns, and how to use it.
 - **Early-Round Signs**: what you can notice in the first 30 seconds, and what usually follows.
   - Pick a sign, a spot or an ability, and the rounds fall into two piles, with it and without it. *Add to the plan* puts the sign on the call sheet.
   - **One ability** and **Abilities together**: what one ability says about the round, and which ability follows which. **Abilities in the league** compares them with the rest.
@@ -16,14 +16,14 @@ Each of the three draws the real rounds, one dot for one round, filled when they
 - **Mid-Round Decisions**: what they do once the first fight is over, and where the round ends.
   - The rounds as a tree, one question at a time: who wins the first fight, where, where they finish, who wins.
   - **Same start, two endings**: rounds that start alike and end at different sites, moment by moment.
-  - **One round**: one round on the map, with all ten players running down the clock beside it.
-  - **Fights**: duels, plants, movement across rounds and replays.
-- **Answer**: what we do about it.
-  - **War room**: set what you see, read what usually follows.
-  - **Counters**: where our five could stand, or where to hit them.
-  - **Call sheet**: what you see, what they do, what we say.
+  - **Map video**: any round played on the map, moment by moment, filtered by map, side and buy, next to another round, and sent to the Board.
+  - **Fights**: where they fight, who starts it, and what happens after.
+- **Answer**: what we do about it. The first page follows every finding from the War room to the counter, the call, the Board and the brief, and marks the next step.
+  - **War room**: what deserves attention first, one at a time, or set what you see and read what usually follows.
+  - **Counters**: one moment splits their rounds into a few paths, each with our response. What they do, what has worked against them and what is only our idea stay apart.
+  - **Call sheet**: the map in the middle and every call next to the place it is about, or all of them as a list. Rewrite, assign and approve them there.
   - **Board**: plans on a clock. Both fives with real walking times and utility at its real size, drawing tools, their usual spots and real rounds on top, a check of the plan, side by side with a recorded round, 2D or 3D, and export as picture, PDF, video or file ([docs/board-2d.md](docs/board-2d.md), [docs/board-3d.md](docs/board-3d.md)).
-  - **Match brief**: one page for the team and one card for each player, ready to print.
+  - **Match brief**: a poster of their five with what to remember, our calls, and one card for each of our players. *Print* puts each on a sheet.
 - **Operator**: their Operator, from the whole season down to one round ([docs/operator.md](docs/operator.md)).
   - **Map**: every Operator round as one network. Click from the team to a map, a side and a position, then on a round to watch it. The panel beside it says what stands out there, what gives it away and how to beat it.
   - **Report**: who has it and when, where it opens, what the team throws and where the others stand with it, the signs that give it away, where it goes next, how to beat it, and every round behind that. *Present* turns the picked findings into a brief for the players.
@@ -66,6 +66,7 @@ pip install -r pipeline/requirements.txt
 npm install
 npm run pipeline            # STL_EVENTS="VCT Americas,VALORANT Masters" for pro play only
 npm run positions           # recorded positions of all ten players and who carries an Operator, for the map pages
+                            # npm run pipeline also runs npm run loadouts: guns, armor, credits, and agent and weapon art
 
 # 3. App
 npm run dev                 # http://localhost:3000
@@ -94,8 +95,9 @@ If the page looks unstyled or panels overlap after a `git pull`, stop the dev se
 - `pipeline/patterns.py` turns each team's rounds into plain-language patterns per map (`patterns/{team}.json`): where they win and lose opening duels and who takes them, where they plant after winning or losing the opener, defense setups and who anchors where, how many defenders rotate after first contact, utility before contact and which abilities swing rounds, retakes, and how they react (site switch after a failed hit, setup after being hit, play into an enemy Operator). Each finding has the rounds behind it and a strong / moderate / weak label. *Every pattern in words*, under Early-Round Signs, shows them, and `src/lib/patterns.ts` (`queryPatterns`) serves them to Ask AI. Positions come from sparse event samples, so setups and rotations are estimates.
 - `pipeline/positions.py` adds the moments at which the feed records all ten players at once (`positions/{game}.json`). It only adds files of its own.
 - `pipeline/ownership.py` follows every Operator through every round (`operator/{game}.json`): who has it, how they got it, what they hit with it and where it goes. `npm run positions` writes these files too; `npm run operator` writes only them. The Operator section (`src/lib/operator/`) counts everything it says from them, with sample sizes and evidence levels: [docs/operator.md](docs/operator.md).
+- `pipeline/loadouts.py` writes what all ten players hold, wear and have left in every round (`loadouts/{team}.json`), and how each gun got into their hands; what the feed does not explain stays unknown. `pipeline/art.py` downloads the large agent and weapon art from valorant-api.com into `data/generated/art/`. `npm run loadouts` runs only these two, which is all an existing copy needs after pulling this version.
 - The Next.js app (`src/`) reads those files through `/api/data/...`.
-- The map pages count rounds in the browser. `src/app/api/playcall` puts the rounds of two teams on one map together, `src/lib/playcall/` holds the counting (model, cues, reads, moves, plans) and `src/components/playcall/` the drawing. Recorded positions have a solid ring, estimated ones a dashed ring.
+- The map pages count rounds in the browser. `src/app/api/playcall` puts the rounds of two teams on one map together, `src/lib/playcall/` holds the counting (model, cues, reads, moves, plans) and `src/components/playcall/` the drawing. The dark pages (stats, economy, fights, map video, two endings and everything under Answer except the Board) live in `src/components/film/`: `analysis/` counts, `pages/` draws, and `FilmStage.tsx` scales a page into the room between the bars. Recorded positions have a solid ring, estimated ones a dashed ring.
 - Ask AI (`src/app/api/coach/route.ts`, `src/lib/coach/`) gives Gemini tools over those same aggregates only (team overview, round stats with every filter, opening duel to site, players, utility, Operator, economy, league comparison, head to head, team patterns, map callouts, draw a plan). Raw GRID data never leaves the machine except as the small summaries a tool returns. Drawn plans open on the tactics board.
 
 Buy types use team loadout value at barrier drop: eco under 6,000, half buy under 18,500, full buy above.

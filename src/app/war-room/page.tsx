@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { MapPage } from "@/components/playcall/MapPage";
-import { WarRoom } from "@/components/playcall/pages/WarRoom";
+import { WarRoom } from "@/components/film/pages/WarRoom";
 
-export const metadata: Metadata = { title: "War room" };
+export const metadata: Metadata = { title: "War Room" };
+
+// the stage shows the page once the rounds are read, so there is nothing to check ahead of time
+export const instant = false;
 
 export default function Page() {
-  return (
-    <MapPage>
-      <WarRoom />
-    </MapPage>
-  );
+  return <WarRoom />;
 }

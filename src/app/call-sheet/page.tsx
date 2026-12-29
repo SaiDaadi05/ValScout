@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import { MapPage } from "@/components/playcall/MapPage";
-import { CallSheet } from "@/components/playcall/pages/CallSheet";
+import { CallSheet } from "@/components/film/pages/CallSheet";
 
-export const metadata: Metadata = { title: "Call sheet" };
+export const metadata: Metadata = { title: "Call Sheet" };
+
+// the stage shows the page once the rounds are read, so there is nothing to check ahead of time
+export const instant = false;
 
 export default function Page() {
-  return (
-    <MapPage>
-      <CallSheet />
-    </MapPage>
-  );
+  return <CallSheet />;
 }

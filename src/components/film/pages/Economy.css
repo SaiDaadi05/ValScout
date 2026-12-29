@@ -1,0 +1,746 @@
+.film {
+  & .a-ec {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 22px var(--a-pad) 24px;
+  }
+  & .a-rooms {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    min-height: 34px;
+    position: relative;
+    z-index: 12;
+    & .a-walk {
+      font-size: 22px;
+      gap: 22px;
+    }
+    & .a-where {
+      font-size: 18px;
+      gap: 16px;
+    }
+  }
+
+  /* ---- the next buy */
+  & .a-next {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 265px minmax(0, 1fr);
+    gap: 56px;
+    padding-top: 26px;
+  }
+  & .a-happened {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    & .a-walk {
+      font-size: 23px;
+      gap: clamp(8px, 1.6cqh, 15px);
+      & button[aria-pressed="true"] {
+        font-size: 40px;
+        line-height: 0.95;
+        white-space: normal;
+        text-align: left;
+      }
+    }
+    & .a-known {
+      margin-top: auto;
+      font-size: 15px;
+      line-height: 1.4;
+      & b {
+        color: var(--a-ink);
+      }
+    }
+  }
+  & .a-hero {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    & h1 {
+      font-size: clamp(64px, 11.5cqh, 104px);
+      font-weight: 900;
+      letter-spacing: -0.015em;
+      line-height: 0.86;
+    }
+  }
+  & .a-show {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 270px;
+    gap: 40px;
+    align-items: center;
+    padding: 18px 0;
+    animation: a-in 0.25s;
+    & > div:first-child {
+      align-self: stretch;
+      & > div {
+        display: flex;
+        align-items: center;
+      }
+    }
+    & .a-of {
+      font-size: 38px;
+      margin-bottom: 14px;
+    }
+    & .a-claim {
+      font-size: 17px;
+      margin-top: 6px;
+    }
+  }
+  & .a-five {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 18px;
+    border-top: 1px solid var(--a-line);
+    padding-top: 14px;
+    & button {
+      display: grid;
+      width: 100%;
+      text-align: left;
+      gap: 5px;
+      &:hover b {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    }
+    & .a-hung {
+      height: 48px;
+      display: flex;
+      align-items: center;
+    }
+    & b {
+      font: 800 23px/1 var(--a-big);
+      color: var(--a-them);
+    }
+    & .a-small2 {
+      font-size: 15px;
+      color: var(--a-soft);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+  }
+  & .a-choices {
+    display: flex;
+    margin-top: clamp(12px, 2.2cqh, 22px);
+    & > div {
+      & > button {
+        color: var(--a-soft);
+        font-size: 16px;
+        margin-bottom: 8px;
+        white-space: nowrap;
+        & b {
+          font: 750 23px/1 var(--a-big);
+        }
+        &:hover {
+          color: var(--a-ink);
+        }
+      }
+      & > div {
+        display: grid;
+        grid-auto-flow: column;
+        gap: 3px;
+      }
+      &.a-on > button {
+        color: var(--a-ink);
+        & b {
+          text-decoration: underline;
+          text-decoration-thickness: 2px;
+          text-underline-offset: 5px;
+        }
+      }
+    }
+  }
+  & .a-use {
+    margin-top: clamp(12px, 2cqh, 20px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 30px;
+    font-size: 16px;
+    & .a-idea2 {
+      margin-left: auto;
+      & span {
+        color: var(--a-soft);
+        margin-right: 8px;
+      }
+      & b {
+        font: 750 24px/1.1 var(--a-big);
+      }
+    }
+  }
+
+  /* ---- how they play it */
+  & .a-playit {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: 22px;
+    & header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 40px;
+      & h1 {
+        font-size: clamp(56px, 9cqh, 82px);
+        font-weight: 900;
+        letter-spacing: -0.01em;
+      }
+      & p {
+        width: 330px;
+        flex: none;
+        font-size: 17px;
+        color: var(--a-soft);
+      }
+    }
+    & .a-foot {
+      font-size: 15px;
+      margin-top: 14px;
+      & .a-link {
+        font-size: 15px;
+        margin-left: 8px;
+      }
+    }
+  }
+  & .a-three {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 44px;
+    transition: grid-template-columns 0.3s var(--a-ease);
+    padding-top: 8px;
+    & section {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-width: 0;
+      gap: 14px;
+      &:not(.a-on) .a-ground {
+        aspect-ratio: 1 / 1.08;
+        max-height: 60%;
+        opacity: 0.75;
+        transition: opacity 0.2s;
+        &:hover {
+          opacity: 1;
+        }
+      }
+      &.a-on {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 34px;
+        & .a-ground {
+          min-height: 0;
+          display: flex;
+        }
+      }
+    }
+    & .a-ground {
+      display: flex;
+      min-height: 0;
+    }
+    & .a-count {
+      font-family: var(--a-big);
+    }
+    & .a-facts {
+      display: grid;
+      justify-items: start;
+      align-content: end;
+      gap: 8px;
+      font-size: 17px;
+      line-height: 1.4;
+      & h2 {
+        font-size: 25px;
+        margin-top: 8px;
+      }
+      & > button:first-child {
+        text-align: left;
+        color: var(--a-soft);
+        &:hover {
+          color: var(--a-ink);
+        }
+      }
+      & .a-link {
+        font-size: 16px;
+      }
+    }
+    & .a-on .a-facts {
+      align-content: center;
+      & > button:first-child {
+        color: var(--a-ink);
+      }
+      & h2 {
+        font-size: 48px;
+        line-height: 0.92;
+        margin: 16px 0 14px;
+      }
+      & .a-of {
+        font-size: 34px;
+      }
+    }
+  }
+
+  /* ---- one gun */
+  & .a-guns {
+    position: absolute;
+    inset: 0;
+    & .a-crowd {
+      mask-image: linear-gradient(#000 48%, transparent 76%);
+      -webkit-mask-image: linear-gradient(#000 48%, transparent 76%);
+    }
+    padding: 70px var(--a-pad) 24px;
+    display: flex;
+    flex-direction: column;
+    & .a-gunname {
+      position: relative;
+      font: 900 clamp(150px, 27cqh, 250px) / normal var(--a-huge);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      margin-left: -6px;
+    }
+    & .a-gunstage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      width: 76%;
+      margin: -30px 0 18px;
+      position: relative;
+      & > div > div {
+        display: flex;
+        align-items: center;
+      }
+    }
+    & .a-gunfacts {
+      position: relative;
+      display: grid;
+      grid-template-columns: 330px 250px minmax(0, 1fr);
+      gap: 56px;
+      align-items: start;
+      & .a-of {
+        font-size: 34px;
+        margin-bottom: 12px;
+      }
+      & .a-claim {
+        font-size: 16px;
+      }
+      & h2 {
+        font-size: 30px;
+        margin-bottom: 10px;
+      }
+      & .a-note {
+        font-size: 15px;
+        line-height: 1.45;
+        color: var(--a-soft);
+        margin-top: 12px;
+        max-width: 560px;
+      }
+      & .a-rows button {
+        min-height: 30px;
+      }
+    }
+    & .a-rack {
+      position: relative;
+      margin-top: 18px;
+      align-items: center;
+      & button {
+        padding: 6px 0;
+      }
+    }
+  }
+
+  /* ---- muzzle to muzzle */
+  & .a-facing {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    & > header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px minmax(0, 1fr);
+      align-items: end;
+      gap: 30px;
+      margin-top: 6px;
+    }
+    & .a-mid {
+      text-align: center;
+      & h1 {
+        font: 900 clamp(76px, 12cqh, 108px) / normal var(--a-huge);
+        letter-spacing: -0.015em;
+      }
+      & p {
+        font-size: 17px;
+        margin-top: 8px;
+        &.a-soft {
+          font-size: 16px;
+          display: flex;
+          justify-content: center;
+          gap: 22px;
+          margin-top: 4px;
+        }
+      }
+    }
+  }
+  & .a-purse {
+    --a-side: var(--a-us);
+    &.a-theirs {
+      --a-side: var(--a-them);
+    }
+    & > p:first-child {
+      font: 800 27px/1 var(--a-big);
+      color: var(--a-side);
+      & span {
+        color: var(--a-ink);
+        margin: 0 8px;
+      }
+    }
+    & h2 {
+      font-size: 46px;
+      margin: 6px 0 9px;
+    }
+    & i {
+      display: flex;
+      height: 9px;
+      background: #232322;
+      justify-content: flex-end;
+      & u {
+        background: var(--a-side);
+        transition: width 0.3s var(--a-ease);
+      }
+    }
+    & .a-soft {
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    &.a-others {
+      text-align: right;
+      & > p:first-child {
+        display: flex;
+        flex-direction: row-reverse;
+      }
+      & i {
+        justify-content: flex-start;
+      }
+    }
+  }
+  & .a-rows5 {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    & > div {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      border-top: 1px solid var(--a-line);
+      min-height: 0;
+    }
+  }
+  & .a-hand {
+    display: grid;
+    grid-template-columns: 74px 178px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    min-width: 0;
+    overflow: hidden;
+    & .a-face {
+      align-self: end;
+    }
+    & .a-purse2 {
+      display: grid;
+      gap: 3px;
+      font-size: 15px;
+      line-height: 1.2;
+      color: var(--a-soft);
+      white-space: nowrap;
+      & b {
+        font: 800 25px/1 var(--a-big);
+        color: var(--a-ink);
+      }
+      & .a-wear {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+    }
+    & .a-barrel {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    &.a-short .a-label2 em {
+      white-space: nowrap;
+    }
+    & .a-label2 {
+      display: grid;
+      gap: 4px;
+      justify-items: end;
+      text-align: right;
+      font-size: 15px;
+      line-height: 1.15;
+      color: var(--a-soft);
+      min-width: 0;
+      & b {
+        font: 750 21px/1 var(--a-big);
+        color: var(--a-ink);
+      }
+      & em {
+        font-style: normal;
+        &::before {
+          content: "";
+          display: inline-block;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          border: 1.5px solid currentColor;
+          margin-right: 5px;
+        }
+        &.a-sure::before {
+          background: currentColor;
+        }
+        &.a-none::before {
+          border-style: dotted;
+        }
+      }
+    }
+    &.a-short .a-purse2 {
+      grid-template-columns: auto auto;
+      justify-content: start;
+      gap: 3px 16px;
+      & b {
+        grid-column: 1 / -1;
+        font-size: 22px;
+      }
+    }
+    &.a-short {
+      grid-template-columns: 74px auto minmax(76px, 1fr) auto;
+    }
+    &.a-guest {
+      grid-template-columns: auto minmax(0, 1fr) 178px 74px;
+      &.a-short {
+        grid-template-columns: auto minmax(76px, 1fr) auto 74px;
+      }
+      & .a-face {
+        order: 4;
+      }
+      & .a-label2 {
+        order: 1;
+        text-align: left;
+        justify-items: start;
+      }
+      & .a-purse2 {
+        order: 3;
+        text-align: right;
+        justify-items: end;
+      }
+      & .a-barrel {
+        order: 0;
+        justify-content: flex-start;
+      }
+    }
+  }
+  & .a-money24 {
+    & > div {
+      display: grid;
+      gap: 5px;
+      height: clamp(82px, 13cqh, 112px);
+    }
+    & button {
+      grid-row: 1;
+      display: grid;
+      grid-template-rows: 1fr 20px 1fr;
+      & b {
+        display: grid;
+        place-items: center;
+        font: 600 16px/1 var(--a-big);
+        color: var(--a-soft);
+      }
+      & i {
+        display: flex;
+        min-height: 0;
+        & u {
+          width: 100%;
+          opacity: 0.38;
+        }
+        &.a-won u {
+          opacity: 1;
+        }
+        &.a-up {
+          align-items: flex-end;
+          & u {
+            background: var(--a-them);
+          }
+        }
+        &.a-lo {
+          align-items: flex-start;
+          & u {
+            background: var(--a-us);
+          }
+        }
+      }
+      &:hover b {
+        color: var(--a-ink);
+      }
+      &[aria-pressed="true"] b {
+        color: var(--a-ink);
+        font-size: 24px;
+        font-weight: 900;
+      }
+      &[aria-pressed="true"] {
+        box-shadow: 0 0 0 2px var(--a-ink);
+      }
+    }
+    & p {
+      font-size: 14px;
+      margin-top: 6px;
+    }
+  }
+  & .a-matches {
+    margin-top: 22px;
+    columns: 3;
+    column-gap: 44px;
+    & button {
+      display: grid;
+      grid-template-columns: 1fr auto 46px;
+      gap: 12px;
+      align-items: baseline;
+      width: 100%;
+      min-height: 32px;
+      border-top: 1px solid var(--a-line);
+      break-inside: avoid;
+      font-size: 15px;
+      color: var(--a-soft);
+      text-align: left;
+      & b {
+        font: 700 21px/1.2 var(--a-big);
+        color: var(--a-ink);
+      }
+      & em {
+        font: 700 20px/1.2 var(--a-big);
+        text-align: right;
+        &.a-w {
+          color: var(--a-ink);
+        }
+      }
+      &:hover,
+      &[aria-pressed="true"] {
+        background: #262524;
+      }
+    }
+  }
+}
+
+/* a low stage: the art keeps its size, the text beside it gets tighter */
+@container (max-height: 760px) {
+  .film {
+    & .a-ec {
+      padding: 14px var(--a-pad) 18px;
+    }
+    & .a-next {
+      padding-top: 12px;
+    }
+    & .a-hero h1 {
+      font-size: 66px;
+    }
+    & .a-show {
+      padding: 10px 0 12px;
+      & .a-of {
+        font-size: 28px;
+        margin-bottom: 6px;
+      }
+      & .a-claim {
+        font-size: 16px;
+        margin-top: 2px;
+      }
+    }
+    & .a-five {
+      padding-top: 8px;
+      & button {
+        gap: 3px;
+      }
+      & .a-hung {
+        height: 34px;
+        & img,
+        & svg,
+        & canvas {
+          max-height: 34px;
+        }
+      }
+    }
+    & .a-choices > div > button {
+      margin-bottom: 5px;
+    }
+    & .a-playit {
+      padding-top: 10px;
+      & header h1 {
+        font-size: 56px;
+      }
+    }
+    & .a-guns {
+      padding: 52px var(--a-pad) 16px;
+      & .a-gunname {
+        font-size: 132px;
+      }
+      & .a-gunstage {
+        margin: -34px 0 8px;
+      }
+      & .a-gunfacts {
+        grid-template-columns: 290px 220px minmax(0, 1fr);
+        gap: 40px;
+        & .a-of {
+          font-size: 27px;
+          margin-bottom: 6px;
+        }
+        & .a-claim {
+          font-size: 15px;
+        }
+        & h2 {
+          font-size: 25px;
+          margin-bottom: 5px;
+        }
+        & .a-rows button {
+          min-height: 25px;
+        }
+        & .a-note {
+          margin-top: 6px;
+        }
+        & .a-hows {
+          gap: 2px 26px;
+        }
+      }
+      & .a-rack {
+        margin-top: 10px;
+        padding-top: 6px;
+      }
+    }
+    & .a-facing {
+      gap: 8px;
+      & > header {
+        margin-top: -30px;
+      }
+      & .a-mid {
+        & h1 {
+          font-size: 74px;
+        }
+        & p {
+          margin-top: 2px;
+        }
+      }
+    }
+    & .a-purse {
+      margin-top: 34px;
+      & h2 {
+        font-size: 34px;
+        margin: 2px 0 6px;
+      }
+    }
+  }
+}
