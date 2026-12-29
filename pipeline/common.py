@@ -37,6 +37,14 @@ def write_json(rel: str, obj) -> None:
     dst.write_bytes(orjson.dumps(obj, option=orjson.OPT_NON_STR_KEYS))
 
 
+def mark_built() -> None:
+    """Tells a running app that a step has finished, so it reads the files again (src/lib/server/build.ts).
+
+    Call it after the last file is written: an earlier stamp would let the app keep half of the old data."""
+    GEN_DIR.mkdir(parents=True, exist_ok=True)
+    (GEN_DIR / "built").touch()
+
+
 def iter_extracts(ids=None):
     files = sorted(EXTRACT_DIR.glob("*.json"))
     for f in files:

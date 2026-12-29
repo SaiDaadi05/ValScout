@@ -19,7 +19,7 @@ import math
 import re
 from collections import Counter, defaultdict
 
-from common import load_json, write_json
+from common import load_json, mark_built, write_json
 from config import GEN_DIR
 
 SETUP_T = 15.0  # seconds after barrier drop for defender setups
@@ -630,6 +630,7 @@ def main():
         n += 1
         if len(game_cache) > 400:
             game_cache.clear()
+    mark_built()
     print("patterns", n, "teams")
 
 

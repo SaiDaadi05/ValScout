@@ -25,7 +25,7 @@ import orjson
 import zstandard
 
 from aggregate import load_geo
-from common import load_json, write_json
+from common import load_json, mark_built, write_json
 from config import DATA_DIR, EXTRACT_DIR, GEN_DIR
 from extract import ts
 from ownership import Collector, write_series
@@ -113,6 +113,7 @@ def main() -> None:
             total += written
             if n % 50 == 0 or n == len(ids):
                 print(f"positions: {n}/{len(ids)} series, {total} maps", flush=True)
+    mark_built()
 
 
 if __name__ == "__main__":

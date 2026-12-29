@@ -24,6 +24,7 @@ from concurrent.futures import ProcessPoolExecutor
 import orjson
 import zstandard
 
+from common import mark_built
 from config import DATA_DIR, EXTRACT_DIR, GEN_DIR
 
 PRICE = {
@@ -203,6 +204,7 @@ def main() -> None:
                           "o": BUYS.index(r["buy"][foe]), "sc": list(sc), "site": r["plant"], "wt": r["wt"], "P": pl})
                 sc[0 if w else 1] += 1
         (GEN_DIR / "loadouts" / f"{t}.json").write_bytes(orjson.dumps({"team": t, "weapons": weapons, "names": names, "games": G, "rounds": R}))
+    mark_built()
     print(f"loadouts: {len(ids)} series, {len(by)} teams")
 
 
