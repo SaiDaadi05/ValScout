@@ -1,6 +1,6 @@
 import { open, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { perBuild } from "../../server/build.ts";
+import { optional, perBuild } from "../../server/build.ts";
 import type { GameRow, Index, MapMeta, Replay, TeamProfile } from "../../types.ts";
 import { STEP, STEPS } from "../floor.ts";
 import { createCues, type CuePart } from "../cues.ts";
@@ -40,7 +40,7 @@ async function each<T, R>(list: T[], job: (x: T) => Promise<R>, width = 12): Pro
 }
 
 /** The optional ten-player snapshots of a match. Without them the reads rest on the replay tracks alone. */
-const positionsOf = (gid: string) => json<Positions>(`positions/${gid}.json`).catch(() => undefined);
+const positionsOf = async (gid: string) => (await optional(json<Positions>(`positions/${gid}.json`))) ?? undefined;
 
 export const matchData = remember<MatchData>(6, async (key) => {
   const [them, us, mapName] = key.split("|");
@@ -216,9 +216,9 @@ const circuitFacts = remember(2, async (key) => {
 /** What the other teams of the circuit did on this map after the same cues. */
 export async function mapLeague(map: string, circuit: string, skip: string, cues: Record<string, CuePart[]>): Promise<MapLeague> {
   const key = `${circuit}|${map}`;
-  const { M, Q, rounds, teams } = await circuitRounds(key);
+  // asked for together, so the rounds are made only once when they are not kept
+  const [{ M, Q, rounds, teams }, facts] = await Promise.all([circuitRounds(key), circuitFacts(key)]);
   const rest = rounds.filter((r) => teams[r.i] !== skip);
-  const facts = await circuitFacts(key);
   return {
     teams: new Set(rest.map((r) => teams[r.i])).size,
     all: siteCounts(rest, M.sites),

@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { shortTeam } from "../../playcall/names.ts";
-import { perBuild } from "../../server/build.ts";
+import { optional, perBuild } from "../../server/build.ts";
 import type { Index, TeamProfile } from "../../types.ts";
 import type { Carry, How, OpData, OpGame, OpNormal, OpRow, Purse, Shot } from "../types.ts";
 
@@ -133,7 +133,7 @@ async function normalFor(circuit: string, skip: string): Promise<OpNormal> {
 
 /** Who carries an Operator in every round of one match, by player name, for pages that only need to show it. */
 export async function carriersOf(gid: string, team: string): Promise<Map<number, [name: string, from: number, to: number | null][]> | null> {
-  const f = await json<OwnershipFile>(`operator/${gid}.json`).catch(() => null);
+  const f = await optional(json<OwnershipFile>(`operator/${gid}.json`));
   const g = f && gameOf(f, team);
   return g && new Map(g.rounds.map((r) => [r.rn, r.carries.map((c) => [g.players[c.j], c.from, c.to])]));
 }
@@ -142,7 +142,7 @@ const teams = perBuild(6);
 export const operatorData = (team: string): Promise<OpData> =>
   teams(team, async () => {
     const profile = await json<TeamProfile>(`teams/${team}.json`);
-    const files = await Promise.all(profile.games.map((g) => json<OwnershipFile>(`operator/${g.gid}.json`).catch(() => null)));
+    const files = await Promise.all(profile.games.map((g) => optional(json<OwnershipFile>(`operator/${g.gid}.json`))));
     const games = files.flatMap((f) => (f ? (gameOf(f, team) ?? []) : [])).sort((a, b) => a.date.localeCompare(b.date) || a.gid.localeCompare(b.gid));
     const circuit = (await json<Index>("index.json")).teams.find((t) => t.id === team)?.circuit ?? "vct";
     const normal = games.length ? await normalFor(circuit, team) : { teams: 0, rows: {} };
