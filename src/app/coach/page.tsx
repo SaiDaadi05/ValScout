@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Board } from "@/components/board2d/Board";
+import { Board } from "@/components/board/Board";
 import { useMatch } from "@/components/MatchContext";
 import { useFrame } from "@/components/playcall/PlaycallContext";
 import { boardMap } from "@/lib/plan/maps";

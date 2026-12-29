@@ -18,7 +18,7 @@ const ROUTES: Record<string, Poly[]> = {
   ],
 };
 
-/** One-way doors as [u0, v0, u1, v1] in the same box, across the whole doorway (from the 3D map data). */
+/** One-way doors as [u0, v0, u1, v1] in the same box, across the whole doorway. */
 const SHUT: Record<string, [number, number, number, number][]> = {
   bind: [[387, 438, 395, 475], [841, 512, 849, 548]],
   breeze: [[580, 554, 588, 592]],

@@ -119,10 +119,6 @@ export function zonePrims(z: Zone, p: Placement, opts: { ray?: RayCast; mapSideU
   }
 }
 
-export function abilityPrims(a: AbilitySpec, p: Placement, opts: { ray?: RayCast; mapSideUU?: number; progress?: number } = {}): ZonePrims[] {
-  return a.zones.map((z) => zonePrims(z, p, opts));
-}
-
 /** Where an ability lands when cast from `caster` toward `target`, and whether that is allowed. */
 export function resolveCast(a: AbilitySpec, caster: Placement | null, target: Vec2, yaw: number): { place: Placement; distanceM: number | null; outOfRange: boolean; travelSeconds: number | null } {
   if (!caster) return { place: { x: target[0], y: target[1], yaw }, distanceM: null, outOfRange: false, travelSeconds: null };

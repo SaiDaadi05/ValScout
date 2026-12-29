@@ -28,8 +28,11 @@ const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 
 /** An object from a file or an older save, or null when it can't be drawn. */
 function readObj(raw: unknown): Obj | null {
-  const o = raw as Obj;
-  if (!o || typeof o !== "object" || !num(o.id)) return null;
+  if (!raw || typeof raw !== "object") return null;
+  const o = { ...(raw as Obj & { lift?: number }) };
+  // a height above the floor that earlier versions could save: the board is flat, the spot itself stays
+  delete o.lift;
+  if (!num(o.id)) return null;
   switch (o.kind) {
     case "agent":
       if (!num(o.x) || !num(o.y) || !str(o.agent)) return null;

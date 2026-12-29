@@ -23,7 +23,6 @@ import { useStore } from "./store";
 import { ThemOver, ThemPanel, ThemUnder, UsedToo, useThem } from "./Them";
 import { Corner, Note, Top } from "./Top";
 import { Menu, StyleBar, Tools, Typing } from "./Tools";
-import { View3D } from "./View3D";
 
 export interface Fives {
   us: Slot[];
@@ -44,7 +43,7 @@ function ScaleNumbers({ map, gridM, setGridM }: { map: string; gridM: number; se
   useEffect(() => {
     const move = (e: PointerEvent) => {
       const h = hands.now;
-      if (h && m && (e.target as Element).closest?.("[data-testid=board-2d]")) setHover(m.tf.boxToWorld(h.box(h.at(e))));
+      if (h && m && (e.target as Element).closest?.("[data-testid=board]")) setHover(m.tf.boxToWorld(h.box(h.at(e))));
     };
     window.addEventListener("pointermove", move);
     return () => window.removeEventListener("pointermove", move);
@@ -124,8 +123,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
     <div className="b2" data-ready={ready || undefined} inert={!!doc && !ready}>
       {kit && <Kit />}
       <div className="b2-mid" ref={mid}>
-        {ui.view3d && <View3D map={map} />}
-        {ui.view3d ? null : <Canvas
+        <Canvas
           layers={debug && doc ? { ...layers, over: <><ScaleCheck.Grid tf={doc.m.tf} spacingM={gridM} zoom={zoom} />{layers?.over}</> } : layers}
           over={
             <>
@@ -134,7 +132,7 @@ export function Board({ map, fives }: { map: string; fives: Fives }) {
               {ui.menu && <Menu onAgent={(id, x, y) => setSwap({ id, x, y })} />}
             </>
           }
-        />}
+        />
         <Tools />
         <Top narrow={w < 860} />
         <StyleBar />

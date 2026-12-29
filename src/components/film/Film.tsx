@@ -9,7 +9,7 @@ import type { AttDef, Read, ReadData } from "@/lib/playcall/reads";
 import type { League, TeamProfile } from "@/lib/types";
 import { useJson } from "@/lib/useData";
 import { title } from "@/lib/format";
-import { useBring } from "../board2d/bring";
+import { useBring } from "../board/bring";
 import { useMatch } from "../MatchContext";
 import { useFrame, type Call } from "../playcall/PlaycallContext";
 import { createEconomy, type EconFile, type Economy } from "./analysis/economy";

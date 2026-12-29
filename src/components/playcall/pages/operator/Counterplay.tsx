@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { BASIS_NAME, BASIS_TEXT, type Answer, type Counter, type Observed } from "@/lib/operator/counterplay";
 import { pct, plural } from "@/lib/playcall/math";
 import { abilityName } from "@/lib/playcall/names";
-import { useBring } from "../../../board2d/bring";
+import { useBring } from "../../../board/bring";
 import { OUR } from "../../colors";
 import { Field } from "../../field";
 import { Ability, cx, Fit, Row, Seg } from "../../kit";

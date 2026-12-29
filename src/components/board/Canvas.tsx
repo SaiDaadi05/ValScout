@@ -371,7 +371,7 @@ class Hands {
       }
       if (o0.kind === "ability" && d.objs.length === 1 && spec?.mount && !e.altKey && desk.ui.get().look.snap) {
         const pl = landing(spec, [], o0, b, o0.yaw, this.m, desk.t);
-        return { ...o0, x: pl.x, y: pl.y, yaw: pl.yaw, lift: undefined };
+        return { ...o0, x: pl.x, y: pl.y, yaw: pl.yaw };
       }
       return shifted(o0, dx, dy);
     }, d.tag);
@@ -684,7 +684,7 @@ export function Canvas({ layers, over }: { /** scouting drawn under and over the
   const avoid = useMemo(() => (page && m && ui.show.agents ? busyOf(page, m, t) : ""), [page, m, t, ui.show.agents]);
   const busy = ui.armed || (ui.tool !== "select" && !ui.held);
   return (
-    <div ref={ref} className={`b2-map${busy ? " busy" : ""}${ui.held ? " held" : ""}`} data-testid="board-2d" data-tool={ui.tool}>
+    <div ref={ref} className={`b2-map${busy ? " busy" : ""}${ui.held ? " held" : ""}`} data-testid="board" data-tool={ui.tool}>
       <svg width={w} height={h} role="img" aria-label={plan ? `${plan.name} on ${plan.map}` : "Map"}>
         <g ref={world}>
           {m && page && plan && (

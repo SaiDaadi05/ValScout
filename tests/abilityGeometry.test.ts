@@ -1,13 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { abilitySpec, type AbilitySpec, type Zone } from "../src/lib/abilityData.ts";
-import { abilityPrims, rectPts, resolveCast, zonePrims, zoneProgress, type Prim } from "../src/lib/abilityGeometry.ts";
+import { rectPts, resolveCast, zonePrims, zoneProgress, type Placement, type Prim } from "../src/lib/abilityGeometry.ts";
 import { MapTransform, UU_PER_METER, type Vec2 } from "../src/lib/mapTransform.ts";
 import { MAPS, cropped } from "./fixtures.ts";
 
 const close = (a: number, b: number, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${a} != ${b}`);
 const at = { x: 1000, y: -2000, yaw: 30 };
 const spec = (n: string) => abilitySpec(n)!;
+const abilityPrims = (a: AbilitySpec, p: Placement, opts?: Parameters<typeof zonePrims>[2]) => a.zones.map((z) => zonePrims(z, p, opts));
 const fig = (v: number) => ({ v, s: "game-files" as const });
 const zone = (geo: Zone["geo"]): Zone => ({ id: "z", label: "z", role: "area", geo });
 

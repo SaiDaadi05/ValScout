@@ -1,6 +1,6 @@
 # Tactics board
 
-The Board page (`/coach`) holds plans. A plan has pages, a page has a clock with phases, and everything on it (players, utility, drawings, the plant) has a place in world units and, where it matters, a second. The 2D and 3D views show the same plan.
+The Board page (`/coach`) holds plans. A plan has pages, a page has a clock with phases, and everything on it (players, utility, drawings, the plant) has a place in world units and, where it matters, a second. The map is seen from above, and that one view is the whole board: accuracy on the plane is the requirement, height is not modelled anywhere.
 
 ## Files
 
@@ -17,7 +17,7 @@ The Board page (`/coach`) holds plans. A plan has pages, a page has a clock with
 | Scouting | `src/lib/plan/scout.ts`, `fromRound.ts`, `compare.ts` | Usual spots with their counts, a recorded round as a plan, two rounds side by side. |
 | Storage | `src/lib/plan/persist.ts` | `localStorage` per map, files, boards from before plans. |
 | Exports | `src/lib/plan/pdf.ts`, `webm.ts` | PDF and video files without a library. |
-| Page | `src/components/board2d/` | `desk.ts` holds the open plan, `Canvas.tsx` the pointer, `Scene.tsx` draws a page at a second, the rest are panels. |
+| Page | `src/components/board/` | `desk.ts` holds the open plan, `Canvas.tsx` the pointer, `Scene.tsx` draws a page at a second, the rest are panels. |
 
 `desk.ts` is the only place that changes a plan. The scene is a function of the plan, the second and the window, so the same component draws the board, the side by side view, the presentation and every export.
 
@@ -42,7 +42,7 @@ Counts on the board (usual spots, utility, first fights, sites, help) only use p
 
 ## Saved plans
 
-Plans are kept per map under `scout.plans.<map>` in the browser, saved half a second after every change, with up to 20 versions each. A board from before plans existed (`scout.board.<map>`) is turned into a plan the first time and left where it is. *Save as file* writes one plan as JSON to open elsewhere. Unknown or broken parts of a file are dropped, never guessed.
+Plans are kept per map under `scout.plans.<map>` in the browser, saved half a second after every change, with up to 20 versions each. A board from before plans existed (`scout.board.<map>`) is turned into a plan the first time and left where it is. *Save as file* writes one plan as JSON to open elsewhere. Unknown or broken parts of a file are dropped, never guessed, and a height saved by an earlier version is ignored.
 
 ## Tests
 
