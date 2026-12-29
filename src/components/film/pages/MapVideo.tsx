@@ -11,7 +11,7 @@ import { cx, Fit, useDrag, useKeys, useKept, usePlay, type Play } from "../ui/ba
 import { isTheirs, MapView, RoundLayer, useLook } from "../ui/map";
 import { AbilityIcon, Armor, Gun } from "../ui/media";
 import { cap, Face, money, onControl, Scene, useGunName, usePlayed, useRounds, useSideOf, useStage, Walk, WORD } from "../kit";
-import { Wall } from "../Proof";
+import { Wall, WallKey } from "../Proof";
 
 // ---- what happens in a round, in words
 
@@ -480,7 +480,7 @@ function Rounds({ r, other, close }: { r: Round; other?: boolean; close: () => v
       <button className="a-x" onClick={close}>Close</button>
       <div className="a-prooftext">
         <h2>{other ? "Pick the round to put next to it" : "Every recorded round"}</h2>
-        <p className="a-soft">Filled: {T} won. The letter is the site of the plant.</p>
+        <WallKey T={T} on="The round you are watching" />
         <div className="a-walk a-down" role="group" aria-label="Side">
           {([["both", `Both sides, ${all.length}`], ["att", `They attack, ${att.length}`], ["def", `They defend, ${def.length}`]] as const).map(([k, n]) => <button key={k} aria-pressed={shown === k} onClick={() => setShown(k)}>{n}</button>)}
         </div>

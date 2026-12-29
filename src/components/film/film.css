@@ -125,6 +125,12 @@
   --a-dim: #8b8881;
   --a-them: #fb7185;
   --a-us: #38bdf8;
+  /* how a round or a fight ended. The red is deeper than the pink of the other team */
+  --a-win: #35c26b;
+  --a-win-low: #12301e;
+  --a-loss: #c42b2b;
+  --a-loss-low: #361313;
+  --a-watched: #ffd23f;
   --a-big: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
   --a-huge: "Roster Huge", "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
   --tip-bg: #f3f1ec;
@@ -378,11 +384,13 @@
     flex: none;
     display: grid;
     place-items: center;
-    box-shadow: inset 0 0 0 1.5px #5d5a55;
+    background: #77736b;
     transition: transform 0.12s;
     &.a-won {
-      background: #cfccc4;
-      box-shadow: none;
+      background: var(--a-win);
+    }
+    &.a-lost {
+      background: var(--a-loss);
     }
     &.a-dim {
       opacity: 0.4;
@@ -393,7 +401,7 @@
       z-index: 2;
     }
     &.a-on {
-      outline: 2px solid var(--a-ink);
+      outline: 2px solid var(--a-watched);
       outline-offset: 2px;
     }
   }
@@ -594,17 +602,61 @@
     display: grid;
     place-items: center;
     font: 800 20px/1 var(--a-big);
-    color: var(--a-ink);
-    box-shadow: inset 0 0 0 1.5px #4c4a46;
+    color: #fff;
+    background: var(--a-loss);
     &.a-won {
-      background: #cfccc4;
-      color: #101010;
-      box-shadow: none;
+      background: var(--a-win);
+      color: #0b0b0c;
     }
-    &:hover,
-    &.a-on {
+    &.a-low {
+      background: var(--a-loss-low);
+      box-shadow: inset 0 0 0 1.5px var(--a-loss);
+    }
+    &.a-won.a-low {
+      background: var(--a-win-low);
+      box-shadow: inset 0 0 0 1.5px var(--a-win);
+    }
+    &:hover {
       outline: 2px solid var(--a-ink);
       outline-offset: 1px;
+    }
+    &.a-on {
+      outline: 3px solid var(--a-watched);
+      outline-offset: 1px;
+    }
+  }
+  & .a-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 16px;
+    line-height: 1.25;
+    color: var(--a-soft);
+    & > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    & i {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      background: #77736b;
+      &.a-won {
+        background: var(--a-win);
+      }
+      &.a-lost {
+        background: var(--a-loss);
+      }
+      &.a-low {
+        background: linear-gradient(90deg, var(--a-win-low) 50%, var(--a-loss-low) 50%);
+        border: 1.5px solid;
+        border-color: var(--a-win) var(--a-loss) var(--a-loss) var(--a-win);
+      }
+      &.a-on {
+        background: none;
+        border: 3px solid var(--a-watched);
+      }
     }
   }
   & .a-ecolist {

@@ -273,8 +273,9 @@
       gap: 5px;
       & .a-block {
         font: 850 24px/1 var(--a-big);
+        color: #fff;
         &.a-won {
-          color: #101010;
+          color: #0b0b0c;
         }
       }
     }

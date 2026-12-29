@@ -250,11 +250,16 @@ export function MapPicture({ map, size, color = "#8B8880" }: { map: string; size
   return <canvas ref={ref} style={{ width: size, height: size, display: "block" }} />;
 }
 
-// ---- rounds as blocks: filled when they won
+// ---- rounds and fights as blocks: green when they won, red when they lost, gray when neither
 
-export function Block({ won, on, onClick, tip, size, children, dim }: { won: boolean; on?: boolean; onClick: () => void; tip: string; size?: number; children?: ReactNode; dim?: boolean }) {
+/** What the colors of the blocks mean. */
+export function Key({ items }: { items: ["won" | "lost" | "even" | "low" | "on", ReactNode][] }) {
+  return <span className="a-legend">{items.map(([k, name]) => <span key={k}><i className={`a-${k}`} />{name}</span>)}</span>;
+}
+
+export function Block({ won, on, onClick, tip, size, children, dim }: { won: boolean | null; on?: boolean; onClick: () => void; tip: string; size?: number; children?: ReactNode; dim?: boolean }) {
   return (
-    <button className={cx("a-block", won && "a-won", on && "a-on", dim && "a-dim")} data-tip={tip} aria-label={tip.replace("|", ", ")} onClick={onClick} style={size ? { width: size, height: size } : undefined}>
+    <button className={cx("a-block", won === null ? null : won ? "a-won" : "a-lost", on && "a-on", dim && "a-dim")} data-tip={tip} aria-label={tip.replace("|", ", ")} onClick={onClick} style={size ? { width: size, height: size } : undefined}>
       {children}
     </button>
   );
