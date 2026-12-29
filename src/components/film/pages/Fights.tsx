@@ -9,7 +9,7 @@ import { useFilm } from "../Film";
 import { cx, Fit, useDrag, useKeys, useKept, usePlay, useSize } from "../ui/base";
 import { MapView, useLook, type Box } from "../ui/map";
 import { AbilityIcon } from "../ui/media";
-import { around, BigGun, Block, Face, Figure, fitBlocks, Letters, next, Of, onControl, Scene, useGunName, useStage, Walk, WORD } from "../kit";
+import { around, BigGun, Block, Face, Figure, fitBlocks, Key, Letters, next, Of, onControl, Scene, useGunName, useStage, Walk, WORD } from "../kit";
 import { DuelMark, Marks, Split } from "./PlayerStats";
 
 type Tab = "first" | "duels" | "trades" | "multi" | "pairs";
@@ -260,14 +260,14 @@ function First({ W, H }: { W: number; H: number }) {
             {W1.length > 0 && <>After a first kill they win <button className="a-link" onClick={() => open(W1, `Rounds after a won first fight${at}`, `${after(W1)} of ${plural(W1.length, "round")} won`)}>{after(W1)} of {plural(W1.length, "round")}</button>.</>}{" "}
             {L1.length > 0 && <>Without it <button className="a-link" onClick={() => open(L1, `Rounds after a lost first fight${at}`, `${after(L1)} of ${plural(L1.length, "round")} won`)}>{after(L1)} of {L1.length}</button>.</>}
           </p></div>}
-        track={<><Blocks L={L} W={W} tab="first" /><Places label="Places" value={on.key} onPick={(zone) => tune({ key: "first", zone })} items={stops.map((s) => ({ key: s.key, name: s.key, k: s.k, n: s.n, tip: "Won first fights here" }))} /><Aside text="Each block is one fight, earliest on the left. Filled: won." act={["Counters", () => go("CT", { zone: on.key === ALL ? undefined : on.key, site: M.sites.includes(on.key) ? on.key : undefined })]} /></>}
+        track={<><Blocks L={L} W={W} tab="first" /><Places label="Places" value={on.key} onPick={(zone) => tune({ key: "first", zone })} items={stops.map((s) => ({ key: s.key, name: s.key, k: s.k, n: s.n, tip: "Won first fights here" }))} /><Aside text={<Key items={[["won", "Fight won"], ["lost", "Fight lost"]]} />} act={["Counters", () => go("CT", { zone: on.key === ALL ? undefined : on.key, site: M.sites.includes(on.key) ? on.key : undefined })]} /></>}
       >
         {few ? <Few L={L} tab="first" /> : <Inside L={L} name={`First fights${at}`} tab="first" />}
       </Ring>
     </div>
   );
 }
-const Aside = ({ text, act }: { text: string; act?: [string, () => void] }) => <p className="a-aside">{text}{act && <button className="a-link" onClick={act[1]}>{act[0]}</button>}</p>;
+const Aside = ({ text, act }: { text: ReactNode; act?: [string, () => void] }) => <p className="a-aside">{text}{act && <button className="a-link" onClick={act[1]}>{act[0]}</button>}</p>;
 /** Arrow keys walk along a row. */
 function useWalk(keys: string[], now: string, on: (k: string) => void) {
   return useKeys((k) => {
@@ -315,7 +315,7 @@ function Duels({ W, H }: { W: number; H: number }) {
               </button>
             ))}
           </div>
-          <Aside text="Each block is one fight. Filled: won." act={[`Meet ${name}`, () => go("PS", { player: name })]} /></>}
+          <Aside text={<Key items={[["won", "Fight won"], ["lost", "Fight lost"]]} />} act={[`Meet ${name}`, () => go("PS", { player: name })]} /></>}
       >
         {few ? <Few L={L} tab="duels" /> : <Inside L={L} name={`${name} against ${foe}`} skip={["who"]} tab="duels" />}
       </Ring>
@@ -357,7 +357,7 @@ function Trades({ W, H }: { W: number; H: number }) {
         right={top ? { agent: agentOf(top[1]), name: top[1], theirs: true, line: <>answers {top[2]} of {every ? `${on.L.filter((d) => d.player === top[0]).length} deaths of ${top[0]}` : `these ${on.L.length} deaths`}</>, onClick: () => open(D.filter((d) => d.player === top[0] && d.answer!.player === top[1]), `${top[1]} answers for ${top[0]}`, `${top[2]} times within 5 s`), tip: "Show the rounds" } : null}
         track={<><AnswerBlocks L={on.L} W={W} />
           <Places label="Who dies" value={on.key} onPick={(player) => tune({ key: "trades", player })} items={stops.map((s) => ({ key: s.key, name: s.key, k: has(s.L), n: s.L.length, tip: "Deaths answered within 5 s" }))} />
-          <Aside text="Each block is one death. Filled: answered." /></>}
+          <Aside text={<Key items={[["won", "Death answered"], ["lost", "Not answered"]]} />} /></>}
       >
         <div className="a-insides a-answers">
           <div className="a-splits">
@@ -430,7 +430,7 @@ function Multi({ W, H }: { W: number; H: number }) {
             {list.map((q) => <Block key={`${q.r.id}${q.player}`} size={size} won={!!q.r.w} on={q === x} onClick={() => setAt(`${q.r.id}${q.player}`)} tip={`${q.player} kills ${WORD[q.n].toLowerCase()}|${M.roundName(q.r)}`}>{q.n}</Block>)}
           </div>
           <Walk className="a-stops" label="Player" value={who} onPick={(p) => tune({ key: "multi", player: p === ALL ? undefined : p })} items={[{ key: ALL, name: <>Everyone<em>{plural(all.length, "round")}</em></> }, ...names.map(([n, c]) => ({ key: n, name: <>{n}<em>{plural(c, "round")}</em></> }))]} />
-          <Aside text="The number is the kills. Filled: won." act={["Watch it", () => go("MV", { round: x.r.id, t: Math.max(0, L[0].t - 3).toFixed(1) })]} /></>}
+          <Aside text={<Key items={[["won", "Round won"], ["lost", "Round lost"]]} />} act={["Watch it", () => go("MV", { round: x.r.id, t: Math.max(0, L[0].t - 3).toFixed(1) })]} /></>}
       >
         <ol className="a-fallen" style={{ gridTemplateColumns: `repeat(${L.length}, ${big}px)` }}>
           {L.map((d, i) => (
@@ -480,9 +480,9 @@ function Pairs({ W, H }: { W: number; H: number }) {
         right={{ agent: agentOf(on.b), name: on.b, theirs: true, line: `${plural(kills(on.b), "kill")}, ${plural(dies(on.b), "death")} in them` }}
         track={<>
           <div className="a-blocks" style={{ gridTemplateRows: `repeat(${rows}, ${size}px)`, gridAutoColumns: size }}>
-            {list.map((c) => <Block key={c.id} size={size} won={c.net > 0} onClick={() => tune({ key: "pairs", round: c.r.id, duel: String(c.duels.find((d) => d.player === on.a || d.player === on.b)!.i) })} tip={`${plural(c.duels.filter((d) => d.won).length, "kill")}, ${plural(c.duels.filter((d) => !d.won).length, "death")}|${c.zone} at ${clock(c.t, c.r.pt)}. ${M.roundName(c.r)}`} />)}
+            {list.map((c) => <Block key={c.id} size={size} won={c.net === 0 ? null : c.net > 0} onClick={() => tune({ key: "pairs", round: c.r.id, duel: String(c.duels.find((d) => d.player === on.a || d.player === on.b)!.i) })} tip={`${plural(c.duels.filter((d) => d.won).length, "kill")}, ${plural(c.duels.filter((d) => !d.won).length, "death")}|${c.zone} at ${clock(c.t, c.r.pt)}. ${M.roundName(c.r)}`} />)}
           </div>
-          <Walk className="a-stops a-pairs" label="Pairs" value={id(on)} onPick={(pair) => tune({ key: "pairs", pair })} items={all.map((x) => ({ key: id(x), name: <>{x.a}, {x.b}<em>{x.k} of {x.n}</em></> }))} /><Aside text="Filled: more kills than deaths." act={["All these rounds", () => show({ title: `${id(on)} in one fight`, rs: own.map((c) => c.r), t: (r) => Math.max(0, (own.find((c) => c.r === r)?.t ?? 2) - 1.5) })]} /></>}
+          <Walk className="a-stops a-pairs" label="Pairs" value={id(on)} onPick={(pair) => tune({ key: "pairs", pair })} items={all.map((x) => ({ key: id(x), name: <>{x.a}, {x.b}<em>{x.k} of {x.n}</em></> }))} /><Aside text={<Key items={[["won", "More kills"], ["lost", "More deaths"], ["even", "Even"]]} />} act={["All these rounds", () => show({ title: `${id(on)} in one fight`, rs: own.map((c) => c.r), t: (r) => Math.max(0, (own.find((c) => c.r === r)?.t ?? 2) - 1.5) })]} /></>}
       >
         <div className="a-insides">
           <div className="a-splits">

@@ -7,7 +7,7 @@ import { CHOICE_NAME, type EcoGame, type EcoRound } from "./analysis/economy";
 import { useFilm } from "./Film";
 import { cx, Fit } from "./ui/base";
 import { MapView, RoundLayer } from "./ui/map";
-import { cap, type Evidence } from "./kit";
+import { cap, Key, type Evidence } from "./kit";
 
 /** Every match on this map as one line of rounds. Rounds that belong are blocks, the others only keep their place. */
 export function Wall({ rs, chosen, onPick, onLook }: { rs: Round[]; chosen?: string | null; onPick: (r: Round) => void; onLook?: (r: Round) => void }) {
@@ -31,7 +31,7 @@ export function Wall({ rs, chosen, onPick, onLook }: { rs: Round[]; chosen?: str
           <span>{T.games[g].opp} <em>{day(T.games[g].date)}</em></span>
           {L.map((r) => (
             <button
-              key={r.id} className={cx("a-cell", !!r.w && "a-won", chosen === r.id && "a-on")} style={{ gridRow: 1, gridColumn: r.rn + 1 + (r.rn > 12 ? 1 : 0) }}
+              key={r.id} className={cx("a-cell", !!r.w && "a-won", !r.site && "a-low", chosen === r.id && "a-on")} style={{ gridRow: 1, gridColumn: r.rn + 1 + (r.rn > 12 ? 1 : 0) }}
               onClick={() => onPick(r)} onMouseEnter={() => onLook?.(r)} onFocus={() => onLook?.(r)} aria-label={`${M.roundName(r)}, ${r.w ? "won" : "lost"}`}
               data-tip={`Round ${r.rn}, ${r.sc[0]}:${r.sc[1]}|${r.w ? "Won" : "Lost"}${r.site ? `, plant at ${r.site}` : ", no plant"}`}
             >
@@ -43,6 +43,9 @@ export function Wall({ rs, chosen, onPick, onLook }: { rs: Round[]; chosen?: str
     </div>
   );
 }
+
+/** Reads the wall: the colors, the letter and the frame. */
+export const WallKey = ({ T, on }: { T: string; on: string }) => <><Key items={[["won", `${T} won`], ["lost", `${T} lost`], ["low", "Dark: no plant"], ["on", on]]} /><p className="a-soft">The letter is the site of the plant.</p></>;
 
 /** The rounds behind a statement: a picture of one, and all of them to choose from. */
 export function Proof({ e, close }: { e: Evidence; close: () => void }) {
@@ -78,7 +81,7 @@ export function Proof({ e, close }: { e: Evidence; close: () => void }) {
         {rs.length > 0 && (
           <>
             <Wall rs={rs} chosen={look?.id} onLook={setLook} onPick={(r) => go("MV", { ...e.params, round: r.id, t: second(r).toFixed(1) })} />
-            <p className="a-soft">Filled: {T} won the round. The letter is the site of the plant.</p>
+            <WallKey T={T} on="On the map" />
           </>
         )}
         {e.eco && <EcoList list={e.eco} />}
@@ -98,6 +101,7 @@ export function EcoList({ list }: { list: EcoRound[] }) {
   return (
     <>
       <p className="a-soft">{plural(list.length, "round")} on every map, {T} won {list.filter((r) => r.w).length}. Press one to see what both teams held.</p>
+      <Key items={[["won", `${T} won`], ["lost", `${T} lost`]]} />
       <div className="a-ecolist">
         {by.map(([g, L]) => (
           <div key={g.i}>
