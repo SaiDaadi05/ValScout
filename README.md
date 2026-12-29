@@ -35,6 +35,8 @@ Sky blue is our team, rose is the opponent; green and red only mean won and lost
 
 Every number opens the rounds behind it. A sign counts only when the rounds with it differ clearly from the rounds without it (90% ranges), and it says whether that still holds with the lineup the team plays now. With too few rounds the page says so, shows the rounds themselves and suggests nothing. Suggestions are marked *suggested* until staff edit or approve them. A gap shows what happened together, not that one caused the other.
 
+ValC9Scout reviews the past matches supplied for the event, the 2025 season for the VCT teams and 2025 to 2026 for Game Changers, and in use it would be pointed at current matches. The round count on the dark pages says which months and year its rounds come from.
+
 ### Filters
 
 The three opening pages have their matches at the top left, and everything else is a split. On the other pages the bar at the bottom shows the filters: map pages have matches, their buy and the opponent, and the Operator map has matches, the player, how they got it and the result. The detailed pages carry these over from page to page, with the rest under **All filters**.
