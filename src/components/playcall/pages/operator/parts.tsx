@@ -18,7 +18,7 @@ import { usePlaycall } from "../../PlaycallContext";
 /** How far a number can be trusted, the same mark everywhere: full, half, dashed, crossed out. */
 export function LevelMark({ level, word = true, size = 11 }: { level: Level; word?: boolean; size?: number }) {
   return (
-    <span className={cx("verd", level === "strong" && "held")} data-tip={`${LEVEL_NAME[level]}|${LEVEL_TEXT[level]}`}>
+    <span className={cx("verd", level === "strong" && "held")} tabIndex={word ? 0 : undefined} data-tip={`${LEVEL_NAME[level]}|${LEVEL_TEXT[level]}`}>
       <svg width={size} height={size} viewBox="0 0 12 12" aria-label={LEVEL_NAME[level]}>
         <circle
           cx="6"

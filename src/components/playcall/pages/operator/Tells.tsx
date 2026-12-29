@@ -83,7 +83,7 @@ export function TellsView() {
           )}
           {kind === "all" && <More n={tail ? 1 : list.length - live.length - record.length} open={tail} set={setTail} />}
         </div>
-        <p className="small" data-tip="How they were found|Every cue is tried on every question. The levels allow for the number of tries, so luck gets few through. Rounds in which the Operator had already shown itself do not count. For the check on later matches, tells are found again in the first half of the matches only.">
+        <p className="small" tabIndex={0} data-tip="How they were found|Every cue is tried on every question. The levels allow for the number of tries, so luck gets few through. Rounds in which the Operator had already shown itself do not count. For the check on later matches, tells are found again in the first half of the matches only.">
           {tried} cues tried, {tells.length} kept.
           {checks.length > 0 && " Checked on later matches: "}
           {checks.map(({ k, v }, i) => (
@@ -217,7 +217,7 @@ function OneTell({ x }: { x: Tell }) {
           </div>
           <div>
             <dt>Who sees it</dt>
-            <dd data-tip={`${SIGHT_NAME[x.sight]}|${SIGHT_TEXT[x.sight]}`}>
+            <dd tabIndex={0} data-tip={`${SIGHT_NAME[x.sight]}|${SIGHT_TEXT[x.sight]}`}>
               {SIGHT_NAME[x.sight]}
               {x.sight !== "record" && x.noticed < 1 && `, in ${pct(Math.round(x.noticed * all.length), all.length)}% of these`}
             </dd>
@@ -231,7 +231,7 @@ function OneTell({ x }: { x: Tell }) {
           {x.open && x.open.n > x.c.a.n && (
             <div>
               <dt>Every round</dt>
-              <dd data-tip="Every round with this cue|Also those without an Operator, which nobody can tell apart unless the Operator is known">
+              <dd tabIndex={0} data-tip="Every round with this cue|Also those without an Operator, which nobody can tell apart unless the Operator is known">
                 {x.open.k} of {x.open.n}, also counting rounds with no Operator
               </dd>
             </div>

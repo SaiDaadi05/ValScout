@@ -301,7 +301,7 @@ function Broadcast({ r }: { r: Round }) {
           <Track r={r} play={play} stops={stops} seek={seek} slim={quiet} sel={sel} />
           <div className="a-say">
             <p key={stop?.name ?? "now"} className={stop ? "a-on" : undefined}>{stop ? stop.text : tell.caption(r, play.t)}</p>
-            <span data-tip="An estimate|From the time, players alive, the spike and the gap between both buys. Fitted on recorded pro rounds.">{L.T} win chance {theirChance}%, estimated</span>
+            <span tabIndex={0} data-tip="An estimate|From the time, players alive, the spike and the gap between both buys. Fitted on recorded pro rounds.">{L.T} win chance {theirChance}%, estimated</span>
           </div>
           <div className="a-tools">
             <button className="a-key" aria-pressed={tour !== null} onClick={startTour} data-tip="Jumps from one key moment to the next|K">{tour !== null ? `Moment ${tour + 1} of ${stops.length}. Stop` : "Play the key moments"}</button>

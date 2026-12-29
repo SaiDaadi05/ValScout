@@ -58,6 +58,9 @@ const FIVE = () => [0, 1, 2, 3, 4];
 /** Half the width of a name, in font sizes. Capitals are wider. */
 const broad = (name: string) => [...name].reduce((n, x) => n + (/[A-Z0-9]/.test(x) ? 0.36 : 0.28), 0);
 
+/** A name on the map says so when most of the positions behind it are estimated. */
+const named = (name: string, estimated: number) => (estimated > 0.5 ? `${name} (est.)` : name);
+
 /** The five where they usually are at one moment. Portraits move apart until every name can be read. */
 export function Team({ rs, t, only, onPick, ours }: { rs: Round[]; t: number; only?: string | null; onPick?: (name: string) => void; ours?: boolean }) {
   const { V, M } = usePlaycall();
@@ -71,7 +74,7 @@ export function Team({ rs, t, only, onPick, ours }: { rs: Round[]; t: number; on
     const r = size * 1.2 * unit;
     const tall = 2 * r + 1.5 * text;
     const out = V.formation(rs, t, only ? [only] : own.lineup, 0).flatMap((f) =>
-      f.spots[0] ? [{ f, spot: f.spots[0], u: f.spots[0].u, v: f.spots[0].v, half: Math.max(r, broad(f.name) * text) }] : [],
+      f.spots[0] ? [{ f, spot: f.spots[0], u: f.spots[0].u, v: f.spots[0].v, half: Math.max(r, broad(named(f.name, f.spots[0].estimated)) * text) }] : [],
     );
     const letter = { half: 0.8 * unit, tall: 1.4 * unit };
     // small pushes along the shorter way out, until nothing covers anything
@@ -106,7 +109,7 @@ export function Team({ rs, t, only, onPick, ours }: { rs: Round[]; t: number; on
       v={v}
       agent={M.agentNow(own, f.name)}
       color={ours ? OUR : OPP}
-      label={f.name}
+      label={named(f.name, spot.estimated)}
       size={size}
       selected={only === f.name}
       onClick={onPick && (() => onPick(f.name))}

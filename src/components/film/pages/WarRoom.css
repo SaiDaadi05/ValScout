@@ -225,6 +225,9 @@
       }
     }
   }
+  & .a-seenote {
+    font-size: 15px;
+  }
   & .a-goes {
     display: flex;
     width: 100%;

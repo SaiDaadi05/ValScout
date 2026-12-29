@@ -304,6 +304,7 @@ function See({ W }: { W: number }) {
           <ul className="a-fewlist">{rs.map((r) => <li key={r.id}><button onClick={() => go("MV", { round: r.id, t: String(s.t) })}><b>{M.roundName(r)}</b><span>{r.site ? `plant at ${r.site}` : "no plant"}, {r.w ? "won" : "lost"}</span></button></li>)}</ul>
         )}
         {rs.length > 0 && a.enough && <p className="a-soft">{T} win {won} of {a.n}.{a.plant !== null && ` The spike is usually down at ${clock(a.plant)}.`}</p>}
+        {view && <p className="a-soft a-seenote">Counts only players a defender had a clear line to by then. Smokes and where people look are not in the records.</p>}
         {loose && loose.n > a.n && <button className="a-link" onClick={() => set(loose.s)}>Leave out {loose.what === "the first fight" ? loose.what : loose.what === "Mid" ? "Mid" : `${loose.what}`} and {loose.n} rounds fit</button>}
         {call && alike && a.enough && !a.none && (
           <div className="a-ourcall">
@@ -318,7 +319,7 @@ function See({ W }: { W: number }) {
       <footer className="a-seefoot">
         <Walk label="Clock" value={String(s.t)} onPick={(k) => set({ ...s, t: +k })} items={situations.times.map((t) => ({ key: String(t), name: clock(t) }))} />
         <Walk label="First kill" value={FIGHTS.find((f) => f.v === s.fight)!.key} onPick={(k) => set({ ...s, fight: FIGHTS.find((f) => f.key === k)!.v })} items={FIGHTS.map((f) => ({ key: f.key, name: f.name(attack), off: situations.match(pool, { ...s, fight: f.v }, view).length === 0 }))} />
-        <Walk label="Who counts" value={view ? "see" : "all"} onPick={(k) => setView(k === "see")} items={[{ key: "see", name: "Only who can be seen", tip: "Players a defender had a clear line to by then|Smokes and where people look are not in the records" }, { key: "all", name: "Everyone" }]} />
+        <Walk label="Who counts" value={view ? "see" : "all"} onPick={(k) => setView(k === "see")} items={[{ key: "see", name: "Only who can be seen" }, { key: "all", name: "Everyone" }]} />
         <Walk className="a-presets" label="Start from" value={now} onPick={(k) => set(presets.find((p) => p.name === k)!.s)} items={presets.map((p) => ({ key: p.name, name: p.name, off: !situations.match(pool, p.s, view).length }))} />
         <button className="a-link" onClick={() => set({ t: 20, near: {}, fight: null })}>Forget all of it</button>
         

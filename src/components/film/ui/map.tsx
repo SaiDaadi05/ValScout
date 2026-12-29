@@ -322,7 +322,7 @@ export function Formation({ rs, t, names, r = 19, color, min = 0, selected, onPi
       .flatMap((f) => f.spots.slice(0, second ? 2 : 1).map((c, i) => ({ f, c, i })))
       .filter((x) => x.c.n / x.f.n >= min)
       .sort((a, b) => a.i - b.i || b.c.n / b.f.n - a.c.n / a.f.n)
-      .map((x) => ({ ...x, at: place(x.c), label: labels ? [x.i ? "" : x.f.name, counts ? `${x.c.n}/${x.f.n}` : ""].filter(Boolean).join(" ") || null : null }));
+      .map((x) => ({ ...x, at: place(x.c), label: labels ? [x.i ? "" : x.f.name, counts ? `${x.c.n}/${x.f.n}` : "", x.c.estimated > 0.5 ? "(est.)" : ""].filter(Boolean).join(" ") || null : null }));
   }, [V, rs, t, list, r, min, second, labels, counts, everyone]);
   const side = nameSides(items.map((x) => ({ x: x.at.u * 1000, y: x.at.v * 1000, name: x.label })), r, size);
   return items.map(({ f, c, i, at, label }, k) => (

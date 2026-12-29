@@ -100,7 +100,7 @@ export function Trust({ v, word = true }: { v: Verdict; word?: boolean }) {
   const strong = v === "held" || v === "lean";
   const since = M.them.since?.text ?? null;
   return (
-    <span className={cx("trust", `is-${v}`)} data-tip={`${trustWord(v, since)}|${trustText(v, since)}`}>
+    <span className={cx("trust", `is-${v}`)} tabIndex={0} data-tip={`${trustWord(v, since)}|${trustText(v, since)}`}>
       <svg viewBox="0 0 12 12" aria-hidden>
         <circle
           cx="6"

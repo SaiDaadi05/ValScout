@@ -1,6 +1,7 @@
 "use client";
 
-import { Component, useRef, useState, type CSSProperties, type ErrorInfo, type PointerEvent, type ReactNode } from "react";
+import { Component, useId, useRef, useState, type CSSProperties, type ErrorInfo, type FocusEvent, type PointerEvent, type ReactNode } from "react";
+import { describe, focusedTip } from "../playcall/tips";
 import { FilmProvider, useFilmNav, useFilmSet, type FilmSet } from "./Film";
 import { Frame } from "./Frame";
 import { useSize } from "./ui/base";
@@ -48,22 +49,55 @@ const Note = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-/** Shows the text of data-tip="Title|more" next to the pointer. */
+/** Shows the text of data-tip="Title|more" next to the pointer, or next to what has the keyboard focus. */
 function Tips({ children, s }: { children: ReactNode; s: number }) {
   const [tip, set] = useState<{ x: number; y: number; text: string; right: boolean; low: boolean } | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLDivElement>(null);
+  // what the keyboard is on: its words stay until the focus moves on
+  const held = useRef<{ at: Element; release: () => void } | null>(null);
+  const drop = () => {
+    held.current?.release();
+    held.current = null;
+    set(null);
+  };
+  /** Below the focused element, or above it near the lower edge, so the element itself stays in sight. */
+  const beside = () => {
+    const at = held.current?.at;
+    const text = at?.isConnected ? at.getAttribute("data-tip") : null;
+    if (!at || !text) return drop();
+    const [b, r] = [root.current!.getBoundingClientRect(), at.getBoundingClientRect()];
+    const right = r.left - b.left > b.width * 0.66;
+    const low = r.bottom - b.top > b.height * 0.8;
+    // 8 away from the element, given how far from x and y the box is drawn
+    const x = right ? (r.right - b.left) / s + 12 : (r.left - b.left) / s - 16;
+    const y = low ? Math.max(90, (r.top - b.top) / s + 2) : (r.bottom - b.top) / s - 8;
+    set({ x, y, text, right, low });
+  };
   const move = (e: PointerEvent) => {
     const el = e.buttons ? null : (e.target as Element).closest?.("[data-tip]");
     const text = el?.getAttribute("data-tip");
-    if (!text) return set((t) => (t ? null : t));
+    if (!text) return held.current ? beside() : set((t) => (t ? null : t));
     const b = root.current!.getBoundingClientRect();
     const [x, y] = [(e.clientX - b.left) / s, (e.clientY - b.top) / s];
     set({ x, y, text, right: x > (b.width / s) * 0.66, low: y > (b.height / s) * 0.8 });
   };
+  const focus = (e: FocusEvent) => {
+    drop();
+    const at = focusedTip(e.target);
+    const text = at?.getAttribute("data-tip");
+    if (!at || !text) return;
+    held.current = { at, release: describe(e.target, note.current!, text) };
+    beside();
+  };
   const [head, more] = tip?.text.split("|") ?? [];
   return (
-    <div ref={root} className="a-tips" onPointerMove={move} onPointerLeave={() => set(null)} onPointerDown={() => set(null)}>
+    <div
+      ref={root} className="a-tips" onPointerMove={move} onPointerLeave={() => (held.current ? beside() : set(null))} onPointerDown={drop}
+      onFocus={focus} onBlur={drop} onClick={() => held.current && drop()} onKeyDown={(e) => e.key === "Escape" && drop()}
+    >
       {children}
+      <div ref={note} id={useId()} hidden />
       {tip && (
         <div className="film-tip" style={{ left: tip.right ? undefined : tip.x + 16, right: tip.right ? `calc(100% - ${tip.x - 12}px)` : undefined, top: tip.low ? undefined : tip.y + 16, bottom: tip.low ? `calc(100% - ${tip.y - 10}px)` : undefined }}>
           {more ? <b>{head}</b> : head}

@@ -184,7 +184,7 @@ function Line({ a }: { a: Answer }) {
   return (
     <li>
       <b>{a.text}</b>
-      <em data-tip={`${BASIS_NAME[a.basis]}|${BASIS_TEXT[a.basis]}`} className={a.basis}>
+      <em tabIndex={p ? undefined : 0} data-tip={`${BASIS_NAME[a.basis]}|${BASIS_TEXT[a.basis]}`} className={a.basis}>
         {BASIS_NAME[a.basis]}
         {p && (
           <button className="link" onClick={() => proof(a.text, p.rounds.filter((o) => !o.r.w), p.rounds.filter((o) => o.r.w), { sub: "Fits: they lost the round", base: pct(p.c.b.k, p.c.b.n) })}>

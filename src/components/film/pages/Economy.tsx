@@ -109,7 +109,7 @@ function Next({ m }: { m: Money }) {
         <p className="a-soft">What just happened?</p>
         <Walk down label="What just happened" value={S.key} onPick={(k) => (setPick(null), tune({ situation: k, room: "next" }))} items={SITUATIONS.map((x) => ({ key: x.key, name: x.name }))} />
         {known.n >= 20 && (
-          <p className="a-soft a-known" data-tip="Tested on matches left out of the count|Always naming their most common buy would be right that often too">
+          <p className="a-soft a-known" tabIndex={0} data-tip="Tested on matches left out of the count|Always naming their most common buy would be right that often too">
             The last result and their credits name the next buy in <b>{known.right} of {known.n}</b> rounds on {side === "att" ? "attack" : "defense"}. Always naming the same buy: {known.guess}.
           </p>
         )}

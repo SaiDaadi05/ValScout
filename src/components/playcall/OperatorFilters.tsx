@@ -99,7 +99,7 @@ function Filters({ on }: { on: boolean }) {
           </span>
         )}
       </span>
-      <span className={cx("count", any && "op-narrow")} data-tip={any ? "Counted on part of the season|Every number on these views uses only the rounds that pass the filters" : undefined}>
+      <span className={cx("count", any && "op-narrow")} tabIndex={any ? 0 : undefined} data-tip={any ? "Counted on part of the season|Every number on these views uses only the rounds that pass the filters" : undefined}>
         {any ? `Only ${B.op.length} of ${op.length} Operator rounds` : plural(B.op.length, "Operator round")}
       </span>
       {any && (
