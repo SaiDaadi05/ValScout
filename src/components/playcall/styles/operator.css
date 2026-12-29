@@ -1681,35 +1681,4 @@
   }
 
   /* what other pages say about it */
-  .op-face {
-    position: relative;
-    flex: none;
-  }
-  .op-face i {
-    position: absolute;
-    right: -5px;
-    bottom: -2px;
-    display: grid;
-    place-items: center;
-    width: 21px;
-    height: 21px;
-    border-radius: 50%;
-    background: var(--bg);
-  }
-  .call-row.op-call {
-    cursor: default;
-  }
-  .op-call-mark {
-    display: grid;
-    place-items: center;
-    color: var(--ink2);
-  }
-  .op-call > button {
-    text-align: left;
-  }
-  .op-call > button:hover b {
-    text-decoration: underline;
-    text-decoration-color: var(--ink3);
-    text-underline-offset: 4px;
-  }
 }

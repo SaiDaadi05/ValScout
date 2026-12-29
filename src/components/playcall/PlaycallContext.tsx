@@ -10,6 +10,7 @@ import type { CuePart } from "@/lib/playcall/cues";
 import type { AttDef, Read } from "@/lib/playcall/reads";
 import { createEngine, EVERY_ROUND, type Engine, type RoundFilter } from "@/lib/playcall/engine";
 import type { MatchData } from "@/lib/playcall/types";
+import { pageAt } from "../film/names";
 import { forget } from "./rounds/kept";
 import { useStored } from "./useStored";
 
@@ -53,8 +54,10 @@ interface Saved {
   notes: Record<string, string>;
   /** our players' spots staff moved on the Counters map, by plan and player */
   spots: Record<string, { u: number; v: number }>;
+  /** what else the pages keep with the plan: chosen threats, lines of the brief */
+  bag: Record<string, unknown>;
 }
-const NOTHING: Saved = { calls: {}, plan: null, own: [], notes: {}, spots: {} };
+const NOTHING: Saved = { calls: {}, plan: null, own: [], notes: {}, spots: {}, bag: {} };
 
 /** Where a page opens: the read, start, site, player or moment another page pointed at. */
 export interface Focus {
@@ -97,6 +100,9 @@ interface Frame {
   note: (id: string, text: string) => void;
   spots: Record<string, { u: number; v: number }>;
   move: (id: string, to: { u: number; v: number }) => void;
+  reorder: (ids: string[]) => void;
+  bag: <T>(key: string, first: T) => T;
+  put: (key: string, value: unknown) => void;
 }
 
 const Ctx = createContext<Frame | null>(null);
@@ -172,7 +178,14 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
       if (Object.keys(patch).length) forget(href);
       setEvidence(null);
       // leaving from an open drawer takes the place of its history entry
-      const to = patch.round ? `${href}?r=${patch.round.id}&t=${Math.round(patch.round.t)}` : href;
+      const q = new URLSearchParams();
+      if (patch.round) {
+        q.set("r", patch.round.id);
+        q.set("t", String(Math.round(patch.round.t)));
+      } else if (pageAt(href))
+        // these pages open what their address says
+        for (const k of ["read", "player"] as const) if (patch[k]) q.set(k, patch[k]);
+      const to = q.size ? `${href}?${q}` : href;
       if (pushed.current) router.replace(to);
       else router.push(to);
       pushed.current = false;
@@ -200,6 +213,9 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
   const addOwn = useCallback((x: OwnRead) => update((s) => ({ ...s, own: [...s.own, x], plan: [...plan, x.id] })), [update, plan]);
   const note = useCallback((id: string, text: string) => update((s) => ({ ...s, notes: { ...s.notes, [id]: text } })), [update]);
   const move = useCallback((id: string, to: { u: number; v: number }) => update((s) => ({ ...s, spots: { ...s.spots, [id]: to } })), [update]);
+  const reorder = useCallback((ids: string[]) => update((s) => ({ ...s, plan: ids })), [update]);
+  const bag = useCallback(<T,>(id: string, first: T): T => (saved.bag[id] as T) ?? first, [saved.bag]);
+  const put = useCallback((id: string, value: unknown) => update((s) => ({ ...s, bag: { ...s.bag, [id]: value } })), [update]);
   const resetPlan = useCallback(() => update(() => NOTHING), [update]);
 
   const shown = evidence?.on === `${path}|${key}` ? evidence.e : null;
@@ -232,6 +248,9 @@ export function PlaycallProvider({ children }: { children: ReactNode }) {
     note,
     spots: saved.spots,
     move,
+    reorder,
+    bag,
+    put,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

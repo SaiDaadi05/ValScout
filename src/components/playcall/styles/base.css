@@ -332,11 +332,6 @@
   .act.quiet:hover {
     background: #2b4064;
   }
-  .greyed .hero,
-  .greyed .reading,
-  .greyed .say {
-    color: var(--ink3);
-  }
   h1 {
     font-size: 34px;
     line-height: 1.12;
@@ -588,11 +583,6 @@
   }
 
   /* ---- teams */
-  .person.plain.on {
-    background: #eaf0f9;
-    border-color: #eaf0f9;
-    color: #0a1220;
-  }
   .answers {
     width: 100%;
     display: grid;
@@ -630,9 +620,5 @@
     font-size: 18px;
     font-variant-numeric: tabular-nums;
     text-align: right;
-  }
-
-  .round-side {
-    overflow-y: auto;
   }
 }

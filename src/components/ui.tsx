@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { ACCENT, rem } from "@/lib/format";
+import { rem } from "@/lib/format";
 
 const ICONS: Record<string, ReactNode> = {
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
@@ -190,34 +190,6 @@ export function Toggle({ on, onClick, color, children }: { on: boolean; onClick:
       <span className="h-2 w-2 rounded-full" style={{ background: on ? color : "#33496a" }} />
       {children}
     </button>
-  );
-}
-
-/** Small vertical histogram. */
-export function MiniBars({ values, labels, color = ACCENT, height = 64, highlight }: { values: number[]; labels?: string[]; color?: string; height?: number; highlight?: number }) {
-  const max = Math.max(1, ...values);
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-end gap-[3px]" style={{ height: rem(height) }}>
-        {values.map((v, i) => (
-          <div
-            key={i}
-            title={labels ? `${labels[i]}: ${v}` : String(v)}
-            className="flex-1 rounded-t-sm"
-            style={{ height: `${Math.max(2, (v / max) * 100)}%`, background: color, opacity: highlight === undefined || highlight === i ? 1 : 0.35 }}
-          />
-        ))}
-      </div>
-      {labels && (
-        <div className="flex gap-[3px] text-[0.625rem] text-slate-500">
-          {labels.map((l, i) => (
-            <span key={i} className="flex-1 truncate text-center">
-              {l}
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 

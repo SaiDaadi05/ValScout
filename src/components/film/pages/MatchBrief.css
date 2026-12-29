@@ -1,0 +1,405 @@
+.film {
+  & .a-mb {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  & .a-mbbar {
+    flex: none;
+    height: 44px;
+    padding: 2px var(--a-pad) 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    z-index: 12;
+    & nav {
+      display: flex;
+      align-items: baseline;
+      gap: 22px;
+      font-size: 16px;
+    }
+    & .a-take {
+      font-size: 20px;
+      padding: 6px 14px 7px;
+    }
+  }
+  & .a-came .a-mbbar {
+    margin-top: 22px;
+  }
+  & .a-mbpage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  & .a-poster5 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 76%, transparent);
+    &.a-side {
+      mask-image: linear-gradient(to left, transparent, #000 60px);
+    }
+  }
+  & .a-mbtitle {
+    position: absolute;
+    left: var(--a-pad);
+    top: 4px;
+    z-index: 9;
+    font-size: 118px;
+    font-weight: 900;
+    text-shadow: 0 0 34px var(--a-bg), 0 0 10px var(--a-bg);
+    pointer-events: none;
+  }
+  & .a-mbmeta {
+    position: absolute;
+    right: var(--a-pad);
+    top: 14px;
+    width: 330px;
+    z-index: 9;
+    text-align: right;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--a-soft);
+    text-shadow: 0 0 12px var(--a-bg), 0 0 4px var(--a-bg);
+    & span {
+      display: block;
+      margin-top: 8px;
+      color: var(--a-ink);
+    }
+  }
+  & .a-mbnames {
+    position: absolute;
+    left: var(--a-pad);
+    right: var(--a-pad);
+    display: grid;
+    z-index: 9;
+    & button {
+      text-align: center;
+      align-self: start;
+      & h1 {
+        font-size: 54px;
+        line-height: 66px;
+        text-shadow: 0 0 20px var(--a-bg);
+      }
+      & p {
+        font-size: 16.5px;
+        line-height: 1.3;
+        & span {
+          color: var(--a-soft);
+        }
+      }
+      &.a-star h1 {
+        font-size: 70px;
+        color: var(--a-them);
+      }
+      &:hover h1 {
+        text-decoration: underline;
+        text-decoration-thickness: 2px;
+        text-underline-offset: 6px;
+      }
+    }
+  }
+  & .a-remember {
+    position: absolute;
+    left: var(--a-pad);
+    right: var(--a-pad);
+    bottom: 0;
+    display: grid;
+    align-content: center;
+    gap: 6px 40px;
+    & section {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      & .a-of {
+        font-size: 24px;
+      }
+      & h2 {
+        font-size: 33px;
+        font-weight: 850;
+        color: var(--a-us);
+        margin-bottom: 5px;
+        &.a-longer {
+          font-size: 27px;
+        }
+      }
+      & p {
+        font-size: 16px;
+        line-height: 1.32;
+      }
+    }
+    & > p {
+      grid-column: 1 / -1;
+      font-size: 15px;
+    }
+  }
+
+  /* ---- calls */
+  & .a-mbcalls {
+    padding: 0 var(--a-pad);
+    & section {
+      & > h2 {
+        font-size: 30px;
+        height: 34px;
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+      }
+      & > div {
+        display: grid;
+        gap: 28px;
+      }
+      & > p {
+        font-size: 18px;
+      }
+    }
+    & article {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      min-width: 0;
+      & > div:last-child {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 6px;
+        justify-items: start;
+        & p {
+          font-size: 16.5px;
+          line-height: 1.3;
+        }
+        & button:hover {
+          text-decoration: underline;
+          text-underline-offset: 4px;
+        }
+      }
+      & h1 {
+        font-size: 44px;
+        font-weight: 900;
+        color: var(--a-us);
+        &.a-longer {
+          font-size: 34px;
+        }
+      }
+      &.a-tight {
+        gap: 14px;
+        & > div:last-child {
+          gap: 3px;
+          & p {
+            font-size: 15px;
+            line-height: 1.22;
+          }
+        }
+        & h1 {
+          font-size: 32px;
+          &.a-longer {
+            font-size: 26px;
+          }
+        }
+      }
+    }
+    & footer {
+      position: absolute;
+      left: var(--a-pad);
+      right: var(--a-pad);
+      bottom: 10px;
+      border-top: 1px solid var(--a-line);
+      padding-top: 10px;
+      & > div {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 24px;
+        & button {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          text-align: left;
+          font-size: 15.5px;
+          line-height: 1.25;
+          color: var(--a-soft);
+          & b {
+            display: block;
+            font: 800 23px/1 var(--a-big);
+            color: var(--a-ink);
+          }
+          &:hover span {
+            color: var(--a-ink);
+          }
+        }
+      }
+      & > p {
+        margin-top: 8px;
+        font-size: 14.5px;
+        color: var(--a-soft);
+      }
+    }
+  }
+
+  /* ---- a card per player */
+  & .a-mbwho {
+    position: absolute;
+    left: var(--a-pad);
+    bottom: 18px;
+    z-index: 9;
+    text-shadow: 0 0 18px var(--a-bg);
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 40px -60px -18px -44px;
+      background: linear-gradient(transparent, var(--a-bg) 88%);
+      mask-image: linear-gradient(to left, transparent, #000 90px);
+    }
+    & h1 {
+      font-weight: 900;
+      line-height: 0.8;
+      color: var(--a-us);
+      white-space: nowrap;
+    }
+    & p {
+      font-size: 18px;
+      margin-top: 14px;
+      max-width: 460px;
+    }
+  }
+  & .a-mbjobs {
+    position: absolute;
+    right: var(--a-pad);
+    top: 8px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    & > h1 {
+      font-size: 60px;
+      font-weight: 900;
+    }
+    & ul {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+    }
+    & li {
+      display: grid;
+      grid-template-columns: 112px 1fr;
+      border-top: 1px solid var(--a-line);
+      padding-top: 8px;
+      & > span {
+        font: 800 28px/1 var(--a-big);
+        color: var(--a-soft);
+      }
+      & h2 {
+        font-size: 44px;
+        font-weight: 900;
+        color: var(--a-us);
+        margin: 1px 0 3px;
+      }
+      & p {
+        font-size: 17px;
+        line-height: 1.3;
+      }
+    }
+  }
+  & .a-mbmeet {
+    flex: none;
+    display: flex;
+    gap: 30px;
+    align-items: center;
+    border-top: 1px solid var(--a-line);
+    padding-top: 6px;
+    & > div:last-child {
+      display: grid;
+      gap: 12px;
+      flex: 1;
+      & p {
+        font-size: 17px;
+        line-height: 1.38;
+        & b {
+          display: block;
+          font: 850 30px/1.05 var(--a-big);
+          margin-bottom: 2px;
+        }
+      }
+      & nav {
+        display: flex;
+        gap: 22px;
+      }
+    }
+  }
+  & .a-mbexpect {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 16px;
+    color: var(--a-soft);
+    & i {
+      font-style: normal;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+  }
+}
+
+/* every page of the brief on one sheet each, kept outside the window until somebody prints */
+@page film-brief {
+  size: A4 landscape;
+  margin: 0;
+}
+.film-paper {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  & .no-print {
+    display: none !important;
+  }
+}
+.film-sheet {
+  position: relative;
+  width: 297mm;
+  height: 209.8mm;
+  overflow: hidden;
+  background: #0b0b0c;
+  & .a-mbpage {
+    margin: 26px 0 10px;
+  }
+  & > .film {
+    width: 1600px;
+    height: 1131px;
+    transform: scale(0.7016);
+  }
+}
+@media print {
+  body:has(> .film-paper):not(:has(.app-present.printing)) > :not(.film-paper),
+  body:has(.app-present.printing) > .film-paper {
+    display: none !important;
+  }
+  .film-paper {
+    page: film-brief;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    visibility: visible;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .film-sheet {
+    break-after: page;
+    break-inside: avoid;
+    &:last-child {
+      break-after: auto;
+    }
+  }
+}

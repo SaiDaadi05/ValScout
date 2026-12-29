@@ -78,6 +78,11 @@
     height: 60px;
     padding: 0 24px;
     border-bottom: 1px solid var(--hl);
+    /* one surface with the dark pages below it */
+    &.on-film {
+      background: #0b0b0c;
+      border-bottom-color: #232222;
+    }
   }
   &.app-foot {
     z-index: 40;
@@ -529,30 +534,4 @@
     }
   }
   /* the call sheet prints whole, over as many sheets as it takes */
-  .stage-box:has(.sheet-body) {
-    height: auto !important;
-    overflow: visible !important;
-    break-inside: auto;
-
-    .pc.stage {
-      position: static;
-      height: auto !important;
-      transform: none !important;
-      zoom: var(--k);
-    }
-    .stage-page,
-    .stage-page > *,
-    .sheet-body {
-      display: block;
-      height: auto;
-      overflow: visible;
-    }
-    .call,
-    .sheet-group {
-      break-inside: avoid;
-    }
-    .sheet-group {
-      break-after: avoid;
-    }
-  }
 }

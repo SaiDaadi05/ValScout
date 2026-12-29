@@ -1,0 +1,368 @@
+.film {
+  & .a-wr {
+    position: absolute;
+    inset: 0;
+    --a-foot: 118px;
+  }
+  & .a-poster {
+    animation: a-in 0.35s;
+    &.a-crowd {
+      bottom: var(--a-foot);
+    }
+  }
+  & .a-postermap {
+    position: absolute;
+    right: 0;
+    top: 6px;
+    bottom: calc(var(--a-foot) + 4px);
+  }
+  & .a-postergun {
+    position: absolute;
+    right: -3%;
+    & p {
+      font-size: 15px;
+      color: var(--a-soft);
+      text-align: right;
+      padding-right: 74px;
+      margin-top: 10px;
+    }
+  }
+  & .a-op {
+    position: absolute;
+    z-index: 8;
+  }
+  & .a-threat {
+    position: absolute;
+    left: var(--a-pad);
+    top: 72px;
+    bottom: calc(var(--a-foot) + 22px);
+    width: 56%;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    animation: a-in 0.3s;
+    pointer-events: none;
+    & button {
+      pointer-events: auto;
+    }
+    & h1 {
+      font-weight: 900;
+      line-height: 0.86;
+      letter-spacing: -0.02em;
+      max-width: 8.2em;
+      text-shadow: 0 0 22px #0b0b0c;
+    }
+    & > div {
+      display: flex;
+      align-items: flex-end;
+      gap: 26px;
+      margin-top: auto;
+      & .a-of {
+        font-size: 44px;
+        & b {
+          font-size: 3.4em;
+        }
+      }
+      & p {
+        max-width: 440px;
+        text-wrap: pretty;
+        font-size: 17px;
+        line-height: 1.42;
+        padding-bottom: 6px;
+        color: var(--a-soft);
+        text-shadow: 0 0 8px #0b0b0c, 0 0 8px #0b0b0c;
+        & b {
+          color: var(--a-ink);
+          font-weight: 650;
+        }
+      }
+    }
+    & nav {
+      display: flex;
+      align-items: baseline;
+      gap: 26px;
+    }
+  }
+  & .a-ourmove {
+    font: 800 33px/1.05 var(--a-big);
+    color: var(--a-us);
+    display: flex;
+    align-items: baseline;
+    text-shadow: 0 0 12px #0b0b0c, 0 0 12px #0b0b0c;
+    & span {
+      font: 400 16px/1 "Sofia Sans", sans-serif;
+      color: var(--a-soft);
+      margin-right: 12px;
+      flex: none;
+    }
+    & b {
+      font-weight: inherit;
+      max-width: 15em;
+      text-wrap: balance;
+    }
+  }
+  & .a-posters {
+    position: absolute;
+    left: var(--a-pad);
+    right: var(--a-pad);
+    bottom: 14px;
+    height: calc(var(--a-foot) - 22px);
+    display: flex;
+    gap: 20px;
+    z-index: 11;
+    & button {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      color: var(--a-soft);
+      border-top: 2px solid var(--a-line);
+      transition: flex-grow 0.3s var(--a-ease), color 0.15s;
+      position: relative;
+      & .a-face,
+      & .a-mini {
+        width: 64px;
+        height: 64px;
+        opacity: 0.6;
+      }
+      & b {
+        display: block;
+        font: 650 20px/1.02 var(--a-big);
+        text-wrap: balance;
+      }
+      & em {
+        display: block;
+        font-style: normal;
+        font-size: 14px;
+        color: var(--a-us);
+        margin-top: 3px;
+      }
+      & kbd {
+        display: none;
+      }
+      &:hover {
+        color: var(--a-ink);
+      }
+      &[aria-pressed="true"] {
+        flex-grow: 1.35;
+        color: var(--a-ink);
+        border-color: var(--a-ink);
+        & .a-face,
+        & .a-mini {
+          opacity: 1;
+        }
+        & b {
+          font-size: 25px;
+          font-weight: 850;
+        }
+      }
+    }
+  }
+  & .a-mini {
+    flex: none;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    font: 900 40px/1 var(--a-big);
+  }
+  & .a-allrounds {
+    position: absolute;
+    right: var(--a-pad);
+    top: 22px;
+    font-size: 15px;
+    color: var(--a-soft);
+    z-index: 12;
+  }
+
+  /* ---- what do you see */
+  & .a-seeing {
+    position: absolute;
+    inset: 0;
+  }
+  & .a-seemap {
+    position: absolute;
+    left: 24px;
+    top: 52px;
+    bottom: 104px;
+    display: flex;
+  }
+  & .a-zone,
+  & .a-counter {
+    cursor: pointer;
+  }
+  & .a-counter:hover circle {
+    stroke: var(--a-ink);
+  }
+  & .a-answer {
+    position: absolute;
+    left: 54%;
+    right: var(--a-pad);
+    top: 34px;
+    bottom: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 14px;
+    & h1 {
+      font-size: 50px;
+      font-weight: 850;
+      line-height: 0.95;
+    }
+    & .a-of {
+      font-size: 56px;
+    }
+    & .a-under {
+      font-size: 18px;
+      color: var(--a-soft);
+      & b {
+        color: var(--a-ink);
+      }
+    }
+  }
+  & .a-goes {
+    display: flex;
+    width: 100%;
+    gap: 3px;
+    & button {
+      flex-basis: 0;
+      min-width: 54px;
+      height: 42px;
+      background: #2b2a29;
+      font: 600 20px/1 var(--a-big);
+      color: var(--a-ink);
+      white-space: nowrap;
+      padding: 0 8px;
+      text-align: left;
+      & b {
+        font-weight: 850;
+      }
+      &.a-lead {
+        background: var(--a-them);
+        color: #1b0b0e;
+      }
+      &:hover {
+        outline: 2px solid var(--a-ink);
+      }
+    }
+  }
+  & .a-fewlist {
+    width: 100%;
+    & button {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      border-top: 1px solid var(--a-line);
+      min-height: 40px;
+      align-items: center;
+      font-size: 16px;
+      color: var(--a-soft);
+      & b {
+        font: 750 22px/1 var(--a-big);
+        color: var(--a-ink);
+      }
+      &:hover b {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    }
+  }
+  & .a-ourcall {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    border-top: 1px solid var(--a-line);
+    padding-top: 14px;
+    width: 100%;
+    & span {
+      font-size: 15px;
+      color: var(--a-soft);
+    }
+    & h2 {
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--a-us);
+    }
+    & p {
+      font-size: 17px;
+    }
+  }
+  & .a-seefoot {
+    position: absolute;
+    left: var(--a-pad);
+    right: var(--a-pad);
+    bottom: 14px;
+    height: 80px;
+    border-top: 1px solid var(--a-line);
+    padding-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0 30px;
+    & .a-presets {
+      flex: 1 1 70%;
+    }
+  }
+}
+@container (max-height: 760px) {
+  .film {
+    & .a-wr {
+      --a-foot: 96px;
+    }
+    & .a-threat {
+      top: 58px;
+      bottom: calc(var(--a-foot) + 12px);
+      gap: 9px;
+      & > div .a-of {
+        font-size: 34px;
+      }
+      & > div p {
+        font-size: 16px;
+      }
+    }
+    & .a-posters button b {
+      font-size: 18px;
+    }
+    & .a-posters button[aria-pressed="true"] b {
+      font-size: 21px;
+    }
+    & .a-ourmove {
+      font-size: 27px;
+    }
+    & .a-take {
+      font-size: 22px;
+      padding: 7px 13px 8px;
+    }
+    & .a-answer {
+      gap: 9px;
+      top: 14px;
+      bottom: 98px;
+      & h1 {
+        font-size: 38px;
+      }
+      & .a-of {
+        font-size: 40px;
+      }
+    }
+    & .a-ourcall {
+      padding-top: 8px;
+      gap: 3px;
+      & h2 {
+        font-size: 32px;
+      }
+    }
+    & .a-seefoot {
+      bottom: 6px;
+    }
+    & .a-seemap {
+      top: 44px;
+      bottom: 92px;
+    }
+  }
+}

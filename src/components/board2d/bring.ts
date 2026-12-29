@@ -7,6 +7,7 @@ import { loadMap } from "@/lib/plan/maps";
 import { other, putUsual, usualAt } from "@/lib/plan/scout";
 import type { AgentObj, Slot } from "@/lib/plan/types";
 import type { Round } from "@/lib/playcall/model";
+import type { AttDef } from "@/lib/playcall/reads";
 import { useFrame } from "../playcall/PlaycallContext";
 import { desk } from "./desk";
 
@@ -23,10 +24,10 @@ export function useBring() {
       go("/coach");
     },
     /** Our five at the suggested spots, theirs where they usually are in these rounds, the steps as notes. */
-    answer: async (a: { name: string; rs: readonly Round[]; at: (name: string) => { u: number; v: number } | undefined; steps: readonly (readonly [number, string])[] }) => {
+    answer: async (a: { name: string; rs: readonly Round[]; at: (name: string) => { u: number; v: number } | undefined; steps: readonly (readonly [number, string])[]; theirs?: AttDef }) => {
       if (!M || !map) return;
       const m = await loadMap(map);
-      const us = side === "att" ? "def" : "atk";
+      const us = (a.theirs ?? side) === "att" ? "def" : "atk";
       const five = (T: typeof M.us): Slot[] => T.lineup.map((name) => ({ name, agent: M.agentNow(T, name) })).filter((s) => s.agent);
       const ours = five(M.us);
       let p = newPlan(map, a.name, { us, from: "Counters", ...(them ? { against: { id: them.team.id, name: M.them.name } } : {}), rosters: us === "def" ? { def: ours, atk: five(M.them) } : { atk: ours, def: five(M.them) } });

@@ -15,11 +15,11 @@ import {
 } from "react";
 import { useIcons } from "@/lib/icons";
 import { clamp, day, interval, pct, type Point } from "@/lib/playcall/math";
-import { KNOW_NAME, KNOW_TEXT, type CuePart, type Judgement, type Know, type Verdict } from "@/lib/playcall/cues";
+import { KNOW_NAME, KNOW_TEXT, type Judgement, type Know, type Verdict } from "@/lib/playcall/cues";
 import { abilityName, agentName } from "@/lib/playcall/names";
 import { polyline } from "@/lib/playcall/heat";
 import type { Mix, Round, Team } from "@/lib/playcall/model";
-import { noRead, type Read, type ReadData } from "@/lib/playcall/reads";
+import { type Read, type ReadData } from "@/lib/playcall/reads";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";
 import { INK, INK2, OPP, OUR, RAIL, STEEL } from "./colors";
 
@@ -661,8 +661,6 @@ export function evidenceOf(x: Read, d: ReadData): EvidenceRequest {
 }
 export const endsAt = (z: string) => (r: Round) => (z === "no" ? !r.site : r.site === z);
 export const endsText = (z: string) => (z === "no" ? "No plant" : `Plants ${z}`);
-/** The site to color: only when the read is clear. */
-export const readSite = (x: Read, d: ReadData) => (noRead(d) ? "" : x.z);
 
 /** "6 of 13 since June" */
 export function useSince() {
@@ -672,67 +670,4 @@ export function useSince() {
     since: s,
     line: (j: Judgement) => (s ? (j.now[1] ? `${j.now[0]} of ${j.now[1]} ${s.text}` : `none ${s.text}`) : null),
   };
-}
-
-export function PlanButton({ id }: { id: string }) {
-  const { plan, toggle } = usePlaycall();
-  const on = plan.includes(id);
-  return (
-    <button
-      className={cx("add", on && "on")}
-      aria-pressed={on}
-      aria-label={on ? "Take it out of the plan" : "Add to the plan"}
-      data-tip={on ? "In the plan. Click to take it out" : "Add to the plan"}
-      onClick={(e) => {
-        e.stopPropagation();
-        toggle(id);
-      }}
-    >
-      {on ? "✓" : "+"}
-    </button>
-  );
-}
-
-/** The icons of a cue, in the order you would notice them. */
-export function CueIcons({ x, size = 28 }: { x: { side: "att" | "def"; cue: CuePart[] }; size?: number }) {
-  const { M } = usePlaycall();
-  if (x.side === "def") {
-    return (
-      <Row gap={5}>
-        {M.us.lineup.slice(0, 3).map((p) => (
-          <Agent key={p} a={M.agentNow(M.us, p)} size={size} color={OUR} tip={p} />
-        ))}
-      </Row>
-    );
-  }
-  return (
-    <Row gap={5}>
-      {x.cue.map((p, i) => {
-        if (p.k === "cast")
-          return (
-            <Row key={i} gap={5}>
-              <Agent a={M.abilityAgent(p.a)} size={size} color={OPP} />
-              <Ability a={p.a} size={size} />
-            </Row>
-          );
-        if (p.k === "man") return <Agent key={i} a={M.agentNow(M.them, p.p)} size={size} color={OPP} tip={p.p} />;
-        const mark =
-          p.k === "fight" ? (
-            <Skull size={size * 0.62} color={p.won ? OUR : OPP} />
-          ) : p.k === "unseen" || p.k === "empty" || p.k === "none" ? (
-            <Eye size={size * 0.72} shut />
-          ) : p.k === "spot" || p.k === "seen" ? (
-            <Eye size={size * 0.72} />
-          ) : p.k === "near" ? (
-            Array.from({ length: p.n }, (_, k) => <i key={k} />)
-          ) : null;
-        return (
-          <span key={i} className="cue" style={{ height: size }}>
-            {mark}
-            <b>{"c" in p && p.c ? p.c[0] : "z" in p && p.z ? p.z : "b" in p ? ["Pistol", "Eco", "Half buy", "Full buy"][p.b] : ""}</b>
-          </span>
-        );
-      })}
-    </Row>
-  );
 }

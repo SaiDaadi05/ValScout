@@ -54,8 +54,6 @@ export const SIDE_COLOR = { attacker: ACCENT, defender: NEUTRAL } as const;
 export const SIDE_LABEL = { attacker: "Attack", defender: "Defense" } as const;
 
 export const BUY_LABEL: Record<string, string> = { pistol: "Pistol", eco: "Eco", half: "Half buy", full: "Full buy" };
-/** Buys run from dim to bright accent as the money goes up; pistols are gray. */
-export const BUY_COLOR: Record<string, string> = { pistol: "#64748B", eco: "#0C4A6E", half: "#0284C7", full: ACCENT };
 
 export function smoothWr(w: number, l: number) {
   return (w + 2) / (w + l + 4);
@@ -99,12 +97,6 @@ export const PLANT_BASE = 0.6;
 
 /** Same scale for a win-loss record. */
 export const recordColor = (w: number, l: number) => (w + l ? rateColor(w / (w + l)) : undefined);
-
-/** Soft cell background for a rate in a table. */
-export const rateBg = (v: number | null | undefined, base = 0.5) => {
-  const c = rateColor(v, base);
-  return c && c !== MID ? wash(c, 0.1) : "transparent";
-};
 
 /** Sizes are given in pixels of the 1600 wide page and scale with the window. */
 export const rem = (px: number) => `${px / 16}rem`;

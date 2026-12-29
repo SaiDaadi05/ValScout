@@ -8,3 +8,6 @@ python3 assets.py || echo "warning: could not reach valorant-api.com, using draw
 python3 geometry.py
 python3 aggregate.py
 python3 patterns.py
+# guns, armor and credits of every round, and the large agent and weapon art
+python3 loadouts.py
+python3 art.py || echo "warning: could not reach valorant-api.com, pages stay without agent and weapon art"
