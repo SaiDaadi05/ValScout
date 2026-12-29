@@ -144,6 +144,7 @@ export function Utility() {
           <VerdictMark v={cur.judge.verdict} />
           <span
             className="small"
+            tabIndex={0}
             data-tip={`Seen in ${cur.n} rounds|The same casts dealt out over other rounds meet in about ${Math.round(luck.mean)}, rarely more than ${Math.round(luck.high)}`}
           >
             {cur.n > luck.high ? "They follow each other more often than chance timing gives." : "Could be two habits that happen at the same time."}

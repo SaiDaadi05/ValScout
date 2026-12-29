@@ -180,7 +180,7 @@ function One({ p, siblings, close }: { p: Path; siblings: Path[]; close: () => v
             <div>
               <p><b>{p.what}</b>{p.normal && <> {p.normal}.</>}{!p.sure && p.n >= FEW && " No clear difference."}{p.n < FEW && p.n > 0 && " Too few to count on."}</p>
               <p className="a-soft">
-                {p.know !== null && <span data-tip={knowText(p.know)}>Known: {p.when}, {lower(knowText(p.know).split("|")[0])}. </span>}
+                {p.know !== null && <span tabIndex={0} data-tip={knowText(p.know)}>Known: {p.when}, {lower(knowText(p.know).split("|")[0])}. </span>}
                 {theirs && lag !== null && lag > 2 && <>Then about {Math.round(lag)} s until the spike is down. </>}
                 {p.rs.length > 0 && <>{T} win {won} of these {p.rs.length}.</>}
               </p>

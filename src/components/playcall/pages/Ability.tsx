@@ -227,7 +227,7 @@ export function Ability() {
             {facts.map(([label, q]) => (
               <Fragment key={label}>
                 <span>{label}</span>
-                <i data-tip={`${label}|${q.n} of ${study.n} within ${study.span} s. In matched moments without it ${Math.round(q.without[study.span] * 100)}%`}>
+                <i role="img" aria-label={label} tabIndex={0} data-tip={`${label}|${q.n} of ${study.n} within ${study.span} s. In matched moments without it ${Math.round(q.without[study.span] * 100)}%`}>
                   <u style={{ width: `${pct(q.n, study.n)}%` }} />
                   <s style={{ left: `${q.without[study.span] * 100}%` }} />
                 </i>

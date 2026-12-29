@@ -192,7 +192,7 @@ function Now({ q, height, more }: { q: Line; height: number; more: number }) {
           <p><b>{dot(none ? does(q) : x.want)}</b> {!none && <>{x.side === "att" ? "Normally" : "Otherwise"} {d.rest && x.side === "def" ? `${d.rest[0]} of ${d.rest[1]}` : `${Math.round(j.base * 100)}%`}.</>}</p>
           <p className="a-soft">
             {few ? "Too few to count on. " : ""}
-            {x.side === "att" && <span data-tip={knowText(d.know)}>{knowText(d.know).split("|")[0]}. </span>}
+            {x.side === "att" && <span tabIndex={0} data-tip={knowText(d.know)}>{knowText(d.know).split("|")[0]}. </span>}
             {x.side === "att" && mid !== null && mid > 2 && <>About {Math.round(mid)} s until the spike is down{early !== null && late !== null && late - early > 8 ? `, often ${Math.round(early)} to ${Math.round(late)}` : ""}.</>}
           </p>
           <button className="a-link" onClick={see}>See the {plural(j.n, "round")}</button>

@@ -22,6 +22,7 @@ import type { Mix, Round, Team } from "@/lib/playcall/model";
 import { type Read, type ReadData } from "@/lib/playcall/reads";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";
 import { INK, INK2, OPP, OUR, RAIL, STEEL } from "./colors";
+import { describe, focusedTip } from "./tips";
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
@@ -481,7 +482,7 @@ export function VerdictMark({ v, size = 11, word = true }: { v: Verdict; size?: 
   const { Q } = usePlaycall();
   const sure = v === "held" || v === "lean";
   return (
-    <span className={cx("verd", v)} data-tip={`${Q.verdictName(v)}|${Q.verdictText(v)}`}>
+    <span className={cx("verd", v)} tabIndex={word ? 0 : undefined} data-tip={`${Q.verdictName(v)}|${Q.verdictText(v)}`}>
       <svg width={size} height={size} viewBox="0 0 12 12">
         <circle
           cx="6"
@@ -526,6 +527,9 @@ export function Range({
       width={width}
       height={h}
       style={{ display: "block" }}
+      role="img"
+      aria-label={`${k} of ${n}`}
+      tabIndex={0}
       data-tip={`${k} of ${n} (${pct(k, n)}%)|Could be anywhere from ${Math.round(lo * 100)} to ${Math.round(hi * 100)}%${base != null ? `. Normal is ${Math.round(base * 100)}%` : ""}`}
     >
       <line x1="5" x2={width - 5} y1={y} y2={y} stroke={RAIL} strokeWidth="1.5" />
@@ -610,22 +614,27 @@ export function WinLine({ r, w, h, t, max }: { r: Round; w: number; h: number; t
   );
 }
 
-/** One tooltip for the whole app: any element with data-tip="title|body". */
+/** One tooltip for the whole app: any element with data-tip="title|body", under the pointer or with the keyboard focus. */
 export function Tip() {
   const ref = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let last = "";
-    const show = (e: Event) => {
+    // what the keyboard is on: its words stay until the focus moves on
+    let held: Element | null = null;
+    let release = () => {};
+    const drop = () => {
+      release();
+      release = () => {};
+      held = null;
+      if (ref.current) ref.current.style.opacity = "0";
+    };
+    // the dark pages show their own
+    const textOf = (at: Element | null | undefined) => (at?.closest(".film") ? null : at?.getAttribute("data-tip"));
+    /** Puts the words below `low`, or above `high` where there is no room below. */
+    const put = (text: string, left: number, low: number, high: number) => {
       const el = ref.current;
       if (!el) return;
-      const { clientX, clientY } = e as globalThis.PointerEvent;
-      const at = (e.target as Element | null)?.closest?.("[data-tip]");
-      // the dark pages show their own
-      const text = at?.closest(".film") ? null : at?.getAttribute("data-tip");
-      if (!text) {
-        el.style.opacity = "0";
-        return;
-      }
       if (last !== text) {
         last = text;
         el.replaceChildren(
@@ -637,23 +646,61 @@ export function Tip() {
         );
       }
       el.style.opacity = "1";
-      el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, clientX + 14))}px`;
-      el.style.top = `${clientY + 18 + el.offsetHeight > innerHeight ? clientY - el.offsetHeight - 12 : clientY + 18}px`;
+      el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, left))}px`;
+      el.style.top = `${low + el.offsetHeight > innerHeight ? Math.max(8, high - el.offsetHeight) : low}px`;
+    };
+    /** Below or above the focused element, so the element itself stays in sight. */
+    const beside = () => {
+      const text = held?.isConnected ? textOf(held) : null;
+      if (!held || !text) return drop();
+      const b = held.getBoundingClientRect();
+      put(text, b.left, b.bottom + 8, b.top - 8);
+    };
+    const show = (e: Event) => {
+      const { clientX, clientY } = e as globalThis.PointerEvent;
+      const text = textOf((e.target as Element | null)?.closest?.("[data-tip]"));
+      if (text) put(text, clientX + 14, clientY + 18, clientY - 12);
+      else beside();
+    };
+    const focus = (e: globalThis.FocusEvent) => {
+      drop();
+      const on = e.target as Element | null;
+      const at = focusedTip(on);
+      const text = textOf(at);
+      if (!on || !at || !text) return;
+      held = at;
+      if (note.current) release = describe(on, note.current, text);
+      beside();
+    };
+    // a click often puts something else in place of what the words were about
+    const done = (e: MouseEvent) => {
+      if ((e as globalThis.PointerEvent).pointerType !== "touch") drop();
+    };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") drop();
     };
     window.addEventListener("pointermove", show);
     window.addEventListener("pointerdown", show);
-    // a click often puts something else in place of what the words were about
-    const done = (e: MouseEvent) => {
-      if ((e as globalThis.PointerEvent).pointerType !== "touch" && ref.current) ref.current.style.opacity = "0";
-    };
+    window.addEventListener("focusin", focus);
+    window.addEventListener("focusout", drop);
     window.addEventListener("click", done);
+    window.addEventListener("keydown", key);
     return () => {
+      drop();
       window.removeEventListener("pointermove", show);
       window.removeEventListener("pointerdown", show);
+      window.removeEventListener("focusin", focus);
+      window.removeEventListener("focusout", drop);
       window.removeEventListener("click", done);
+      window.removeEventListener("keydown", key);
     };
   }, []);
-  return <div ref={ref} className="pc-tip" role="presentation" />;
+  return (
+    <>
+      <div ref={ref} className="pc-tip" role="presentation" />
+      <div ref={note} id={useId()} hidden />
+    </>
+  );
 }
 
 // ---- parts of a read, the same on every page
