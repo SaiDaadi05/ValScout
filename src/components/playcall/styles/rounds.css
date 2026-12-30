@@ -154,6 +154,16 @@ html:has(.dot-page) {
   .rp-person {
     transition: opacity 0.2s;
   }
+  /* a portrait that is only read draws its own ring: not every browser outlines a part of a picture */
+  .rp-ring {
+    display: none;
+  }
+  .rp-person.reads:focus-visible {
+    outline: none;
+  }
+  .rp-person.reads:focus-visible > .rp-ring {
+    display: inline;
+  }
   .rp-site.can:hover text {
     fill: #fff;
   }

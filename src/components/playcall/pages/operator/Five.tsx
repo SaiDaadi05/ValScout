@@ -6,7 +6,7 @@ import type { Condition } from "@/lib/operator/utility";
 import { clock, pct, plural } from "@/lib/playcall/math";
 import { inZone } from "@/lib/playcall/names";
 import { GRAY } from "../../colors";
-import { Field, Formation } from "../../field";
+import { Field, Formation, usualSpots } from "../../field";
 import { cx, Fit, Slider } from "../../kit";
 import { useOperator } from "../../OperatorContext";
 import { usePlaycall } from "../../PlaycallContext";
@@ -106,8 +106,11 @@ export function FivePart() {
   );
 }
 
+/** A teammate is drawn where they stand in at least this share of the rounds. */
+const LEAST = 0.25;
+
 function Card({ title, os, z, t, on, pick }: { title: string; os: ReturnType<typeof useOperator>["B"]["op"]; z: string | null; t: number; on: boolean; pick: () => void }) {
-  const { M, frames, side } = usePlaycall();
+  const { M, V, frames, side } = usePlaycall();
   const { O } = useOperator();
   const marks = useOpenings(os);
   const here = useMemo(() => marks.filter((m) => !z || O.H.zone(m) === z), [O, marks, z]);
@@ -129,15 +132,21 @@ function Card({ title, os, z, t, on, pick }: { title: string; os: ReturnType<typ
     }),
     [M, os, t, z],
   );
+  // the portraits sit inside a button, so only the pointer reaches their tips. The keyboard gets the same counts from the card
+  const told = useMemo(() => {
+    const list = usualSpots(V, rs, t, names, { min: LEAST, second: false });
+    if (!list.length) return undefined;
+    return [`Usual spots at ${clock(t)}`, "Rounds within 9 m of the spot", ...list.map(({ f, c }) => `${f.name}: ${c.n} of ${f.n}${c.estimated > 0.5 ? ", mostly estimated" : ""}`)].join("|");
+  }, [V, rs, t, names]);
   return (
-    <div className={cx("op-card", on && "on")} onClick={pick} role="button" tabIndex={0} aria-pressed={on} onKeyDown={(e) => e.key === "Enter" && pick()}>
+    <div className={cx("op-card", on && "on")} onClick={pick} role="button" tabIndex={0} aria-pressed={on} data-focus-tip={told} onKeyDown={(e) => e.key === "Enter" && pick()}>
       <h3>
         {title} <em>{os.length}</em>
       </h3>
       <Fit>
         {(w, h) => (
           <Field w={w} h={h} box={side === "def" ? frames.back : frames.close} heat={heat}>
-            <Formation rs={rs} t={t} names={names} r={22} color={GRAY} second={false} min={0.25} labels={false} />
+            <Formation rs={rs} t={t} names={names} r={22} color={GRAY} second={false} min={LEAST} labels={false} />
             {z && <Spots groups={groups.slice(0, 2)} total={os.length} />}
           </Field>
         )}

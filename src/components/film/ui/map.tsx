@@ -189,18 +189,21 @@ export function Dot({ p, color, r = 9, q = 0, hollow, label, tip, opacity = 1, o
 }
 
 export type Edge = "b" | "t" | "r" | "l";
-/** A player's portrait on the map. Solid ring: recorded. Dashed ring: estimated (q = 2). `share` fills the ring. */
-export function Token({ p, agent, color, r = 20, q = 0, dim, tip, name, share, onClick, selected, dir, at = "b", operator }: {
-  p: P2; agent: string; color?: string; r?: number; q?: number; dim?: boolean; tip?: string; name?: string | null; share?: number; onClick?: () => void; selected?: boolean; dir?: number | null; at?: Edge; operator?: boolean;
+/** A player's portrait on the map. Solid ring: recorded. Dashed ring: estimated (q = 2). `share` fills the ring.
+ *  `read` lets the keyboard stop at a portrait that does nothing when pressed, to open its tip. It is the name a screen reader says. */
+export function Token({ p, agent, color, r = 20, q = 0, dim, tip, name, share, onClick, selected, dir, at = "b", operator, read }: {
+  p: P2; agent: string; color?: string; r?: number; q?: number; dim?: boolean; tip?: string; name?: string | null; share?: number; onClick?: () => void; selected?: boolean; dir?: number | null; at?: Edge; operator?: boolean; read?: string;
 }) {
   const look = useLook();
   const c = color ?? look.them;
   const id = useId();
-  const size = 13 / useScale();
+  const s = useScale();
+  const size = 13 / s;
   const around = 2 * Math.PI * (r + 4);
   const [nx, ny, anchor] = ({ b: [0, r + size * 1.25, "middle"], t: [0, -r - size * 0.75, "middle"], r: [r + size * 0.75, size * 0.35, "start"], l: [-r - size * 0.75, size * 0.35, "end"] } as const)[at];
   return (
-    <g transform={`translate(${p.u * 1000} ${p.v * 1000})`} data-tip={tip} opacity={dim ? 0.3 : 1} onClick={onClick} style={pointer(onClick)}>
+    <g transform={`translate(${p.u * 1000} ${p.v * 1000})`} data-tip={tip} opacity={dim ? 0.3 : 1} onClick={onClick} style={pointer(onClick)} {...(read && { className: "film-read", role: "img", tabIndex: 0, "aria-label": read })}>
+      {read && <circle className="film-ring" r={r + 8 + 2 / s} fill="none" stroke={look.ink} strokeWidth={2.5 / s} />}
       {dir != null && <path d="M0-9L26 0L0 9z" transform={`rotate(${dir}) translate(${r + 5} 0)`} fill={c} opacity=".9" />}
       <clipPath id={id}><circle r={r} /></clipPath>
       {selected && <circle r={r + 10} fill="none" stroke={look.ink} strokeWidth="3" />}
@@ -329,6 +332,8 @@ export function Formation({ rs, t, names, r = 19, color, min = 0, selected, onPi
     <Token
       key={f.name + i} at={side[k]} p={at} agent={f.agent} color={color} r={i ? r * 0.72 : r} share={c.n / f.n} q={c.estimated > 0.5 ? 2 : 0} dim={!!selected && selected !== f.name} name={label}
       onClick={onPick && (() => onPick(f.name))}
+      // where the count or the word for an estimate is not drawn, the keyboard has to reach the tip
+      read={!onPick && !(counts && labels) ? (label ?? `${f.name}${i ? ", second spot" : ""}`) : undefined}
       tip={`${f.name}${i ? ", second spot" : ""}|Within 9 m of here in ${c.n} of ${f.n} rounds${c.estimated > 0.5 ? ". Mostly estimated" : ""}`}
     />
   ));

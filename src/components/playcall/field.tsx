@@ -514,6 +514,13 @@ export function Moves({
   ));
 }
 
+/** The spots a Formation draws: main spots first, the most common first. */
+export const usualSpots = (V: ReturnType<typeof usePlaycall>["V"], rs: Round[], t: Moment, names: string[], { min = 0, second = true, everyone = false }) =>
+  V.formation(rs, t, names, everyone ? 0 : 0.2)
+    .flatMap((f) => f.spots.slice(0, second ? 2 : 1).map((c, i) => ({ f, c, i })))
+    .filter((x) => x.c.n / x.f.n >= min)
+    .sort((a, b) => a.i - b.i || b.c.n / b.f.n - a.c.n / a.f.n);
+
 /** Who stands where: one portrait per player at their main spot. The ring shows how often. */
 export function Formation({
   rs,
@@ -558,10 +565,7 @@ export function Formation({
       taken.push({ u, v });
       return { u, v };
     };
-    return V.formation(rs, t, list, everyone ? 0 : 0.2)
-      .flatMap((f) => f.spots.slice(0, second ? 2 : 1).map((c, i) => ({ f, c, i })))
-      .filter((x) => x.c.n / x.f.n >= min)
-      .sort((a, b) => a.i - b.i || b.c.n / b.f.n - a.c.n / a.f.n)
+    return usualSpots(V, rs, t, list, { min, second, everyone })
       .map((x) => ({ ...x, at: place(x.c), label: labels ? `${x.i ? "" : `${x.f.name} `}${x.c.n}/${x.f.n}${x.c.estimated > 0.5 ? " (est.)" : ""}` : null }));
   }, [V, rs, t, list, r, min, second, labels, everyone]);
   const side = nameSides(

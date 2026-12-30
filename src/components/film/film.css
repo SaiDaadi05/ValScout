@@ -148,6 +148,16 @@
     outline: 2px solid var(--a-ink);
     outline-offset: 3px;
   }
+  /* a portrait on a map draws its own ring: not every browser outlines a part of a picture */
+  & .film-ring {
+    display: none;
+  }
+  & .film-read:focus-visible {
+    outline: none;
+    & > .film-ring {
+      display: inline;
+    }
+  }
   & h1,
   & h2,
   & h3 {
