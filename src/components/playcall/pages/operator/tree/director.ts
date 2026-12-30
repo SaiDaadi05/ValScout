@@ -64,7 +64,12 @@ export interface Scene {
   pad?: [number, number, number, number];
   /** node that fills the picture, for zooming back out */
   focus: string;
+  /** what stays in sight when the picture is larger than the canvas, in world units */
+  eye: [number, number];
 }
+/** The smallest a scene is framed: below this the circles are too small for what is written in them, and the hand moves the picture instead. */
+const LEAST = 0.5;
+
 /** Where a node is right now, in world units. */
 export interface Geo {
   x: number;
@@ -115,8 +120,13 @@ export class Director {
   view: Viewport = { x: 0, y: 0, zoom: 1 };
   /** zoom the scene was framed with */
   fitted = 1;
+  /** zoom that shows all of the scene, smaller than `fitted` when the browser is zoomed in */
+  whole = 1;
   w = 1;
   h = 1;
+  /** size of the canvas without the zoom of the browser, or 0 when that is its size now */
+  fullW = 0;
+  fullH = 0;
   flying = false;
   /** size of everything that is written on the picture, 1 or more */
   ui = 1;
@@ -131,12 +141,39 @@ export class Director {
     this.out = out;
   }
 
-  /** The viewport that shows a scene's frame. */
-  frame(s: Scene): Viewport {
+  /**
+   * The viewport that shows a scene's frame. Where that would make it too small to read, or take back the zoom of the
+   * browser, it shows the part around the scene's eye, unless `all` of it is asked for.
+   */
+  frame(s: Scene, all = false): Viewport {
     const [t, r, b, l] = (s.pad ?? [40, 40, 40, 40]).map((x) => x * this.ui);
     const { x0, y0, x1, y1 } = s.frame;
-    const zoom = Math.min((this.w - l - r) / Math.max(1e-6, x1 - x0), (this.h - t - b) / Math.max(1e-6, y1 - y0));
-    return { zoom, x: l + (this.w - l - r) / 2 - ((x0 + x1) / 2) * zoom, y: t + (this.h - t - b) / 2 - ((y0 + y1) / 2) * zoom };
+    const fit = (w: number, h: number) => Math.max(0.05, Math.min((w - l - r) / Math.max(1e-6, x1 - x0), (h - t - b) / Math.max(1e-6, y1 - y0)));
+    this.whole = fit(this.w, this.h);
+    const zoom = all ? this.whole : Math.max(this.whole, LEAST * this.ui, this.fullW ? fit(this.fullW, this.fullH) : 0);
+    /** The middle of what is shown along one axis: of the frame when it fits, else as close to the eye as the frame goes. */
+    const middle = (from: number, to: number, eye: number, room: number) => {
+      const half = room / zoom / 2;
+      return to - from <= 2 * half + 1e-6 ? (from + to) / 2 : Math.max(from + half, Math.min(to - half, eye));
+    };
+    const [w, h] = [Math.max(1, this.w - l - r), Math.max(1, this.h - t - b)];
+    return { zoom, x: l + w / 2 - middle(x0, x1, s.eye[0], w) * zoom, y: t + h / 2 - middle(y0, y1, s.eye[1], h) * zoom };
+  }
+  /** Moves the picture just far enough to show a node that the keyboard reached. False when it was in sight. */
+  reveal(id: string) {
+    const g = this.geo.get(id);
+    if (!g || this.flying) return false;
+    const v = this.view;
+    const by = (at: number, r: number, room: number) => {
+      const edge = Math.min(24 * this.ui + r, room / 2);
+      return at < edge ? edge - at : at > room - edge ? room - edge - at : 0;
+    };
+    const r = g.r * v.zoom;
+    const [dx, dy] = [by(g.x * v.zoom + v.x, r, this.w), by(g.y * v.zoom + v.y, r, this.h)];
+    if (!dx && !dy) return false;
+    this.view = { ...v, x: v.x + dx, y: v.y + dy };
+    this.out.viewport(this.view);
+    return true;
   }
   /** The hand took over. The layout still finishes, the camera does not. */
   release() {
@@ -148,6 +185,7 @@ export class Director {
   /** Back to the frame of the scene, layout untouched. */
   refit() {
     if (this.scene) this.show(this.scene, 0.6, true);
+    return this.scene && this.frame(this.scene, true);
   }
 
   show(scene: Scene, seconds: number, cameraOnly = false) {
@@ -157,7 +195,7 @@ export class Director {
     this.run = null;
     this.scene = scene;
     this.free = false;
-    const to = this.frame(scene);
+    const to = this.frame(scene, cameraOnly);
     this.fitted = to.zoom;
     const target = new Map(scene.items.map((i) => [i.id, i]));
 

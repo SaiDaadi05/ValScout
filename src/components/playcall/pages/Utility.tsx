@@ -9,7 +9,7 @@ import type { CastRow } from "@/lib/playcall/model";
 import type { Moves } from "@/lib/playcall/moves";
 import { abilityName, inZone } from "@/lib/playcall/names";
 import { DEEP, INK, INK2, OPP } from "../colors";
-import { Arrow, Field, Util } from "../field";
+import { Arrow, Field, useScale, Util } from "../field";
 import { Ability, cx, Ends, endsAt, endsText, Fit, Row, Seg, useSince, VerdictMark } from "../kit";
 import { usePlaycall, useRounds } from "../PlaycallContext";
 import { Empty, useStandout } from "./shared";
@@ -177,6 +177,7 @@ export function Utility() {
 /** Where the pair is used: throws between the same two areas drawn as one route, every single throw as a dot. */
 function Routes({ pair }: { pair: Pair }) {
   const { M } = usePlaycall();
+  const size = Math.max(18, 11.2 / useScale());
   const groups = new Map<string, Pair["hits"]>();
   for (const q of pair.hits) {
     const k = `${M.floor.zoneAt(q.x.u, q.x.v)}|${M.floor.zoneAt(q.y.u, q.y.v)}`;
@@ -229,8 +230,8 @@ function Routes({ pair }: { pair: Pair }) {
             <Util u={a.u} v={a.v} ability={pair.a} r={23} tip={`${abilityName(pair.a)}|${tip}`} />
             <Util u={end.u} v={end.v} ability={pair.b} r={23} color={INK} tip={`${abilityName(pair.b)}|${tip}`} />
             <g transform={`translate(${a.u * 1000 - 26} ${a.v * 1000 - 26})`}>
-              <circle r="15" fill={DEEP} stroke="#fff" strokeWidth="2.5" />
-              <text dy=".36em" textAnchor="middle" fontSize="18" fontWeight="740" fill="#fff">
+              <circle r={size * 0.83} fill={DEEP} stroke="#fff" strokeWidth="2.5" />
+              <text dy=".36em" textAnchor="middle" fontSize={size} fontWeight="740" fill="#fff">
                 {g.length}
               </text>
             </g>

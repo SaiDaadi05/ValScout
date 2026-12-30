@@ -56,9 +56,12 @@
   --color-red-700: #f87171;
 }
 
-/* Pages are drawn for a 1600 by 820 window and grow or shrink with it, like the bars around them. */
+/* Pages are drawn for a 1600 by 820 window and grow or shrink with it, like the bars around them, but only by half: the
+   other half is in rem, so that a larger font in the browser's settings makes the text larger. --zoom, how far the browser
+   is zoomed in, gives the window the size it has without zoom (src/lib/browserZoom.ts). At the lower limit the smallest text
+   on these pages, 0.6875rem, is 10 px. */
 html {
-  font-size: clamp(12.8px, min(1vw, 1.951vh), 27.2px);
+  font-size: clamp(0.91rem, min(0.5rem + 0.5vw * var(--zoom, 1), 0.5rem + 0.9755vh * var(--zoom, 1)), 1.7rem);
 }
 html,
 body {

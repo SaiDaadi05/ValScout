@@ -171,7 +171,7 @@ export function Track({ o, clock: c }: { o: OpRound; clock: ReplayClock }) {
                   </text>
                 ))}
                 <line x1={name} x2={left - 8} y1="43" y2="43" stroke={RAIL} strokeWidth="1.5" />
-                <text x={(name + left - 8) / 2} y="103" fontSize="11" fill={INK3} textAnchor="middle">
+                <text x={(name + left - 8) / 2} y="103" fontSize="11.2" fill={INK3} textAnchor="middle">
                   before
                 </text>
                 {[12, 43, 76].map((y) => (
@@ -230,12 +230,12 @@ export function Track({ o, clock: c }: { o: OpRound; clock: ReplayClock }) {
                 {Array.from({ length: Math.floor(max / 10) + 1 }, (_, i) => i * 10)
                   .filter((t) => r.pt === null || Math.abs(x(t) - x(r.pt)) > 36)
                   .map((t) => (
-                    <text key={t} x={x(t)} y="103" fontSize="11" fill={INK3} textAnchor="middle" fontFamily="var(--font-mono)">
+                    <text key={t} x={x(t)} y="103" fontSize="11.2" fill={INK3} textAnchor="middle" fontFamily="var(--font-mono)">
                       {clock(t, r.pt)}
                     </text>
                   ))}
                 {r.pt !== null && (
-                  <text x={x(r.pt)} y="103" fontSize="11" fill={INK} textAnchor="middle" fontWeight="700">
+                  <text x={x(r.pt)} y="103" fontSize="11.2" fill={INK} textAnchor="middle" fontWeight="700">
                     plant
                   </text>
                 )}

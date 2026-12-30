@@ -4,7 +4,7 @@ import { plural } from "@/lib/playcall/math";
 import type { Show } from "./Canvas";
 import { turn } from "./dial";
 import type { Item, Link, Scene } from "./director";
-import { boxOf, clamp, outward, spread, TAU, wrap } from "./layout";
+import { boxOf, clamp, outward, spotOf, spread, TAU, wrap } from "./layout";
 import { spotIn } from "./live";
 import type { State } from "./store";
 
@@ -100,7 +100,7 @@ export function sceneOf(s: State, w: number): Scene {
       links.push({ id: `nerve:${m.id}`, type: "nerve", source: "t", target: m.id, data: { n: m.n } });
     }
     const reach = R1 + 184;
-    return { key: "t", focus: "t", items, links, frame: { x0: -reach, x1: reach, y0: -reach, y1: reach }, pad: tight ? [8, 4, 30, 4] : [26, 20, 26, 20] };
+    return { key: "t", focus: "t", eye: [0, 0], items, links, frame: { x0: -reach, x1: reach, y0: -reach, y1: reach }, pad: tight ? [8, 4, 30, 4] : [26, 20, 26, 20] };
   }
 
   // ---- one map in the middle, the team and the other maps small at the end of its branch
@@ -161,7 +161,7 @@ export function sceneOf(s: State, w: number): Scene {
     const f = boxOf(items, (id) => id.startsWith(map.id), 20, 14);
     // the cluster of the other maps stays in the picture where the screen is wide enough
     const all = boxOf(items, () => true, 12, 14);
-    return { key: map.id, focus: map.id, items, links, frame: tight ? f : all, pad: tight ? [44, 10, 16, 10] : [50, 34, 28, 34] };
+    return { key: map.id, focus: map.id, eye: spotOf(items, map.id), items, links, frame: tight ? f : all, pad: tight ? [44, 10, 16, 10] : [50, 34, 28, 34] };
   }
   links.push({ id: `nerve:${map.id}`, type: "nerve", source: "t", target: side.id, data: { n: Math.min(side.n, 18) } });
   links.push({ id: `in:${side.id}`, type: "stem", source: side.id, target: map.id, data: { tone: "warm" } });
@@ -207,7 +207,7 @@ export function sceneOf(s: State, w: number): Scene {
     if (!round) links.push({ id: `pos:${p.id}`, type: "threads", source: map.id, target: p.id, z: on ? 4 : 3, o: pos && !on ? 0.35 : 1, data: { ...threads(map, p), quiet: !!pos && !on, dots: !pos } });
     else if (on) links.push({ id: `pos:${p.id}`, type: "stem", source: map.id, target: p.id, data: { tone: "warm" } });
   });
-  if (!pos) return { key: side.id, focus: side.id, items, links, frame: boxOf(items, (id) => !tight || id !== "t", tight ? 46 : 74, 36), pad: tight ? [44, 4, 10, 4] : [44, 24, 34, 24] };
+  if (!pos) return { key: side.id, focus: side.id, eye: spotOf(items, map.id), items, links, frame: boxOf(items, (id) => !tight || id !== "t", tight ? 46 : 74, 36), pad: tight ? [44, 4, 10, 4] : [44, 24, 34, 24] };
 
   // ---- the rounds of one position, oldest at the top and around with the clock
   pos.children.forEach((c, i) => {
@@ -229,7 +229,7 @@ export function sceneOf(s: State, w: number): Scene {
     links.push({ id: `stem:${c.id}`, type: "stem", source: pos.id, target: c.id, data: { tone: "warm" } });
   });
   const f = boxOf(items, (id) => (!tight && id === "t") || id === map.id || id.startsWith(pos.id) || (!round && !tight && id.startsWith(side.id)), 34, round ? 32 : 24);
-  return { key: focus.id, focus: focus.id, items, links, frame: f, pad: tight ? [40, 4, 8, 4] : [44, 20, 74, 20] };
+  return { key: focus.id, focus: focus.id, eye: spotOf(items, round ? map.id : pos.id), items, links, frame: f, pad: tight ? [40, 4, 8, 4] : [44, 20, 74, 20] };
 }
 const threads = (map: Node, n: Node) => {
   const l = n.kind === "side" ? n.children.flatMap((p) => p.children) : n.children;

@@ -252,7 +252,7 @@ export function drawMoment(ctx: Ctx, r: TreeRound, abilities: string[], t: numbe
     }
     face(ctx, x, y, s, r.agents[j], own ? OPP : OUR, has ? 2.4 : 1.6);
     if (has) scope(ctx, x + s * 0.78, y - s * 0.78, Math.max(5, s * 0.42));
-    if (names) tag(ctx, r.names[j], x, y + s + size * 0.72, Math.max(9.5, Math.min(12, size * 0.8)), j === r.j ? INK : "#C3CEDF", j === r.j ? 700 : 550);
+    if (names) tag(ctx, r.names[j], x, y + s + size * 0.72, Math.max(10.5, Math.min(12, size * 0.8)), j === r.j ? INK : "#C3CEDF", j === r.j ? 700 : 550);
   }
 }
 /** The Operator player of many rounds at one moment, one dot a round. */

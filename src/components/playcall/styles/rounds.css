@@ -1,6 +1,6 @@
 /* The pages on which every round is a dot. Sizes are in rem, so everything grows with the window and nothing falls under 13 px. */
 html:has(.dot-page) {
-  font-size: clamp(16px, min(1vw, 1.78vh), 25.6px);
+  font-size: clamp(1rem, min(0.5rem + 0.5vw * var(--zoom, 1), 0.5rem + 0.89vh * var(--zoom, 1)), 1.6rem);
 }
 .dot-page {
   --line: rgba(143, 172, 210, 0.16);

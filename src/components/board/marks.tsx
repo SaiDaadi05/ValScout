@@ -71,7 +71,7 @@ export const Token = memo(function Token({ x, y, h, src, color, r = 15, name, ta
         {src ? <image href={src} x={-r} y={-r} width={2 * r} height={2 * r} style={{ clipPath: "circle(50%)" }} opacity={dash ? 0.72 : 1} /> : (
           <>
             <circle r={r - 2} fill="#22324A" />
-            <text y={r * 0.27} textAnchor="middle" fontSize={r * 0.75} fontWeight={700} fill={INK}>
+            <text y={r * 0.27} textAnchor="middle" fontSize={Math.max(r * 0.75, 11.2)} fontWeight={700} fill={INK}>
               {name?.slice(0, 2)}
             </text>
           </>
@@ -116,7 +116,7 @@ export const UtilIcon = memo(function UtilIcon({ x, y, src, color, r = 10, picke
         {lock && <circle cx={-r} cy={-r} r={4} fill={INK} stroke={DEEP} strokeWidth={1.2} />}
         {bad && <path d={`M${r - 1} ${-r - 6}l6 10h-12z`} fill="#F87171" stroke={DEEP} strokeWidth={1} strokeLinejoin="round" />}
         {tag && (
-          <text y={r + 12} textAnchor="middle" fontSize={11} fontWeight={650} fill={INK} stroke={CASE} strokeWidth={3.4} paintOrder="stroke">
+          <text y={r + 12} textAnchor="middle" fontSize={11.2} fontWeight={650} fill={INK} stroke={CASE} strokeWidth={3.4} paintOrder="stroke">
             {tag}
           </text>
         )}

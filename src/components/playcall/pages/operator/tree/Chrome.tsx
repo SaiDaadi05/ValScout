@@ -4,6 +4,7 @@ import type { Kind, Node } from "@/lib/operator/tree/nodes";
 import { HOW } from "@/lib/operator/tree/say";
 import { clock, day, median, plural } from "@/lib/playcall/math";
 import { clockState, load, onClock, onFlags, pause, play, seek, speed, toggle } from "./clock";
+import { placeLabels } from "./labels";
 import { geoOf, live, useRest } from "./live";
 import { get, go, set, step, up, useStore } from "./store";
 
@@ -156,6 +157,11 @@ export function Zoom() {
     if (!d) return;
     window.dispatchEvent(new CustomEvent("zoom-by", { detail: f }));
   };
+  const all = () => {
+    const d = live.dir;
+    const v = d?.refit();
+    if (v) placeLabels(d!.scene!, d!, v.zoom, v.x, v.y);
+  };
   return (
     <div className="zoom">
       <button onClick={() => by(1.35)} aria-label="Zoom in">
@@ -164,7 +170,7 @@ export function Zoom() {
       <button onClick={() => by(1 / 1.35)} aria-label="Zoom out">
         <Icon d="M3 8h10" />
       </button>
-      <button onClick={() => live.dir?.refit()} aria-label="Show everything" title="Show everything">
+      <button onClick={all} aria-label="Show everything" title="Show everything">
         <Icon d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" />
       </button>
     </div>
