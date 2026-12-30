@@ -341,6 +341,7 @@ function ZoneAreas({ zones, onPick, tip }: { zones: string[]; onPick: (z: string
 function Counters({ zones, s, turn }: { zones: string[]; s: Seen; turn: (z: string) => void }) {
   const { M } = useFilm();
   const look = useLook();
+  const k = useScale();
   const at = zones.map((z) => {
     const site = M.map.sites.find((q) => q.name === z);
     const own = M.names.flatMap((_, i) => (M.map.reg[i] === z ? [M.map.cen[i]] : []));
@@ -356,7 +357,7 @@ function Counters({ zones, s, turn }: { zones: string[]; s: Seen; turn: (z: stri
         return (
           <g key={z} transform={`translate(${x} ${y})`} className="a-counter" onClick={() => turn(z)} data-tip={`${z === "Mid" ? "Mid" : `Around ${z}`}|${known ? (n ? `${n} or more` : "Nobody") : "Not known"}. Press to change`} role="button" aria-label={`${z}: ${known ? n : "not known"}`}>
             <circle r="52" fill={known ? look.ink : look.token} stroke={known ? look.token : "#8b8881"} strokeWidth="4" strokeDasharray={known ? undefined : "9 8"} />
-            <text dy={known ? "-.72em" : ".36em"} textAnchor="middle" fontSize={known ? 24 : 34} fontWeight="750" fill={known ? "#4c4a46" : look.label}>{z}</text>
+            <text dy={known ? "-.72em" : ".36em"} textAnchor="middle" fontSize={known ? Math.max(24, 10.7 / k) : 34} fontWeight="750" fill={known ? "#4c4a46" : look.label}>{z}</text>
             {known && <text dy=".6em" textAnchor="middle" fontSize="46" fontWeight="900" fontFamily="Sofia Sans Extra Condensed" fill={look.token}>{n ? `${n}+` : "0"}</text>}
           </g>
         );

@@ -50,7 +50,11 @@
     break-inside: avoid;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
-    & > .film {
+    & > .film-box {
+      width: 100% !important;
+      height: 100% !important;
+    }
+    & > .film-box > .film {
       transform: scale(var(--k)) !important;
     }
   }
@@ -109,6 +113,18 @@
   inset: 0;
   overflow: hidden;
   background: #0b0b0c;
+}
+@media screen {
+  .film-room {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4845 transparent;
+  }
+}
+/* as large as the scaled stage looks, so that the room scrolls over exactly that */
+.film-box {
+  position: relative;
+  overflow: hidden;
 }
 .film {
   position: absolute;

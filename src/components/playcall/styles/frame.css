@@ -42,13 +42,36 @@
     box-shadow: -40px 0 80px rgba(2, 5, 10, 0.65);
   }
 }
-/* Below this width the bars no longer fit, so a notice takes the place of the page. The page stays
+/* A window under about 1260 by 600 px, or a larger one that is zoomed in: the bars take several lines, and what is left for
+   the page stays usable because the whole frame scrolls. The pages of rounds fill their room, so they get a smallest size
+   of their own. */
+@media screen {
+  .app.cramped {
+    overflow: hidden auto;
+  }
+  .cramped > .app-main {
+    min-height: 320px;
+  }
+  .cramped .app-page:has(> .dot-page) {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #2a3b57 transparent;
+  }
+  .cramped .app-page > .dot-page {
+    min-width: 56rem;
+    min-height: 34rem;
+  }
+}
+/* Below this width a notice takes the place of the page, unless zoom is all that makes the window narrow. The page stays
    underneath, out of sight and out of reach, and keeps its state for when the window is widened.
    On paper it never shows. Narrow.tsx asks for the same width. */
 .narrow {
   display: none;
 }
 @media screen and (max-width: 959.98px) {
+  .app:not(.anyway) {
+    overflow: hidden;
+  }
   .app:not(.anyway) > :not(.narrow),
   .app:not(.anyway) > :not(.narrow) * {
     visibility: hidden !important;
@@ -147,7 +170,7 @@
     border-left: 3px solid #33476a;
   }
 }
-/* A bar or page laid out for a 1600 px wide screen and scaled to fit the one it is on. */
+/* A bar or page laid out for a 1600 px wide screen and scaled to the one it is on, never below a readable size. */
 .scaled {
   position: relative;
   flex: none;
@@ -471,6 +494,135 @@
     color: var(--ink);
     font-family: var(--font-mono), monospace;
     font-size: 15px;
+  }
+}
+
+/* a bar with less than its full width: closer together first, then on more lines */
+.tight > .pc.app-head {
+  flex-wrap: wrap;
+  gap: 0 12px;
+  height: auto;
+  min-height: 60px;
+  padding: 0 16px;
+
+  & nav {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    height: auto;
+  }
+  & .steps-nav,
+  & .pages-nav {
+    height: 48px;
+  }
+  & .step,
+  & .page-link {
+    padding-inline: 6px;
+  }
+  & .match-panel,
+  & .more-pages > div {
+    max-height: var(--room);
+    overflow: auto;
+  }
+}
+.tight > .pc.app-foot {
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  height: auto;
+  min-height: 54px;
+  padding: 6px 16px;
+
+  & .quick {
+    flex-wrap: wrap;
+  }
+  & .pick-list > div {
+    max-height: min(360px, var(--room));
+  }
+}
+/* the panel is nearly as wide as such a window, so it starts at its edge */
+.slim > .pc.app-head {
+  & .match-pick {
+    position: static;
+  }
+  & .match-panel {
+    left: 16px;
+    top: calc(100% + 4px);
+    max-width: calc(100% - 32px);
+    grid-template-columns: minmax(0, 250px) minmax(0, 250px) minmax(0, 220px);
+  }
+}
+
+/* A map page in a window under about 1280 px: the last column goes below the others, each row as high as a page. */
+.pc.stage.stacked {
+  .op-overview,
+  .op-positions,
+  .op-setups,
+  .op-tells,
+  .op-rotations,
+  .op-counter,
+  .op-library,
+  .op-five,
+  .op-economy,
+  .utility,
+  .ability-page {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px 36px;
+  }
+  .op-overview,
+  .op-five,
+  .op-economy,
+  .op-compare,
+  .utility {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .op-compare {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .op-positions {
+    grid-template-columns: 196px minmax(0, 1fr);
+  }
+  .op-rotations {
+    grid-template-columns: 236px minmax(0, 1fr);
+  }
+  .op-setups,
+  .op-counter {
+    grid-template-columns: 268px minmax(0, 1fr);
+  }
+  .op-tells,
+  .op-library {
+    grid-template-columns: 400px minmax(0, 1fr);
+  }
+  .ability-page {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+  .op-positions,
+  .op-setups,
+  .op-tells,
+  .op-rotations,
+  .op-counter,
+  .op-library,
+  .ability-page {
+    & > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+  .op-library > .op-two-rounds {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .op-tabs {
+    gap: 18px;
+  }
+  .op-asks {
+    flex-wrap: wrap;
+  }
+  /* what stands in the middle of a page would be below the edge of the window */
+  .message {
+    align-content: start;
+    padding-top: 120px;
+  }
+  .evidence {
+    bottom: auto;
+    height: 706px;
   }
 }
 

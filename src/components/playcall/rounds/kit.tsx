@@ -11,6 +11,7 @@ import {
   type KeyboardEvent as KeyPress,
   type ReactNode,
 } from "react";
+import { onWindow } from "@/lib/browserZoom";
 import { useIcons } from "@/lib/icons";
 import { clock, day, pct, plural } from "@/lib/playcall/math";
 import { BUYS } from "@/lib/playcall/names";
@@ -29,14 +30,10 @@ import { trustText, trustWord } from "./words";
 export { Fit, cx, usePlay, Seg, Slider, Agent };
 export type { Player };
 
-const onResize = (f: () => void) => {
-  window.addEventListener("resize", f);
-  return () => window.removeEventListener("resize", f);
-};
 /** One rem in pixels, for text and marks drawn in SVG. */
 export const useRem = () =>
   useSyncExternalStore(
-    onResize,
+    onWindow,
     () => parseFloat(getComputedStyle(document.documentElement).fontSize),
     () => 16,
   );

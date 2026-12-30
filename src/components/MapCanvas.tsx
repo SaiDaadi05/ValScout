@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { routeMask } from "@/lib/mapRoutes";
 import { onSite } from "@/lib/siteSpots";
 import { mapImage, useMapMeta } from "@/lib/useData";
+import { useSize } from "./playcall/kit";
 
 export interface Pt {
   u: number;
@@ -119,8 +120,11 @@ export function MapCanvas({
   children?: ReactNode;
 }) {
   const { data: meta, error } = useMapMeta(map);
+  const [ref, w] = useSize();
+  // names grow with the map, and on a small one stay 10 px on screen
+  const text = (size: number) => (w ? Math.max(size, 10000 / w) : size);
   return (
-    <div className={`relative aspect-square w-full ${bare ? "" : WHOLE_MAP} ${className}`}>
+    <div ref={ref} className={`relative aspect-square w-full ${bare ? "" : WHOLE_MAP} ${className}`}>
       {/* the colour goes on a wrapper, so it follows the picture after route lines are masked out */}
       <span className="pointer-events-none absolute inset-0 [filter:sepia(1)_hue-rotate(180deg)_saturate(2.6)_brightness(.5)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,16 +155,16 @@ export function MapCanvas({
           meta.callouts
             ?.filter((c) => !c.name.endsWith("Spawn") && !/^[ABC] Site$/.test(c.name))
             .map((c) => (
-              <text key={c.name} x={c.u * 1000} y={c.v * 1000} textAnchor="middle" fontSize="14.5" fontWeight="500" fill="#a9b8cf" opacity="0.85" stroke="#070b12" strokeWidth="4" paintOrder="stroke" fontFamily="var(--font-inter)">
+              <text key={c.name} x={c.u * 1000} y={c.v * 1000} textAnchor="middle" fontSize={text(14.5)} fontWeight="500" fill="#a9b8cf" opacity="0.85" stroke="#070b12" strokeWidth="4" paintOrder="stroke" fontFamily="var(--font-inter)">
                 {c.name}
               </text>
             ))}
         {meta && showSites && (
           <>
-            <text x={meta.spawn.attacker[0] * 1000} y={meta.spawn.attacker[1] * 1000 + 6} textAnchor="middle" fontSize="16" fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
+            <text x={meta.spawn.attacker[0] * 1000} y={meta.spawn.attacker[1] * 1000 + 6} textAnchor="middle" fontSize={text(16)} fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
               Attackers
             </text>
-            <text x={meta.spawn.defender[0] * 1000} y={meta.spawn.defender[1] * 1000 + 6} textAnchor="middle" fontSize="16" fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
+            <text x={meta.spawn.defender[0] * 1000} y={meta.spawn.defender[1] * 1000 + 6} textAnchor="middle" fontSize={text(16)} fontWeight="600" fill="#8195b3" stroke="#070b12" strokeWidth="4" paintOrder="stroke">
               Defenders
             </text>
           </>
@@ -199,7 +203,7 @@ export function MapCanvas({
                     <image href={p.icon} x={p.u * 1000 - (p.r ?? 7) * 0.72} y={p.v * 1000 - (p.r ?? 7) * 0.72} width={(p.r ?? 7) * 1.44} height={(p.r ?? 7) * 1.44} style={{ pointerEvents: "none" }} />
                   )}
                   {p.label && (
-                    <text x={p.u * 1000} y={p.v * 1000 - (p.r ?? 7) - 6} textAnchor="middle" fontSize="20" fontWeight="700" fill="#F1F5F9" stroke="#070b12" strokeWidth="5" paintOrder="stroke">
+                    <text x={p.u * 1000} y={p.v * 1000 - (p.r ?? 7) - 6} textAnchor="middle" fontSize={text(20)} fontWeight="700" fill="#F1F5F9" stroke="#070b12" strokeWidth="5" paintOrder="stroke">
                       {p.label}
                     </text>
                   )}

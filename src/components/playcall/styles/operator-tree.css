@@ -1100,7 +1100,8 @@
     stroke: #17233a;
   }
   .swarm text {
-    font: 500 10.5px var(--font-mono), monospace;
+    /* the picture is 352 wide and drawn down to 0.9 of that */
+    font: 500 11.5px var(--font-mono), monospace;
     fill: var(--ink3);
   }
   .swarm .first,

@@ -80,7 +80,7 @@ export const Callouts = memo(function Callouts({ m, zoom, size = 1, avoid = "" }
     const busy = avoid ? avoid.split(";").map((s) => s.split(",").map(Number)) : [];
     const list = m.file.callouts
       .filter((c) => !/^[ABC] Site$/.test(c.name))
-      .map((c) => ({ name: short(c.name), x: c.u * 1000, y: c.v * 1000, w: (short(c.name).length * 5.9 + 6) * size, main: /Spawn|Main|Link|Lobby|Mid|Garage|Long|Short/.test(c.name) }))
+      .map((c) => ({ name: short(c.name), x: c.u * 1000, y: c.v * 1000, w: (short(c.name).length * 6.1 + 6) * size, main: /Spawn|Main|Link|Lobby|Mid|Garage|Long|Short/.test(c.name) }))
       .sort((a, b) => +b.main - +a.main || a.name.length - b.name.length);
     const out: typeof list = [];
     for (const c of list) {
@@ -91,7 +91,7 @@ export const Callouts = memo(function Callouts({ m, zoom, size = 1, avoid = "" }
     return out;
   }, [m, zoom, size, avoid]);
   return (
-    <g pointerEvents="none" fontWeight={560} fontSize={10.8 * size} textAnchor="middle" fill="#8FA6C6" stroke="#0C1628" strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
+    <g pointerEvents="none" fontWeight={560} fontSize={11.2 * size} textAnchor="middle" fill="#8FA6C6" stroke="#0C1628" strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
       {shown.map((c) => (
         <text key={`${c.name}${c.x}`} style={pin([c.x, c.y])} dy="0.35em">
           {c.name}

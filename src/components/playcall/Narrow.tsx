@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { browserZoom, onWindow } from "@/lib/browserZoom";
 import { mapsPlayed } from "@/lib/filters";
 import { title } from "@/lib/format";
 import { clock, plural, span } from "@/lib/playcall/math";
@@ -19,6 +20,16 @@ const onChange = (f: () => void) => {
 };
 const useNarrow = () => useSyncExternalStore(onChange, () => window.matchMedia(NARROW).matches, () => false);
 
+/**
+ * A window wide enough for the pages that is only narrow because the browser is zoomed in.
+ * Under 640 px, or where the zoom cannot be told, the notice stays, with its button to the page.
+ */
+const zoomedIn = () => {
+  const zoom = browserZoom();
+  return zoom > 1.05 && window.innerWidth >= 640 && window.innerWidth * zoom >= 960;
+};
+export const useZoomedIn = () => useSyncExternalStore(onWindow, zoomedIn, () => false);
+
 const dot = (s: string) => (!s || /[.!?]$/.test(s) ? s : `${s}.`);
 
 /** Stands in for every page in a window too narrow for them: a notice, or on the Match Brief its calls as text. */
@@ -26,7 +37,7 @@ export function Narrow({ brief, showAnyway }: { brief: boolean; showAnyway: () =
   const narrow = useNarrow();
   const anyway = (
     <p className="narrow-soft">
-      <button onClick={showAnyway}>Show the full page anyway</button> Parts of it will be cut off. Reload to come back here.
+      <button onClick={showAnyway}>Show the full page anyway</button> You will have to scroll to see all of it. Reload to come back here.
     </p>
   );
   return (

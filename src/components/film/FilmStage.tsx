@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, useEffect, useId, useRef, useState, type CSSProperties, type ErrorInfo, type FocusEvent, type PointerEvent, type ReactNode } from "react";
+import { HEADER, useFrameScale } from "../playcall/Stage";
 import { describe, focusedText, focusedTip } from "../playcall/tips";
 import { FilmProvider, useFilmNav, useFilmSet, type FilmSet } from "./Film";
 import { Frame } from "./Frame";
@@ -24,12 +25,25 @@ export const LOOK: MapLook = {
   us: "#38BDF8", them: "#FB7185", ink: "#F3F1EC", token: "#0B0B0C", font: '"Sofia Sans", sans-serif',
 };
 
-/** Pages are drawn 1360 to 1600 wide and never lower than this, then scaled as a whole to the room they get. */
+/**
+ * Pages are drawn 1360 to 1600 wide and never lower than this, then scaled as a whole to the room they get, down to what a
+ * window of 1280 px takes. In a smaller one they keep that size and the room scrolls. When somebody zooms in they keep the
+ * scale of the room without zoom, fullW by fullH, so the zoom makes them larger.
+ */
+const NARROW = 1360;
 const LOW = 640;
-function layout(w: number, h: number) {
-  let s = w / Math.min(1600, Math.max(1360, w));
-  if (h / s < LOW) s = h / LOW;
-  return { W: w / s, H: Math.min(h / s, (w / s) * 0.72), s };
+const SMALLEST = 1280 / NARROW;
+function layout(w: number, h: number, fullW: number, fullH: number) {
+  const s = Math.max(SMALLEST, Math.min(fullW / Math.min(1600, Math.max(NARROW, fullW)), fullH / LOW));
+  const W = Math.max(NARROW, w / s);
+  return { W, H: Math.max(LOW, Math.min(h / s, W * 0.72)), s };
+}
+/** The part of the page that is in sight: all of it, unless the room scrolls. */
+function inSight(page: HTMLElement) {
+  const b = page.getBoundingClientRect();
+  const r = page.closest(".film-room")?.getBoundingClientRect() ?? b;
+  const [left, top] = [Math.max(b.left, r.left), Math.max(b.top, r.top)];
+  return { left, top, width: Math.min(b.right, r.right) - left, height: Math.min(b.bottom, r.bottom) - top };
 }
 
 class Guard extends Component<{ at: string; children: ReactNode }, { at: string; error: Error | null }> {
@@ -68,8 +82,9 @@ function Tips({ children, s }: { children: ReactNode; s: number }) {
     const text = at?.isConnected ? focusedText(at) : null;
     if (!at || !text) return drop();
     const [b, r] = [root.current!.getBoundingClientRect(), at.getBoundingClientRect()];
-    const right = r.left - b.left > b.width * 0.66;
-    const low = r.bottom - b.top > b.height * 0.8;
+    const see = inSight(root.current!);
+    const right = r.left - see.left > see.width * 0.66;
+    const low = r.bottom - see.top > see.height * 0.8;
     // 8 away from the element, given how far from x and y the box is drawn
     const x = right ? (r.right - b.left) / s + 12 : (r.left - b.left) / s - 16;
     const y = low ? Math.max(90, (r.top - b.top) / s + 2) : (r.bottom - b.top) / s - 8;
@@ -97,7 +112,8 @@ function Tips({ children, s }: { children: ReactNode; s: number }) {
     if (!text) return held.current ? beside() : set((t) => (t ? null : t));
     const b = root.current!.getBoundingClientRect();
     const [x, y] = [(e.clientX - b.left) / s, (e.clientY - b.top) / s];
-    set({ x, y, text, right: x > (b.width / s) * 0.66, low: y > (b.height / s) * 0.8 });
+    const see = inSight(root.current!);
+    set({ x, y, text, right: e.clientX - see.left > see.width * 0.66, low: e.clientY - see.top > see.height * 0.8 });
   };
   const leave = () => {
     if (!held.current) return set(null);
@@ -136,36 +152,39 @@ function Tips({ children, s }: { children: ReactNode; s: number }) {
 /** The dark stage: laid out at a desktop size and scaled into the room between the bars. */
 export function FilmStage({ children }: { children: ReactNode }) {
   const [ref, w, h] = useSize();
+  const { zoom, ...frame } = useFrameScale();
   const { place } = useFilmNav();
   const { set: now, error } = useFilmSet();
   const [last, keep] = useState<FilmSet | undefined>(now);
   if (now && now !== last) keep(now);
   const set = now ?? last;
-  const { W, H, s } = layout(w, h);
+  const { W, H, s } = zoom > 1 ? layout(w, h, frame.w * zoom, frame.h * zoom - HEADER * frame.s) : layout(w, h, w, h);
   return (
     <div ref={ref} className="film-room" style={{ "--w": W, "--h": H } as CSSProperties}>
       {w > 10 && h > 10 && (
-        <div data-ready={set && now ? "" : undefined} className="film" style={{ width: W, height: H, transform: `scale(${s})` }}>
-          <LookProvider value={LOOK}>
-            <Tips s={s}>
-              {error && !now ? (
-                <Note>{error === "missing" ? "The match data is missing. Run npm run pipeline first." : `The rounds did not load. ${error}`}</Note>
-              ) : !set ? (
-                <Note>Reading every round</Note>
-              ) : !set.E.M.them.r.length ? (
-                <Note>
-                  No rounds of {set.names.them} on {set.names.map}. Pick another map at the top.
-                </Note>
-              ) : (
-                <FilmProvider set={set}>
-                  <Guard at={`${place.page}${set.key}`}>
-                    <Frame key={set.key}>{children}</Frame>
-                  </Guard>
-                </FilmProvider>
-              )}
-              {!now && set && !error && <div className="a-loading">Reading every round</div>}
-            </Tips>
-          </LookProvider>
+        <div className="film-box" style={{ width: Math.floor(W * s), height: Math.floor(H * s) }}>
+          <div data-ready={set && now ? "" : undefined} className="film" style={{ width: W, height: H, transform: `scale(${s})` }}>
+            <LookProvider value={LOOK}>
+              <Tips s={s}>
+                {error && !now ? (
+                  <Note>{error === "missing" ? "The match data is missing. Run npm run pipeline first." : `The rounds did not load. ${error}`}</Note>
+                ) : !set ? (
+                  <Note>Reading every round</Note>
+                ) : !set.E.M.them.r.length ? (
+                  <Note>
+                    No rounds of {set.names.them} on {set.names.map}. Pick another map at the top.
+                  </Note>
+                ) : (
+                  <FilmProvider set={set}>
+                    <Guard at={`${place.page}${set.key}`}>
+                      <Frame key={set.key}>{children}</Frame>
+                    </Guard>
+                  </FilmProvider>
+                )}
+                {!now && set && !error && <div className="a-loading">Reading every round</div>}
+              </Tips>
+            </LookProvider>
+          </div>
         </div>
       )}
     </div>
