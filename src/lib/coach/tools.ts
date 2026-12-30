@@ -71,6 +71,8 @@ async function scoped(p: TeamProfile, f: RoundFilterIn) {
   };
   const keys: FilterKey[] = ["map", "side", "buys", "obuys", "situation", "result", "half"];
   let prof = p;
+  // opponent and recent narrow the games here, so scopeOf does not know about them
+  const extra: string[] = [];
   if (f.recent || f.opponent) {
     let games = p.games;
     if (f.opponent) {
@@ -78,11 +80,17 @@ async function scoped(p: TeamProfile, f: RoundFilterIn) {
       if ("error" in o) throw new ToolError(o.error);
       games = games.filter((g) => g.oppId === o.id);
       if (!games.length) throw new ToolError(`${p.team.name} has no maps against ${o.name} in the data.`);
+      extra.push(`vs ${o.name}`);
     }
-    if (f.recent) games = games.slice(0, f.recent);
+    if (f.recent) {
+      games = games.slice(0, f.recent);
+      extra.push(f.recent === 1 ? "Last map" : `Last ${f.recent} maps`);
+    }
     prof = { ...p, games };
   }
   const scope = scopeOf(prof, filters, keys);
+  scope.labels.push(...extra);
+  if (extra.length) scope.narrowed = true;
   return { scope, filters: scope.labels };
 }
 
@@ -252,7 +260,7 @@ const players = tool({
     const p = await team(input.team);
     const { scope, filters } = await scoped(p, input);
     // recount for the map too (the app shows season numbers when only a map is chosen)
-    const pl = playersInScope(p, { ...scope, narrowed: scope.labels.length > 0 }).filter((x) => x.rounds > 0);
+    const pl = playersInScope(p, { ...scope, narrowed: scope.narrowed || !!scope.map }).filter((x) => x.rounds > 0);
     return {
       team: p.team.name, filters,
       players: pl.slice(0, 10).map((x) => ({
@@ -268,7 +276,7 @@ const players = tool({
 const utility = tool({
   name: "utility",
   label: ({ team, map, agent }) => `${team} utility${agent ? ` (${agent})` : ""}${map ? ` on ${title(map)}` : ""}`,
-  description: "A team's ability usage for the filtered rounds: casts per round on attack and defense, when in the round they are thrown (seconds after barriers drop), how often before first contact or after the plant, the zones they land in, and damage/kills. Filter by agent to see one player's utility.",
+  description: "A team's ability usage for the filtered rounds: casts per round on attack and defense, when in the round they are thrown (seconds after barriers drop), how often before first contact or after the plant, the zones they land in, and season damage/kills (left out when a filter other than the map is used, because they are not known per round). Filter by agent to see one player's utility.",
   schema: z.object({ team: z.string(), agent: z.string().optional(), ...RoundFilter }),
   run: async (input) => {
     const p = await team(input.team);
@@ -282,7 +290,8 @@ const utility = tool({
         agent: a.agent, ability: a.ability, casts: a.casts, perRound: r3(a.perRound), atkPerRound: a.atkPerRound === null ? null : r3(a.atkPerRound), defPerRound: a.defPerRound === null ? null : r3(a.defPerRound),
         byTime: a.time, preContactShare: rate(a.preContact, a.casts), postPlantShare: rate(a.postPlant, a.casts),
         topZones: Object.entries(a.zones).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([z, n]) => `${z} ${n}`),
-        damage: a.dmg, kills: a.kills, winWhenUsed: rate(a.usedWon, a.usedRounds),
+        // only known for the season: left out of a narrowed sample, where they would read as zero
+        ...(!scope.narrowed && { damage: a.dmg, kills: a.kills }), winWhenUsed: rate(a.usedWon, a.usedRounds),
       })),
     };
   },
