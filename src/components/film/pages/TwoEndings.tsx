@@ -8,7 +8,7 @@ import { isEnd, type End } from "../analysis/endings";
 import { useFilm } from "../Film";
 import { cx, useDrag, useKeys, useKept, usePlay, useSize, type Play } from "../ui/base";
 import { Dot, Flow, Formation, isTheirs, MapView, RoundLayer, useLook, type Box } from "../ui/map";
-import { around, Letters, next, Of, onControl, usePlayed, useStage, Walk, WORD } from "../kit";
+import { around, Letters, next, Of, onControl, usePlayed, usePosts, useStage, useStands, useWhere, Walk, WORD } from "../kit";
 
 type Tab = "both" | "twins" | "tell";
 type Show = "heat" | "more" | "players";
@@ -63,10 +63,13 @@ interface Part { rs: Round[]; two: [End, End]; name: (k: End) => string; W: numb
 
 // ---- one map that comes apart into two
 
-function Halves({ W, H, box, open, draw, heat, middle, outside, heads }: {
+function Halves({ W, H, box, open, draw, label, interactive, heat, middle, outside, heads }: {
   W: number; H: number; box: Box; open: boolean;
   /** what is drawn on a half; null: on the whole map */
   draw: (half: 0 | 1 | null) => ReactNode;
+  /** the same in words, and whether something in it takes the focus */
+  label: (half: 0 | 1 | null) => string;
+  interactive?: boolean;
   heat?: (half: 0 | 1 | null) => { layers: Parameters<typeof MapView>[0]["heat"]; key: string };
   /** between the two halves */
   middle: ReactNode;
@@ -86,7 +89,7 @@ function Halves({ W, H, box, open, draw, heat, middle, outside, heads }: {
     const q = heat?.(own);
     return (
       <div className={cx("a-half", i === 1 && !open && "a-gone")} style={{ width: w, height: h, top: strip, transform: `translateX(${open ? (i ? W - pad - w : pad) : mid}px)` }} aria-hidden={i === 1 && !open}>
-        <MapView w={w} h={h} box={box} letters={0} heat={q?.layers}>{(i === 0 || open) && draw(own)}</MapView>
+        <MapView w={w} h={h} label={label(own)} interactive={interactive} box={box} letters={0} heat={q?.layers}>{(i === 0 || open) && draw(own)}</MapView>
       </div>
     );
   };
@@ -190,6 +193,18 @@ function Together({ rs, two, name, W, H, foot }: Part) {
   const dots = live.some((g) => Heat.points(g, t).length < 20);
   const five = useMemo(() => () => [0, 1, 2, 3, 4], []);
   const both = useMemo(() => [...live[0], ...live[1]], [live]);
+  const where = useWhere();
+  const posts = usePosts();
+  /** the whole map, the left half, the right half */
+  const labels = useMemo(() => {
+    const own = live.map((g, i) => `${name(two[i])}, ${plural(g.length, "round")}: ${where(Heat.points(g, t))}.`);
+    return ([null, 0, 1] as const).map((half) => {
+      if (mode === "players") return `Who stands where at ${clock(t)}${half === null ? "" : `, ${name(two[half])}`}: ${posts(half === null ? both : live[half], t)}.`;
+      // the difference is drawn from both groups, so each half needs both counts
+      if (mode === "more" && !dots) return `${half === null ? "Only the difference" : `Where they stand more often, ${name(two[half])}`} at ${clock(t)}. Recorded positions. ${own.join(" ")}`;
+      return `Where they stand at ${clock(t)}. Recorded positions. ${half === null ? own.join(" ") : own[half]}`;
+    });
+  }, [live, both, two, name, t, mode, dots, Heat, where, posts]);
   const draw = (half: 0 | 1 | null) => {
     const L = half === null ? both : live[half];
     const color = half === 1 ? look.ink : look.them;
@@ -230,7 +245,7 @@ function Together({ rs, two, name, W, H, foot }: Part) {
         <h1>{h1}</h1><p>{say}</p>
       </header>
       <Halves
-        W={W} H={H} box={att ? frames.close : frames.back} open={open} draw={draw} heat={(q) => ({ key: "", layers: layers[q === null ? 0 : q + 1] })} heads={[head(0), head(1)]}
+        W={W} H={H} box={att ? frames.close : frames.back} open={open} draw={draw} label={(q) => labels[q === null ? 0 : q + 1]} interactive={mode === "players"} heat={(q) => ({ key: "", layers: layers[q === null ? 0 : q + 1] })} heads={[head(0), head(1)]}
         middle={
           <>
             <time>{clock(t)}</time>
@@ -278,6 +293,7 @@ function Together({ rs, two, name, W, H, foot }: Part) {
 
 function Twins({ rs, two, name, W, H, foot }: Part) {
   const { M, endings, scope, side, go, T, place, tune } = useFilm();
+  const stands = useStands();
   const look = useLook();
   const { list, close } = useMemo(() => {
     // once a spike is down in one of them, the two are no longer alike
@@ -327,6 +343,8 @@ function Twins({ rs, two, name, W, H, foot }: Part) {
         : <RoundLayer r={R[half]} t={Math.min(t, R[half].dur)} names="theirs" size={17} trails={8} util={7} colorOf={(j) => (isTheirs(R[half], j) ? color[half] : look.us)} />}
     </>
   );
+  const label = (half: 0 | 1 | null) =>
+    `At ${clock(t)}. ${R.flatMap((r, k) => (half === null || half === k ? [`${name(two[k])}, ${M.roundName(r)}. ${stands(r, Math.min(t, r.dur), half === null ? (j) => isTheirs(r, j) : undefined)}`] : [])).join(" ")}`;
   const end = (r: Round) => `${r.pt !== null ? `Spike down at ${clock(r.pt)}` : "No plant"}, ${r.w ? "won" : "lost"}`;
   const head = (k: 0 | 1) => (
     <button className="a-endname" onClick={() => go("MV", { round: R[k].id, t: Math.min(t, R[k].dur - 0.5).toFixed(1), vs: R[1 - k].id })} data-tip="Watch both rounds">
@@ -340,7 +358,7 @@ function Twins({ rs, two, name, W, H, foot }: Part) {
       <header className="a-fhead a-sehead"><h1>{close ? <>Alike until {clock(x.at)}.</> : "No two start alike."}</h1><p>{close ? `Two rounds of ${T} that begin alike.` : "These two stay together the longest."} Then two or more of the five go somewhere else. Why is not in the records.</p>
       </header>
       <Halves
-        W={W} H={H} box={box} open={open} draw={draw} heads={[head(0), head(1)]} outside={[null, null]}
+        W={W} H={H} box={box} open={open} draw={draw} label={label} heads={[head(0), head(1)]} outside={[null, null]}
         middle={
           <>
             <time>{clock(t)}</time>

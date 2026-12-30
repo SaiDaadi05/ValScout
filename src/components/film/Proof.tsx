@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import { day, clock, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
 import { CHOICE_NAME, type EcoGame, type EcoRound } from "./analysis/economy";
+import { useSheetFocus } from "../sheetFocus";
 import { useFilm } from "./Film";
 import { cx, Fit } from "./ui/base";
 import { MapView, RoundLayer } from "./ui/map";
-import { cap, Key, type Evidence } from "./kit";
+import { cap, Key, useStands, type Evidence } from "./kit";
 
 /** Every match on this map as one line of rounds. Rounds that belong are blocks, the others only keep their place. */
 export function Wall({ rs, chosen, onPick, onLook }: { rs: Round[]; chosen?: string | null; onPick: (r: Round) => void; onLook?: (r: Round) => void }) {
@@ -50,6 +51,8 @@ export const WallKey = ({ T, on }: { T: string; on: string }) => <><Key items={[
 /** The rounds behind a statement: a picture of one, and all of them to choose from. */
 export function Proof({ e, close }: { e: Evidence; close: () => void }) {
   const { M, V, T, go, mapName } = useFilm();
+  const stands = useStands();
+  const box = useSheetFocus();
   const rs = useMemo(() => [...new Set(e.rs ?? [])], [e.rs]);
   const [look, setLook] = useState<Round | null>(() => V.example(rs) ?? null);
   const second = (r: Round) => {
@@ -58,7 +61,7 @@ export function Proof({ e, close }: { e: Evidence; close: () => void }) {
   };
   const won = rs.filter((r) => r.w).length;
   return (
-    <section className="a-over a-proof" aria-label="The rounds behind it">
+    <section className="a-over a-proof" role="dialog" aria-label="The rounds behind it" ref={box} tabIndex={-1}>
       <button className="a-x" onClick={close}>Close</button>
       <div className="a-prooftext">
         <h2>{e.title}</h2>
@@ -68,7 +71,7 @@ export function Proof({ e, close }: { e: Evidence; close: () => void }) {
           <button className="a-look" onClick={() => go("MV", { ...e.params, round: look.id, t: second(look).toFixed(1) })} data-tip="Watch this round">
             <Fit>
               {(w, h) => (
-                <MapView w={w} h={h}>
+                <MapView w={w} h={h} label={stands(look, second(look))}>
                   <RoundLayer r={look} t={second(look)} names="none" size={24} trails={12} />
                 </MapView>
               )}

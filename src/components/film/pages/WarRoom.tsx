@@ -9,7 +9,7 @@ import { ENOUGH, type Seen } from "../analysis/situation";
 import { useFilm } from "../Film";
 import { cx, Fit, useKeys, useKept, useSize } from "../ui/base";
 import { Flow, MapView, useLook, useScale } from "../ui/map";
-import { around, BigGun, cap, Face, Figure, Letters, next, Of, useGunFit, useGunName, useStage, Walk } from "../kit";
+import { around, BigGun, cap, Face, Figure, Letters, next, Of, useGunFit, useGunName, useStage, useWhere, Walk } from "../kit";
 import { PAGE_NAME } from "../names";
 import { useChosen } from "../work";
 
@@ -155,8 +155,9 @@ const gunOf = (f: Fact) => count(f.eco?.flatMap((r) => r.own.filter((k): k is Ki
 
 /** The picture of a threat: the player, the gun, the place, or the five with the first one down. */
 function Poster({ f, W, H }: { f: Fact; W: number; H: number }) {
-  const { M, H: Heat, frames } = useFilm();
+  const { M, H: Heat, T, frames, mapName } = useFilm();
   const look = useLook();
+  const where = useWhere();
   const about = useAbout()(f);
   const agentOf = useAgentOf();
   const fit = useGunFit();
@@ -204,7 +205,7 @@ function Poster({ f, W, H }: { f: Fact; W: number; H: number }) {
       <div className="a-poster a-postermap" style={{ width: W * 0.52 }}>
         <Fit style={{ position: "absolute", inset: 0 }}>
           {(w, h) => (
-            <MapView w={w} h={h} box={f.side === "def" ? frames.back : frames.close} letters={f.site ? 0 : 1} heat={heat}>
+            <MapView w={w} h={h} label={heat ? `Where ${T} stand at ${clock(f.t ?? 20)} in ${plural(f.rs.length, "round")}, site ${f.site} marked. Recorded positions: ${where(heat.points)}.` : `Map of ${mapName}`} box={f.side === "def" ? frames.back : frames.close} letters={f.site ? 0 : 1} heat={heat}>
               {f.site && f.t !== null && f.side === "att" && <Flow rs={f.rs} from={f.t} to={(r: Round) => Math.min(r.pt ?? r.dur, f.t! + 20)} cap={3} color={look.ink} />}
               {M.map.sites.map((s) => <text key={s.name} x={s.u * 1000} y={s.v * 1000} dy=".36em" textAnchor="middle" fontSize={s.name === f.site ? 190 : 60} fontWeight="900" fontFamily="Sofia Sans Extra Condensed" fill={look.ink} opacity={s.name === f.site ? 1 : f.site ? 0.2 : 0} stroke={look.halo} strokeWidth={s.name === f.site ? 14 : 0} paintOrder="stroke" pointerEvents="none">{s.name}</text>)}
             </MapView>
@@ -237,6 +238,7 @@ function See({ W }: { W: number }) {
   const { M, R, pool, side, situations, scope, plan, go, T, frames, H: Heat, place, readData } = useFilm();
   const { show } = useStage();
   const look = useLook();
+  const where = useWhere();
   const attack = side === "att";
   const presets = useMemo(() => situations.presets(pool, attack), [situations, pool, attack]);
   const [view, setView] = useKept<boolean>(scope, "wr.view", true);
@@ -275,7 +277,7 @@ function See({ W }: { W: number }) {
       <div className="a-seemap" style={{ width: W * 0.5 }}>
         <Fit>
           {(w, h) => (
-            <MapView w={w} h={h} box={attack ? frames.close : frames.back} letters={0} heat={heat}>
+            <MapView w={w} h={h} interactive label={`${cap(said)} at ${clock(s.t)}: ${rs.length ? plural(rs.length, "round") : "no recorded round"}.${heat ? ` Recorded positions of ${T}: ${where(heat.points)}.` : ""}`} box={attack ? frames.close : frames.back} letters={0} heat={heat}>
               <ZoneAreas zones={zones} onPick={turn} tip={(z) => `${z === "Mid" ? "Mid" : `Around ${z}`}|Press to change how many you see`} />
               {rs.length > 0 && <g pointerEvents="none"><Flow rs={rs} from={s.t} to={(r: Round) => Math.min(r.pt ?? r.dur, s.t + 15)} cap={3} color={look.ink} /></g>}
               <Counters zones={zones} s={s} turn={turn} />

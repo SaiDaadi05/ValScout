@@ -9,7 +9,7 @@ import { useFilm } from "../Film";
 import { cx, Fit, useDrag, useKeys, useKept, usePlay, useSize } from "../ui/base";
 import { MapView, useLook, type Box } from "../ui/map";
 import { AbilityIcon } from "../ui/media";
-import { around, BigGun, Block, Face, Figure, fitBlocks, Key, Letters, next, Of, onControl, Scene, useGunName, useStage, Walk, WORD } from "../kit";
+import { around, BigGun, Block, Face, Figure, fitBlocks, Key, Letters, next, Of, onControl, Scene, useGunName, useStage, useStands, Walk, WORD } from "../kit";
 import { DuelMark, Marks, Split } from "./PlayerStats";
 
 type Tab = "first" | "duels" | "trades" | "multi" | "pairs";
@@ -191,7 +191,7 @@ function Inside({ L, name, skip = [], tab }: { L: Duel[]; name: string; skip?: B
       {now === "where" ? (
         <Fit>
           {(w, h) => (
-            <MapView w={w} h={h} box={box} letters={0}>
+            <MapView w={w} h={h} interactive label={`${name}: ${wonOf(L)} of ${plural(L.length, "fight")} won. Most at ${areas.slice(0, 5).map((a) => `${a.name}, ${a.k} of ${a.n} won`).join("; ")}.`} box={box} letters={0}>
               {single ? (
                 <>
                   <Letters move avoid={L.map((d) => around(d.from.u * 1000, d.from.v * 1000, 16))} />
@@ -502,6 +502,7 @@ const AFTER = 6;
 function OneFight({ d, tab, W, H }: { d: Duel; tab: Tab; W: number; H: number }) {
   const { fights, pool, tune, go, M, T, place, frames } = useFilm();
   const look = useLook();
+  const stands = useStands();
   const gunName = useGunName();
   const r = d.r;
   const t0 = Math.max(0, d.t - BEFORE);
@@ -533,6 +534,11 @@ function OneFight({ d, tab, W, H }: { d: Duel; tab: Tab; W: number; H: number })
     const at = (c: number, a: number, w: number, h: number) => Math.min(Math.max(c - h, a), Math.max(a, a + w - 2 * h));
     return [at(x, fx, fw, half * 1.2), at(y, fy, fh, half), half * 2.4, half * 2];
   }, [d, frames]);
+  /** the map is cut to the fight, so its label leaves out who stands outside the picture */
+  const inside = (j: number) => {
+    const q = M.at(r, j, t);
+    return !!q && q.u * 1000 >= box[0] && q.u * 1000 <= box[0] + box[2] && q.v * 1000 >= box[1] && q.v * 1000 <= box[1] + box[3];
+  };
   const done = t >= d.t;
   const [killer, victim] = d.won ? [d.player, d.rival] : [d.rival, d.player];
   const foe = r.T.games[r.g].opp;
@@ -580,7 +586,7 @@ function OneFight({ d, tab, W, H }: { d: Duel; tab: Tab; W: number; H: number })
       >
         <Fit className="a-close">
           {(w, h) => (
-            <MapView w={w} h={h} box={box} letters={0}>
+            <MapView w={w} h={h} label={`${d.callout} at ${clock(t, r.pt)}, where ${killer} kills ${victim} at ${clock(d.t, r.pt)}. ${stands(r, t, inside)}`} box={box} letters={0}>
               <Scene r={r} t={t} size={Math.max(12, box[2] / 32)} trails={5} util={6} />
             </MapView>
           )}

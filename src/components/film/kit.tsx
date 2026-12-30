@@ -2,8 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { agentName } from "@/lib/playcall/names";
-import type { Round } from "@/lib/playcall/model";
+import { count, noDot } from "@/lib/playcall/math";
+import { agentName, inZone } from "@/lib/playcall/names";
+import type { Round, Spot } from "@/lib/playcall/model";
 import { useFilm } from "./Film";
 import type { Params } from "./names";
 import { HOW_NAME, type EcoRound, type How } from "./analysis/economy";
@@ -446,6 +447,33 @@ export function usePlayed(rs: (Round | undefined)[], from = 0): Box {
   }, [key, M, from]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+// ---- what a map shows, in words for its label
+
+/** The points behind a heat map or its dots by area, most first: "34 around A, 20 in Mid". */
+export function useWhere() {
+  const { M } = useFilm();
+  return useCallback((L: { u: number; v: number }[]) => count(L, (p) => M.floor.zoneAt(p.u, p.v)).map(([z, n]) => `${n} ${inZone(z)}`).join(", ") || "none", [M]);
+}
+/** The main spot of each player, as <Formation> draws it: "somebody at A Main in 7 of 12". */
+export function usePosts() {
+  const { M, V } = useFilm();
+  return useCallback(
+    (rs: Round[], t: number, names = M.them.roster) => V.formation(rs, t, names).flatMap(({ name, n, spots: [s] }) => (s ? [`${name} at ${M.names[M.floor.calloutAt(s.u, s.v)]} in ${s.n} of ${n}`] : [])).join(", ") || "no usual spots",
+    [M, V],
+  );
+}
+/** Both teams at one second of a recorded round, as <RoundLayer> draws them with the same `only`. */
+export function useStands() {
+  const { M, T, U } = useFilm();
+  const where = useWhere();
+  return (r: Round, t: number, only: (j: number) => boolean = () => true) =>
+    ([[r.team === "them" ? T : U, 0], [r.T.games[r.g].opp, 5]] as const).flatMap(([team, first]) => {
+      const L = [0, 1, 2, 3, 4].map((i) => (only(first + i) ? M.at(r, first + i, t) : null)).filter((p): p is Spot => !!p);
+      const guess = L.filter((p) => p.q === 2).length;
+      return L.length ? [`${team}: ${where(L)}${guess ? `, ${guess} estimated` : ""}.`] : [];
+    }).join(" ") || "No player shown.";
+}
+
 // ---- words staff can change where they stand
 
 export function Edit({ value, on, label, className }: { value: string; on: (v: string) => void; label: string; className?: string }) {
@@ -455,16 +483,19 @@ export function Edit({ value, on, label, className }: { value: string; on: (v: s
 // ---- their rounds on a map, with our five on it
 
 type Spots = Record<string, { u: number; v: number }>;
-/** Heat of where they are, the ways they take from there, and our five: a dashed line leads from the usual spot to the new one. Give `move` to let them be dragged. */
-export function Ground({ w, h, rs, at, span = 20, spots, home, box, r = 30, cap = 3, letters = 1, labels, names = true, move, who }: {
-  w: number; h: number; rs: Round[]; at: (r: Round) => number; span?: number; spots?: Spots; home?: Spots; box?: Box; r?: number; cap?: number; letters?: number; labels?: boolean | string[]; names?: boolean; move?: (name: string, to: { u: number; v: number }) => void; who?: (r: Round) => number[];
+/** Heat of where they are, the ways they take from there, and our five: a dashed line leads from the usual spot to the new one. Give `move` to let them be dragged. `label` says what the rounds are, the places are added to it. */
+export function Ground({ w, h, label, rs, at, span = 20, spots, home, box, r = 30, cap = 3, letters = 1, labels, names = true, move, who }: {
+  w: number; h: number; label: string; rs: Round[]; at: (r: Round) => number; span?: number; spots?: Spots; home?: Spots; box?: Box; r?: number; cap?: number; letters?: number; labels?: boolean | string[]; names?: boolean; move?: (name: string, to: { u: number; v: number }) => void; who?: (r: Round) => number[];
 }) {
-  const { H, frames } = useFilm();
+  const { H, M, T, frames } = useFilm();
   const look = useLook();
+  const where = useWhere();
   const heat = useMemo(() => { const points = H.points(rs, at); return points.length ? { points, color: look.them, sigma: 2.4 } : null; }, [H, rs, at, look.them]);
   const until = useCallback((x: Round) => Math.min(x.pt !== null && x.pt > at(x) + 2 ? x.pt : x.dur, at(x) + span), [at, span]);
+  const ours = Object.entries(spots ?? {}).map(([n, p]) => `${n} at ${M.names[M.floor.calloutAt(p.u, p.v)]}`).join(", ");
+  const says = `${noDot(label)}. Recorded positions of ${T}: ${where(heat?.points ?? [])}.${ours && ` Ours: ${ours}.`}`;
   return (
-    <MapView w={w} h={h} box={box ?? frames.close} labels={labels} letters={letters} heat={heat}>
+    <MapView w={w} h={h} label={says} interactive={!!spots && !!move} box={box ?? frames.close} labels={labels} letters={letters} heat={heat}>
       {rs.length > 0 && <Flow rs={rs} from={at} to={until} who={who} cap={cap} color={look.ink} />}
       {spots && <Five spots={spots} home={home} r={r} names={names} move={move} />}
     </MapView>

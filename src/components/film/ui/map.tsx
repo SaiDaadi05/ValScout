@@ -84,6 +84,10 @@ export function areaPaths(floor: Floor): string[] {
 export interface MapViewProps {
   w: number;
   h: number;
+  /** what the map shows, in one line for a screen reader: the top areas and their counts */
+  label: string;
+  /** something drawn inside can be pressed, dragged or focused, so it must not be hidden behind one picture. `onPick` says so by itself */
+  interactive?: boolean;
   /** part of the map to show, in thousandths: frames.full, frames.near, frames.close or frames.back from useFilm, or your own */
   box?: Box;
   heat?: HeatLayer | (HeatLayer | null | false)[] | null;
@@ -102,7 +106,7 @@ export interface MapViewProps {
 }
 
 /** The map. Attackers start at the bottom, defenders at the top. */
-export function MapView({ w, h, box, heat, fill, labels, letters = 1, onPick, pickTip, children, className, style }: MapViewProps) {
+export function MapView({ w, h, label, interactive, box, heat, fill, labels, letters = 1, onPick, pickTip, children, className, style }: MapViewProps) {
   const { M, H, frames, set } = useFilm();
   const look = useLook();
   const art = useMapArt(set.map);
@@ -149,7 +153,7 @@ export function MapView({ w, h, box, heat, fill, labels, letters = 1, onPick, pi
   );
   return (
     <Scale.Provider value={s}>
-      <div className={className} style={{ position: "relative", width: w, height: h, ...style }}>
+      <div role={onPick || interactive ? "group" : "img"} aria-label={label} className={className} style={{ position: "relative", width: w, height: h, ...style }}>
         <canvas ref={ref} style={{ position: "absolute", inset: 0, width: w, height: h }} />
         <svg width={w} height={h} viewBox={view.join(" ")} preserveAspectRatio="xMidYMid meet" style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden", fontFamily: look.font }}>
           {letters > 0 &&

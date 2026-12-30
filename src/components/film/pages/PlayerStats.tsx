@@ -367,7 +367,7 @@ function Place({ name }: { name: string }) {
     <div className="a-two">
       <Fit>
         {(w, h) => (
-          <MapView w={w} h={h} heat={heat} letters={0} labels={labelsOf(spots.slice(0, 3).map((s) => s[0]))} onPick={(c) => at(M.names[c]).length > 0 && open(M.names[c])} pickTip={(c) => `${M.names[c]}|${at(M.names[c]).length} of ${alive.length} rounds at ${clock(t)}`}>
+          <MapView w={w} h={h} label={top ? `${name} at ${clock(t)}, ${plural(alive.length, "round")}. Most often at ${spots.map(([c, k]) => `${c} ${k}`).join(", ")}.` : `No round of ${name} is still open at ${clock(t)}.`} heat={heat} letters={0} labels={labelsOf(spots.slice(0, 3).map((s) => s[0]))} onPick={(c) => at(M.names[c]).length > 0 && open(M.names[c])} pickTip={(c) => `${M.names[c]}|${at(M.names[c]).length} of ${alive.length} rounds at ${clock(t)}`}>
             <Letters move avoid={(q) => names(spots.slice(0, 3).map((x) => x[0]), q)} />
             <Flow rs={alive} from={0} to={t} who={(r) => [o.P.slot(r)]} color={look.ink} opacity={0.85} cap={2} width={0.6} />
             {!heat && pts.map((p) => <Dot key={p.r.id} p={p} q={p.q} r={10} tip={M.roundName(p.r)} />)}
@@ -428,11 +428,12 @@ function Fighting({ name }: { name: string }) {
   const open = (L: Duel[], text: string) => show({ title: `${name}: ${text}`, line: `Won ${L.filter((d) => d.won).length} of ${plural(L.length, "fight")}`, rs: L.map((d) => d.r), t: (r) => (L.find((d) => d.r === r)?.t ?? 3) - 1.5, params: { player: name } });
   const mates = M.them.lineup.filter((n) => n !== name).map((n) => people.on(n, pool));
   const rest = { k: mates.reduce((s, x) => s + x.opened.length, 0), n: mates.reduce((s, x) => s + x.n, 0) };
+  const says = `${only === "first" ? "First fights" : "Fights"} of ${name}${place ? ` at ${place}` : ""}: ${shown.length ? `${won} of ${shown.length} won` : "none recorded"}.${!place && areas.length ? ` Most at ${areas.slice(0, 5).map((a) => `${a.key}, ${a.k} of ${a.n} won`).join("; ")}.` : ""}`;
   return (
     <div className="a-two">
       <Fit>
         {(w, h) => (
-          <MapView w={w} h={h} letters={0} labels={place ? labelsOf([place]) : single ? labelsOf(areas.slice(0, 5).map((a) => a.key)) : undefined}>
+          <MapView w={w} h={h} label={says} interactive={shown.length > 0} letters={0} labels={place ? labelsOf([place]) : single ? labelsOf(areas.slice(0, 5).map((a) => a.key)) : undefined}>
             {single ? (
               <>
                 <Letters move avoid={(q) => [...shown.flatMap((d) => [around(d.from.u * 1000, d.from.v * 1000, 16), around(d.to.u * 1000, d.to.v * 1000, 16)]), ...names(place ? [place] : areas.slice(0, 5).map((a) => a.key), q)]} />
@@ -585,12 +586,13 @@ function Utility({ name }: { name: string }) {
   if (!x) return <p className="a-claim">No ability of {name} is recorded in this selection.</p>;
   const early = x.cs.filter((c) => c.t <= 45);
   const pts = early.length ? early : x.cs;
-  const spots = count(pts, (c) => M.names[M.floor.calloutAt(c.u, c.v)]).slice(0, 4).map(([c]) => c);
+  const most = count(pts, (c) => M.names[M.floor.calloutAt(c.u, c.v)]).slice(0, 4);
+  const spots = most.map(([c]) => c);
   return (
     <div className="a-two">
       <Fit>
         {(w, h) => (
-          <MapView w={w} h={h} heat={pts.length > 40 ? { points: pts, color: look.them, bands: true, sigma: 2.4 } : null} letters={0} labels={labelsOf(spots)}>
+          <MapView w={w} h={h} label={`Where ${name} stood when using ${abilityName(x.a)}${early.length && early.length < x.cs.length ? " before 0:55" : ""}, ${plural(pts.length, "time")}. Most often at ${most.map(([c, k]) => `${c} ${k}`).join(", ")}.`} interactive={pts.length <= 40} heat={pts.length > 40 ? { points: pts, color: look.them, bands: true, sigma: 2.4 } : null} letters={0} labels={labelsOf(spots)}>
             <Letters move avoid={(q) => [...names(spots, q), ...(pts.length <= 40 ? pts.map((c) => around(c.u * 1000, c.v * 1000, 18)) : [])]} />
             {pts.length <= 40 && pts.map((c, i) => <AbilityMark key={i} u={c.u} v={c.v} ability={c.a} r={15} opacity={0.9} tip={`${M.roundName(c.r)}|${clock(c.t, c.r.pt)}. Where ${name} stood`} onClick={() => show({ title: `${name}: ${abilityName(c.a)}`, rs: [c.r], t: c.t, params: { player: name } })} />)}
           </MapView>

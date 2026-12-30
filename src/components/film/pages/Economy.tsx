@@ -8,7 +8,7 @@ import { useFilm } from "../Film";
 import { cx, Fit, useKeys, useKept, useSize } from "../ui/base";
 import { Formation, MapView, useLook } from "../ui/map";
 import { Armor, Gun } from "../ui/media";
-import { around, BigGun, Block, cap, Face, Figure, fitBlocks, Hows, Letters, money, next, Of, useAside, useGunFit, useGunName, useRounds, useSideOf, useStage, Walk } from "../kit";
+import { around, BigGun, Block, cap, Face, Figure, fitBlocks, Hows, Letters, money, next, Of, useAside, useGunFit, useGunName, usePosts, useRounds, useSideOf, useStage, Walk } from "../kit";
 
 type Room = "next" | "play" | "guns" | "match";
 const ROOMS: { key: Room; name: string }[] = [
@@ -202,6 +202,7 @@ function PlayIt() {
   );
   const [full, less] = cols;
   const aside = useAside();
+  const posts = usePosts();
   /** room the five portraits take on the map */
   const stand = (rs: Round[], names: boolean) => (rs.length < 3 ? [] : V.formation(rs, 20, M.them.lineup, 0.2).flatMap((f) => (f.spots[0] ? [around(f.spots[0].u * 1000, f.spots[0].v * 1000, names ? 30 : 42, names ? 44 : 0)] : [])));
   const on = cols.find((c) => c.key === place.params.key) ?? full;
@@ -231,12 +232,14 @@ function PlayIt() {
           const big = c === on;
           const pick = () => tune({ room: "play", key: c.key });
           const roams = big && c.rs.length >= 8 ? V.formation(c.rs, 20, M.them.lineup).filter((f) => !f.spots.length && f.n >= 8).map((f) => f.name) : [];
+          const plants = c.top.filter((x) => x.n).map((x) => `${x.n} at ${x.z}`).join(", ");
+          const says = `${c.name}, ${plural(c.rs.length, "round")}.${att && plants ? ` Plants: ${plants}.` : ""}${c.rs.length >= 3 ? ` Most often at ${clock(20)}: ${posts(c.rs, 20, M.them.lineup)}.` : ""}`;
           return (
             <section key={c.key} className={big ? "a-on" : undefined}>
               <div className="a-ground">
                 <Fit>
                   {(w, h) => (
-                    <MapView w={w} h={h} letters={0} onPick={big ? undefined : pick} pickTip={() => `Show ${lower(c.name)} large`}>
+                    <MapView w={w} h={h} label={says} interactive={c.rs.length >= 3} letters={0} onPick={big ? undefined : pick} pickTip={() => `Show ${lower(c.name)} large`}>
                       {!att && <Letters move avoid={stand(c.rs, big)} />}
                       {c.rs.length >= 3 && <Formation rs={c.rs} t={20} names={M.them.lineup} r={big ? 25 : 36} labels={big} counts={false} />}
                       {att && c.top.map(({ z, n }) => {
