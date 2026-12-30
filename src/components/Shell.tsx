@@ -16,6 +16,7 @@ import { desk } from "./board/desk";
 import { useStore } from "./board/store";
 import { useFrame } from "./playcall/PlaycallContext";
 import { TreeReading } from "./playcall/pages/operator/tree/TreeBars";
+import { Narrow } from "./playcall/Narrow";
 import { Present } from "./playcall/Present";
 import { ScaledBar, Stage } from "./playcall/Stage";
 import { ACCENT } from "@/lib/format";
@@ -140,6 +141,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { engine, evidence, close, presenting, present } = useFrame();
   const [filtersOn, setFiltersOn] = useState<string | null>(null);
   const filtersOpen = filtersOn === page.href;
+  // somebody asked for the full page in a window too narrow for it, as when they zoom in
+  const [anyway, setAnyway] = useState(false);
   // the board can take the whole window
   const alone = useStore(desk.ui, (u) => u.full) && page.href === "/coach";
   useEffect(() => {
@@ -152,7 +155,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", escape);
   }, [evidence, close]);
   return (
-    <div className="app">
+    <div className={anyway ? "app anyway" : "app"}>
       {!alone && (
         <ScaledBar height="header">
           {(style) => (
@@ -199,6 +202,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       {presenting && engine && page.href !== "/operator" && <Present close={() => present(false)} />}
       <Tip />
+      <Narrow brief={page.href === "/brief"} showAnyway={() => setAnyway(true)} />
     </div>
   );
 }
