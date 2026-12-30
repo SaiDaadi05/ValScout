@@ -1,7 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import type { Index, League, MapMeta, TeamMeta, TeamProfile } from "@/lib/types";
-import type { TeamPatterns } from "./protocol";
+import type { Index, League, MapMeta, TeamMeta, TeamPatterns, TeamProfile } from "@/lib/types";
 
 /** Same folder the data route serves: the pipeline output, never committed. */
 export const DATA_DIR = process.env.SCOUT_DATA_DIR ?? path.join(process.cwd(), "data", "generated");

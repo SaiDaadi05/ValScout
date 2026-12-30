@@ -1,23 +1,5 @@
 /** Shapes shared by the Coach AI route (server) and the chat panel (browser). */
 
-/** One finding from the team-patterns pipeline step (data/generated/patterns/{teamId}.json). */
-export interface PatternFinding {
-  id: string;
-  side: "attacker" | "defender" | null;
-  kind: string;
-  text: string;
-  n: number;
-  rate?: number;
-  base?: number;
-  strength?: "strong" | "moderate" | "weak";
-}
-
-export interface TeamPatterns {
-  team: { id: string; name: string };
-  maps: Record<string, { games: number; rounds: number; findings: PatternFinding[] }>;
-  overall?: PatternFinding[];
-}
-
 /** A plan the assistant drew, already placed on the map (u, v from 0 to 1, defender spawn at the top). */
 export interface Drawing {
   map: string;

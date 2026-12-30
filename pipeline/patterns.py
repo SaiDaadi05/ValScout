@@ -6,18 +6,21 @@ Reads what aggregate.py wrote (teams/, games/, maps/) and writes, for every team
     maps: {map: {games, rounds, findings: [Finding], tables: {...}}},
     overall: [Finding],
   }
-  Finding = {id, map, side: "attacker"|"defender"|null, kind, text, n, rate?, base?, strength}
+  Finding = {id, map, side: "attacker"|"defender", kind, text, n, rate, lo, hi, base, against}
 
-kind is one of: opening, first-kill-rotation, rotation, setup, utility, retake, post-plant, vs-opponent, economy, tempo, map-pool.
-`n` is the number of rounds behind the finding, `rate` the share it talks about and `base` what it is compared with
-(usually the same team's own average on that map). Positions come from sparse event samples, so every finding
-about where players stand is an estimate.
+kind is one of: opening, first-kill-rotation, rotation, setup, utility, retake, post-plant, vs-opponent, economy, tempo.
+`n` is the number of rounds behind the finding, `rate` the share of them it talks about, `lo` to `hi` the 90% range of
+that share, and `base` what it is compared with, which `against` names: the team's own other rounds, or the other teams
+of its circuit on the same map and side. A finding is written only when it passes clear(), the rule of the browser
+engine (src/lib/playcall). Positions come from sparse event samples, so every finding about where players stand is an
+estimate.
 """
 from __future__ import annotations
 
 import math
 import re
 from collections import Counter, defaultdict
+from typing import NamedTuple
 
 from common import load_json, mark_built, write_json
 from config import GEN_DIR
@@ -25,7 +28,12 @@ from config import GEN_DIR
 SETUP_T = 15.0  # seconds after barrier drop for defender setups
 DEFAULT_T = 20.0  # attacker default shape
 ROTATE_AFTER = 12.0  # seconds after first contact to count rotations
-MIN_N = 5  # rounds needed before we state anything
+EARLY_T = {"attacker": 22, "defender": 15}  # a first duel before this many seconds is an early one
+MIN_N = 5  # rounds needed before a table row
+FEW = 8  # fewer rounds than this on either side never make a finding (as in src/lib/playcall/math.ts)
+Z90 = 1.645
+EVEN = 1 / 5  # one player's even share of what a team of five does
+VERSION = 2  # 2: every finding has a 90% range that leaves out its base (src/lib/patterns.ts refuses older files)
 PCT = lambda x: f"{round(100 * x)}%"  # noqa: E731
 
 
@@ -95,34 +103,119 @@ def pos_at(f: list, t: float, died_at: float | None):
 
 
 # ----------------------------------------------------------------------------- finding helpers
-def strength(n: int, effect: float) -> str:
-    if n >= 15 and effect >= 0.15:
-        return "strong"
-    if n >= 8 and effect >= 0.1:
-        return "moderate"
-    return "weak"
+OTHERS = "other teams on this map and side"
+
+
+def interval(k: float, n: float) -> tuple[float, float]:
+    """Wilson 90% range of a share, the same as interval() in src/lib/playcall/math.ts."""
+    if not n:
+        return 0.0, 1.0
+    p, z2 = k / n, Z90 * Z90
+    d = 1 + z2 / n
+    c = p + z2 / 2 / n
+    h = Z90 * math.sqrt(p * (1 - p) / n + z2 / 4 / n / n)
+    return max(0.0, (c - h) / d), min(1.0, (c + h) / d)
+
+
+def gap_clear(k1: float, n1: float, k2: float, n2: float) -> bool:
+    """Whether the 90% range of the difference of two shares leaves out zero (Newcombe), as gap() in math.ts."""
+    if min(n1, n2) < FEW:
+        return False
+    (l1, h1), (l2, h2), p, q = interval(k1, n1), interval(k2, n2), k1 / n1, k2 / n2
+    return p - q > math.hypot(p - l1, h2 - q) or q - p > math.hypot(h1 - p, q - l2)
+
+
+def clear(k: float, n: float, base: float | tuple[float, float]) -> bool:
+    """The one rule for a finding: 8 rounds or more, at least 3 hits for "more than usual", and a 90% range that leaves
+    out the base. A base counted from rounds, given as (k, n), has a range too, so the gap to it must be clear as well."""
+    counted = isinstance(base, tuple)
+    if n < FEW or (counted and not base[1]):
+        return False
+    b = base[0] / base[1] if counted else base
+    if k / n > b and k < 3:
+        return False
+    lo, hi = interval(k, n)
+    return (lo > b or hi < b) and (not counted or gap_clear(k, n, *base))
+
+
+def yes_no(k: int, n: int) -> Counter:
+    return Counter({True: k, False: n - k})
+
+
+class League(NamedTuple):
+    """A base: the share of `item` in a tally, over the other teams on the same map and side."""
+    tally: str
+    item: object
 
 
 class Findings:
-    def __init__(self, team_name: str, map_name: str):
-        self.rows: list[dict] = []
-        self.team = team_name
-        self.map = map_name
+    """Candidate findings of one team on one map. settle() keeps the clear ones once every team has been counted."""
 
-    def add(self, kind, side, text, n, rate=None, base=None, effect=None, key=""):
-        if n < MIN_N:
+    def __init__(self, map_name: str):
+        self.rows: list[dict] = []
+        self.map = map_name
+        self.tallies: dict[tuple, Counter] = defaultdict(Counter)
+
+    def tally(self, side: str, name: str, c: Counter):
+        """Counts that the other teams are compared with."""
+        self.tallies[(self.map, side, name)].update(c)
+
+    def add(self, kind, side, text, k, n, base, against, key, above=False):
+        """base: a League tally, the (k, n) of the team's other rounds, or a fixed even share.
+        above: the sentence only makes sense when the share is higher than the base."""
+        if n < FEW:
             return
-        if effect is None:
-            effect = abs((rate or 0) - (base or 0)) if base is not None else (rate or 0) - 0.4
         self.rows.append({
-            "id": f"{self.map}:{side or 'both'}:{kind}:{key or len(self.rows)}", "map": self.map, "side": side, "kind": kind,
-            "text": text, "n": n, "rate": None if rate is None else round(rate, 3), "base": None if base is None else round(base, 3),
-            "strength": strength(n, max(effect, 0)), "_score": max(effect, 0) * math.sqrt(n),
+            "id": f"{self.map}:{side}:{kind}:{key}", "map": self.map, "side": side, "kind": kind, "text": text,
+            "n": n, "against": against, "_k": k, "_base": base, "_above": above,
         })
 
-    def sorted(self):
-        out = sorted(self.rows, key=lambda r: -r["_score"])
-        return out
+
+def settled(f: dict, others) -> dict | None:
+    """A candidate with its range and base, or None when it is not clear."""
+    k, n, base = f["_k"], f["n"], f["_base"]
+    if isinstance(base, League):
+        c = others((f["map"], f["side"], base.tally))
+        base = (c[base.item], sum(c.values()))
+    if not clear(k, n, base):
+        return None
+    b = base[0] / base[1] if isinstance(base, tuple) else base
+    if f["_above"] and k / n < b:
+        return None
+    lo, hi = (round(x, 3) for x in interval(k, n))
+    b = round(b, 3)
+    if lo <= b <= hi:  # the written numbers must show it too, not only the unrounded ones
+        return None
+    return {key: v for key, v in f.items() if key[0] != "_"} | {"rate": round(k / n, 3), "lo": lo, "hi": hi, "base": b}
+
+
+def score(f: dict) -> float:
+    return -abs(f["rate"] - f["base"]) * math.sqrt(f["n"])
+
+
+def settle(docs: list[dict]) -> None:
+    """Keeps the clear findings of all teams of one circuit, clearest gap first, and drops the working counts."""
+    tallies = [d.pop("_tallies", {}) for d in docs]
+    total: dict[tuple, Counter] = defaultdict(Counter)
+    for t in tallies:
+        for key, c in t.items():
+            total[key].update(c)
+    for doc, own in zip(docs, tallies):
+        def others(key, _own=own):
+            c = Counter(total[key])
+            c.subtract(_own.get(key, {}))
+            return c
+
+        kept = []
+        for m in doc.get("maps", {}).values():
+            m["findings"] = sorted(filter(None, (settled(f, others) for f in m["findings"])), key=score)
+            kept += m["findings"]
+        # overall: the clearest findings across maps, at most two of a kind
+        doc["overall"], per_kind = [], Counter()
+        for f in sorted(kept, key=score):
+            if per_kind[f["kind"]] < 2 and len(doc["overall"]) < 12:
+                doc["overall"].append(f)
+                per_kind[f["kind"]] += 1
 
 
 def share(c: Counter, key) -> float:
@@ -164,10 +257,10 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
         by_map[r["m"]].append(ri)
 
     out_maps = {}
-    all_findings = []
+    tallies = {}
     for m, ris in by_map.items():
         geo = geos.get(m, Geo(None))
-        F = Findings(name, m)
+        F = Findings(m)
         n_games = len({rounds[ri]["gid"] for ri in ris})
         if n_games < 2:
             continue
@@ -217,27 +310,25 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
             wr = sum(rounds[ri]["won"] for ri in S) / len(S)
             fkr = [ri for ri in S if rounds[ri]["fk"] is not None]
             fk_share = sum(rounds[ri]["fk"] for ri in fkr) / len(fkr) if fkr else 0
-            fk_base_rows = [r for r in all_side if rounds[r]["fk"] is not None]
-            fk_base = sum(rounds[r]["fk"] for r in fk_base_rows) / len(fk_base_rows) if fk_base_rows else 0
+            fk_else = [rounds[ri]["fk"] for ri in all_side if rounds[ri]["m"] != m and rounds[ri]["fk"] is not None]
             tab = {"rounds": len(S), "winRate": round(wr, 3), "fkShare": round(fk_share, 3)}
 
             # ---------------- opening duels
             if fkr:
-                diff = fk_share - fk_base
-                word = "win" if fk_share >= 0.5 else "lose"
-                F.add("opening", side, f"On {m.title()} {sl} they {word} the opening duel in {PCT(fk_share)} of rounds"
-                      + (f" ({'more' if diff > 0 else 'less'} than their {PCT(fk_base)} on {sl} across all maps)." if abs(diff) >= 0.05 else "."),
-                      len(fkr), fk_share, fk_base, key="share")
+                F.add("opening", side, f"On {m.title()} {sl} they win the opening duel in {PCT(fk_share)} of rounds.",
+                      sum(rounds[ri]["fk"] for ri in fkr), len(fkr), (sum(fk_else), len(fk_else)), f"their {sl} on other maps", key="share")
                 won_z = Counter(rounds[ri]["fkz"] for ri in fkr if rounds[ri]["fk"] == 1 and rounds[ri]["fkz"])
                 lost_z = Counter(rounds[ri]["fkz"] for ri in fkr if rounds[ri]["fk"] == 0 and rounds[ri]["fkz"])
+                F.tally(side, "fkzone", won_z)
+                F.tally(side, "fdzone", lost_z)
                 z, c = top(won_z)
                 if z:
                     F.add("opening", side, f"Their opening kills on {sl} happen most at {z} ({PCT(c / sum(won_z.values()))} of them; {split_text(won_z)}).",
-                          sum(won_z.values()), c / sum(won_z.values()), None, effect=c / sum(won_z.values()) - 0.2, key="fkzone")
+                          c, sum(won_z.values()), League("fkzone", z), OTHERS, key="fkzone", above=True)
                 z, c = top(lost_z)
                 if z:
-                    F.add("opening", side, f"When they lose the opening duel on {sl}, it is usually at {z} ({PCT(c / sum(lost_z.values()))}).",
-                          sum(lost_z.values()), c / sum(lost_z.values()), None, effect=c / sum(lost_z.values()) - 0.2, key="fdzone")
+                    F.add("opening", side, f"When they lose the opening duel on {sl}, it is most often at {z} ({PCT(c / sum(lost_z.values()))}).",
+                          c, sum(lost_z.values()), League("fdzone", z), OTHERS, key="fdzone", above=True)
                 tab["fkZones"] = [{"zone": z, "won": won_z[z], "lost": lost_z[z]} for z, _ in (won_z + lost_z).most_common(8)]
                 # who takes the duels
                 duels, wins = Counter(), Counter()
@@ -250,35 +341,33 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                 if p and c >= MIN_N:
                     sh = c / len(fkr)
                     F.add("opening", side, f"{pname(p)} takes {PCT(sh)} of their {sl} opening duels and wins {PCT(wins[p] / c)} of them.",
-                          len(fkr), sh, 0.2, key="opener")
+                          c, len(fkr), EVEN, "an even share of five players", key="opener", above=True)
                 tab["openers"] = [{"player": pname(p), "duels": c, "won": wins[p]} for p, c in duels.most_common(5)]
                 # conversion
                 fkw = [rounds[ri]["won"] for ri in fkr if rounds[ri]["fk"] == 1]
                 fdw = [rounds[ri]["won"] for ri in fkr if rounds[ri]["fk"] == 0]
-                if len(fdw) >= MIN_N:
-                    rec = sum(fdw) / len(fdw)
-                    if rec >= 0.35 or rec <= 0.15:
-                        F.add("opening", side, f"After losing the opening duel on {sl} they still win {PCT(rec)} of rounds"
-                              + (" — they do not fold after the first death." if rec >= 0.35 else " — punish them hard when you get the first kill."),
-                              len(fdw), rec, 0.25, key="recover")
-                if len(fkw) >= MIN_N:
-                    conv = sum(fkw) / len(fkw)
-                    if conv <= 0.62:
-                        F.add("opening", side, f"Even after getting the first kill on {sl} they only win {PCT(conv)} of rounds; the round is not over after their opener.",
-                              len(fkw), conv, 0.72, key="convert")
+                F.tally(side, "recover", yes_no(sum(fdw), len(fdw)))
+                F.tally(side, "convert", yes_no(sum(fkw), len(fkw)))
+                if fdw:
+                    F.add("opening", side, f"After losing the opening duel on {sl} they win {PCT(sum(fdw) / len(fdw))} of rounds.",
+                          sum(fdw), len(fdw), League("recover", True), OTHERS, key="recover")
+                if fkw:
+                    F.add("opening", side, f"After getting the first kill on {sl} they win {PCT(sum(fkw) / len(fkw))} of rounds.",
+                          sum(fkw), len(fkw), League("convert", True), OTHERS, key="convert")
                 fkt = sorted(rounds[ri]["fkt"] for ri in fkr if rounds[ri]["fkt"] is not None)
                 if fkt:
                     med = fkt[len(fkt) // 2]
-                    early = sum(t < 15 for t in fkt) / len(fkt)
+                    limit = EARLY_T[side]
+                    early = sum(t < limit for t in fkt)
+                    F.tally(side, "early", yes_no(early, len(fkt)))
                     tab["firstContact"] = med
-                    if side == "defender" and early >= 0.3:
-                        ez = Counter(rounds[ri]["fkz"] for ri in fkr if (rounds[ri]["fkt"] or 99) < 15 and rounds[ri]["fkz"])
-                        F.add("tempo", side, f"They play aggressive on {sl}: {PCT(early)} of first duels happen in the first 15 s"
-                              + (f", mostly at {top(ez)[0]}." if ez else "."), len(fkt), early, 0.2, key="early")
-                    elif side == "attacker":
-                        F.add("tempo", side, f"First contact on attack comes at a median {round(med)} s"
-                              + (" — a fast, early-pressure team." if med < 22 else " — a slow, default-heavy team." if med > 35 else "."),
-                              len(fkt), None, None, effect=0.15 if (med < 22 or med > 35) else 0.0, key="contact")
+                    if side == "defender":
+                        ez = Counter(rounds[ri]["fkz"] for ri in fkr if (rounds[ri]["fkt"] or 99) < limit and rounds[ri]["fkz"])
+                        F.add("tempo", side, f"They play aggressive on {sl}: {PCT(early / len(fkt))} of first duels happen in the first {limit} s"
+                              + (f", mostly at {top(ez)[0]}." if ez else "."), early, len(fkt), League("early", True), OTHERS, key="early", above=True)
+                    else:
+                        F.add("tempo", side, f"First contact on attack comes before {limit} s in {PCT(early / len(fkt))} of rounds (median {round(med)} s).",
+                              early, len(fkt), League("early", True), OTHERS, key="contact")
 
             if side == "attacker":
                 plants = Counter(rounds[ri]["plant"] for ri in S if rounds[ri]["plant"])
@@ -286,15 +375,17 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                 pr = n_pl / len(S)
                 tab["plants"] = dict(plants)
                 tab["plantRate"] = round(pr, 3)
+                F.tally(side, "plants", plants)
+                for site in sorted(plants):
+                    Sp = [ri for ri in S if rounds[ri]["plant"] == site]
+                    w = sum(rounds[ri]["won"] for ri in Sp)
+                    F.tally(side, f"pp{site}", yes_no(w, len(Sp)))
+                    F.add("post-plant", side, f"Once they plant {site} they win {PCT(w / len(Sp))} of those rounds.",
+                          w, len(Sp), League(f"pp{site}", True), OTHERS, key=f"pp{site}")
                 if n_pl >= MIN_N:
                     s0, c0 = top(plants)
-                    F.add("post-plant", side, f"They plant in {PCT(pr)} of attack rounds; site split {split_text(plants)}.",
-                          len(S), c0 / n_pl, 1 / max(len(plants), 2), key="split")
-                    for site in sorted(plants):
-                        Sp = [ri for ri in S if rounds[ri]["plant"] == site]
-                        if len(Sp) >= MIN_N:
-                            w = sum(rounds[ri]["won"] for ri in Sp) / len(Sp)
-                            F.add("post-plant", side, f"Once they plant {site} they win {PCT(w)} of those rounds.", len(Sp), w, 0.65, key=f"pp{site}")
+                    F.add("post-plant", side, f"When they plant, it is {s0} {PCT(c0 / n_pl)} of the time; site split {split_text(plants)} (plant rate {PCT(pr)}).",
+                          c0, n_pl, League("plants", s0), OTHERS, key="split")
                     pts = sorted(rounds[ri]["pt"] for ri in S if rounds[ri]["pt"] is not None)
                     if pts:
                         tab["plantTime"] = pts[len(pts) // 2]
@@ -304,7 +395,7 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                 if sum(pp.values()) >= 3:
                     s0, c0 = top(pp)
                     F.add("economy", side, f"On the attack pistol round they went {s0} {c0} of {sum(pp.values())} times they planted.",
-                          len(pis) + 2, c0 / sum(pp.values()), 0.5, key="pistol")
+                          c0, sum(pp.values()), (plants[s0] - c0, n_pl - sum(pp.values())), "their other attack rounds", key="pistol")
 
                 # ---------------- first kill -> where they end up (rotation off the opener)
                 rot_rows = []
@@ -334,23 +425,25 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                                    f" (plant rate {PCT(prr)}, round win {PCT(w)}).")
                         else:
                             txt = f"When they {label} the opening duel {where}, they plant {split_text(pl, 2)} (plant rate {PCT(prr)})."
-                        F.add("first-kill-rotation", side, txt, len(G), sh, share(plants, s0) if n_pl else None,
-                              effect=max(abs(sh - share(plants, s0)), abs(prr - pr)) if n_pl else 0.1, key=f"{label}{reg}")
+                        F.add("first-kill-rotation", side, txt, c0, sum(pl.values()), (plants[s0] - c0, n_pl - sum(pl.values())),
+                              f"{s0} in their other plants", key=f"{label}{reg}")
                 tab["afterOpening"] = rot_rows
 
                 # ---------------- default shape at 20 s and lurkers
                 shapes = Counter()
                 lurk = Counter()
-                stacks = []
+                seen = Counter()  # player -> rounds in which we know where they stood
+                stacked = {}  # round -> 4+ players on one site
                 for ri in S:
                     reg = info[ri]["regions_at"](DEFAULT_T)
                     if len(reg) < 4:
                         continue
                     c = Counter(x for x in reg.values() if x in ("A", "B", "C", "Mid"))
                     main, mc = top(c)
+                    seen.update(reg.keys())
+                    stacked[ri] = mc >= 4
                     if mc >= 4:
                         shapes[f"stack {main}"] += 1
-                        stacks.append(ri)
                     else:
                         shapes["spread"] += 1
                     if mc >= 3:
@@ -359,20 +452,21 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                                 lurk[p] += 1
                 n_sh = sum(shapes.values())
                 tab["defaultShapes"] = dict(shapes)
+                st = n_sh - shapes["spread"]
+                F.tally(side, "stack", yes_no(st, n_sh))
+                F.tally(side, "lurk", yes_no(sum(lurk.values()), sum(seen.values())))
                 if n_sh >= MIN_N:
-                    st = n_sh - shapes["spread"]
                     F.add("rotation", side, f"By {int(DEFAULT_T)} s into attack rounds they have 4+ players on one site in {PCT(st / n_sh)} of rounds"
                           + (f" ({split_text(Counter({k: v for k, v in shapes.items() if k != 'spread'}), 3)})." if st else "; they default spread out."),
-                          n_sh, st / n_sh, 0.3, key="stack")
+                          st, n_sh, League("stack", True), OTHERS, key="stack")
                     for p, c in lurk.most_common(2):
-                        if c / n_sh >= 0.25:
-                            F.add("rotation", side, f"{pname(p)} often plays away from the team on attack (alone on another site at {int(DEFAULT_T)} s in {PCT(c / n_sh)} of rounds): watch for the lurk.",
-                                  n_sh, c / n_sh, 0.1, key=f"lurk{p}")
-                    eco = [ri for ri in S if rounds[ri]["buy"] in ("eco", "half") and ri in info]
-                    eco_st = [ri for ri in stacks if rounds[ri]["buy"] in ("eco", "half")]
-                    if len(eco) >= MIN_N:
-                        F.add("economy", side, f"On eco and half-buy attack rounds they stack one site {PCT(len(eco_st) / len(eco))} of the time (overall {PCT(st / n_sh)}).",
-                              len(eco), len(eco_st) / len(eco), st / n_sh, key="ecostack")
+                        if c / seen[p] >= 0.25:
+                            F.add("rotation", side, f"{pname(p)} often plays away from the team on attack (alone on another site at {int(DEFAULT_T)} s in {PCT(c / seen[p])} of rounds): watch for the lurk.",
+                                  c, seen[p], League("lurk", True), f"the average player of {OTHERS}", key=f"lurk{p}", above=True)
+                    eco = [x for ri, x in stacked.items() if rounds[ri]["buy"] in ("eco", "half")]
+                    if eco:
+                        F.add("economy", side, f"On eco and half-buy attack rounds they stack one site {PCT(sum(eco) / len(eco))} of the time.",
+                              sum(eco), len(eco), (st - sum(eco), n_sh - len(eco)), "their other buys", key="ecostack")
 
                 # ---------------- reactions: next attack round after a lost or won hit
                 by_game = defaultdict(list)
@@ -396,7 +490,7 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                     sw = 1 - after_fail_same / after_fail
                     F.add("vs-opponent", side, f"After a failed hit (planted and lost) they switch to a different site next round {PCT(sw)} of the time"
                           + (f"; after a successful hit they go back to the same site {PCT(after_win_same / after_win)}." if after_win >= MIN_N else "."),
-                          after_fail, sw, 1 - (after_win_same / after_win if after_win else 0.5), key="switch")
+                          after_fail - after_fail_same, after_fail, (after_win - after_win_same, after_win), "after a successful hit", key="switch")
                 tab["afterHit"] = {"failed": after_fail, "failedSameSite": after_fail_same, "won": after_win, "wonSameSite": after_win_same}
                 # against an enemy Operator
                 full = [ri for ri in S if rounds[ri]["buy"] == "full"]
@@ -405,16 +499,16 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                 if len(vs_op) >= MIN_N and len(no_op) >= MIN_N:
                     fa = [ri for ri in vs_op if rounds[ri]["fk"] is not None]
                     fb = [ri for ri in no_op if rounds[ri]["fk"] is not None]
-                    a1 = sum(rounds[ri]["fk"] for ri in fa) / max(len(fa), 1)
-                    b1 = sum(rounds[ri]["fk"] for ri in fb) / max(len(fb), 1)
+                    a1 = sum(rounds[ri]["fk"] for ri in fa)
+                    b1 = sum(rounds[ri]["fk"] for ri in fb)
                     pa = Counter(rounds[ri]["plant"] for ri in vs_op if rounds[ri]["plant"])
                     pb = Counter(rounds[ri]["plant"] for ri in no_op if rounds[ri]["plant"])
-                    s0, _ = top(pa)
-                    txt = f"Against a defending Operator they win the opening duel {PCT(a1)} of the time (vs {PCT(b1)} without one)"
-                    if s0 and sum(pa.values()) >= 4:
-                        txt += f" and plant {s0} {PCT(share(pa, s0))} of the time (usually {PCT(share(pb, s0))})"
-                    F.add("vs-opponent", side, txt + ".", len(vs_op), a1, b1,
-                          effect=max(abs(a1 - b1), abs(share(pa, s0) - share(pb, s0)) if s0 else 0), key="vsop")
+                    s0, c0 = top(pa)
+                    without = "their full buys without an enemy Operator"
+                    F.add("vs-opponent", side, f"Against a defending Operator they win the opening duel {PCT(a1 / max(len(fa), 1))} of the time (vs {PCT(b1 / max(len(fb), 1))} without one).",
+                          a1, len(fa), (b1, len(fb)), without, key="vsop")
+                    F.add("vs-opponent", side, f"Against a defending Operator they plant {s0} {PCT(share(pa, s0))} of the time they plant (usually {PCT(share(pb, s0))}).",
+                          c0, sum(pa.values()), (pb[s0], sum(pb.values())), without, key="vsopsite")
 
             else:  # defender
                 # ---------------- setups at 15 s
@@ -433,11 +527,14 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         if geo.site_xy(s):
                             site_count[s].append((ri, c[s]))
                 n_f = sum(forms.values())
+                F.tally(side, "form", forms)
+                for c in anchor.values():
+                    F.tally(side, "anchor", c)
                 tab["setups"] = [{"setup": k, "n": v} for k, v in forms.most_common(6)]
                 if n_f >= MIN_N:
                     f0, c0 = top(forms)
                     F.add("setup", side, f"Most common defense setup at {int(SETUP_T)} s: {f0} ({PCT(c0 / n_f)} of rounds). Next: {', '.join(k for k, _ in forms.most_common(3)[1:]) or 'none'}.",
-                          n_f, c0 / n_f, 0.2, key="form")
+                          c0, n_f, League("form", f0), OTHERS, key="form", above=True)
                     anchors = []
                     for p, c in anchor.items():
                         tot = sum(c.values())
@@ -445,7 +542,7 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         anchors.append({"player": pname(p), "region": x, "share": round(cx / tot, 3), "n": tot})
                         if tot >= MIN_N and cx / tot >= 0.6 and x in ("A", "B", "C", "Mid"):
                             F.add("setup", side, f"{pname(p)} plays {x if x == 'Mid' else x + ' site'} on defense in {PCT(cx / tot)} of rounds.",
-                                  tot, cx / tot, 0.4, key=f"anchor{p}")
+                                  cx, tot, League("anchor", x), f"the average player of {OTHERS}", key=f"anchor{p}", above=True)
                     tab["anchors"] = sorted(anchors, key=lambda a: -a["n"])
                     for s, rows in site_count.items():
                         avg = sum(c for _, c in rows) / len(rows)
@@ -454,8 +551,6 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                 rot_rows = []
                 for reg in ("A", "B", "C"):
                     G = [ri for ri in S if info[ri]["contact"] == reg and info[ri]["first"]]
-                    if len(G) < MIN_N:
-                        continue
                     adds, full_rot = [], 0
                     for ri in G:
                         t0 = info[ri]["first"][0]
@@ -464,13 +559,14 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         # rotators: alive defenders who were elsewhere before contact and are on that site after
                         adds.append(sum(1 for p, x in after.items() if x == reg and before.get(p) not in (reg, None)))
                         full_rot += sum(x == reg for x in after.values()) >= 3
+                    F.tally(side, f"rot{reg}", yes_no(full_rot, len(G)))
+                    if len(G) < MIN_N:
+                        continue
                     avg = sum(adds) / len(adds)
                     fr = full_rot / len(G)
                     rot_rows.append({"where": reg, "n": len(G), "avgAdded": round(avg, 2), "threePlus": round(fr, 3)})
-                    word = "heavy" if avg >= 1.5 else "light" if avg < 0.7 else "normal"
-                    F.add("rotation", side, f"When first contact is on {reg}, on average {avg:.1f} defenders rotate onto {reg} within {int(ROTATE_AFTER)} s"
-                          f" ({word} rotation); 3+ defenders reach {reg} in {PCT(fr)} of those rounds.",
-                          len(G), fr, 0.35, effect=abs(avg - 0.9) / 2 + 0.05, key=f"rot{reg}")
+                    F.add("rotation", side, f"When first contact is on {reg}, 3+ defenders are on {reg} {int(ROTATE_AFTER)} s later in {PCT(fr)} of those rounds"
+                          f" (on average {avg:.1f} rotate there).", full_rot, len(G), League(f"rot{reg}", True), OTHERS, key=f"rot{reg}")
                 tab["rotations"] = rot_rows
                 # ---------------- retakes
                 ret = Counter()
@@ -482,21 +578,22 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         retw[p] += rounds[ri]["won"]
                 tab["retakes"] = {s: {"n": ret[s], "won": retw[s]} for s in ret}
                 n_ret = sum(ret.values())
+                F.tally(side, "retake", yes_no(sum(retw.values()), n_ret))
+                F.tally(side, "hit", ret)
                 if n_ret >= MIN_N:
                     w = sum(retw.values()) / n_ret
                     parts = ", ".join(f"{s} {PCT(retw[s] / ret[s])} ({ret[s]})" for s in sorted(ret) if ret[s] >= 3)
                     F.add("retake", side, f"They win {PCT(w)} of rounds after the spike is planted against them; by site: {parts}.",
-                          n_ret, w, 0.3, key="retake")
-                    hit = Counter(ret)
-                    s0, c0 = top(hit)
+                          sum(retw.values()), n_ret, League("retake", True), OTHERS, key="retake")
+                    s0, c0 = top(ret)
                     F.add("retake", side, f"Opponents plant {s0} against them most often ({PCT(c0 / n_ret)} of plants), and they win {PCT(retw[s0] / c0)} of those rounds.",
-                          n_ret, c0 / n_ret, 1 / max(len(hit), 2), key="weak")
+                          c0, n_ret, League("hit", s0), OTHERS, key="hit")
                 # ---------------- reaction: stack the site they were just hit on
                 by_game = defaultdict(list)
                 for ri in S:
                     by_game[rounds[ri]["gid"]].append(ri)
                 sc = {s: dict(rows) for s, rows in site_count.items()}
-                react, base_vals = [], []
+                react = []
                 for G in by_game.values():
                     G.sort(key=lambda ri: rounds[ri]["rn"])
                     for a, b in zip(G, G[1:]):
@@ -504,27 +601,27 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         s = ra["plant"]
                         if rb["rn"] != ra["rn"] + 1 or not s or s not in sc or b not in sc[s]:
                             continue
-                        react.append((s, sc[s][b], ra["won"]))
-                if len(react) >= MIN_N:
-                    avg_after = sum(c for _, c, _ in react) / len(react)
-                    avg_base = sum(tab.get("avgOnSite", {}).get(s, 0) for s, _, _ in react) / len(react)
-                    lost_only = [c - tab.get("avgOnSite", {}).get(s, 0) for s, c, w in react if not w]
-                    diff = avg_after - avg_base
-                    txt = (f"After a site is hit (spike planted there), next round they have {avg_after:.1f} defenders on that site at {int(SETUP_T)} s"
-                           f" vs {avg_base:.1f} usually")
-                    if lost_only:
-                        dl = sum(lost_only) / len(lost_only)
-                        txt += f"; after losing that round the change is {dl:+.1f} players"
-                    txt += " — " + ("they stack the site they just lost." if diff >= 0.3 else "they rotate away from it." if diff <= -0.3 else "they do not adjust their setup.")
-                    F.add("vs-opponent", side, txt, len(react), avg_after, avg_base, effect=abs(diff) / 2 + 0.05, key="stackback")
+                        react.append((s, b))
+                # compared with the same sites in the rounds that did not follow a hit there, each site weighted as often as it was hit
+                usual = {}
+                for s in {s for s, _ in react}:
+                    after = {b for x, b in react if x == s}
+                    usual[s] = [c >= 2 for ri, c in sc[s].items() if ri not in after]
+                react = [(s, b) for s, b in react if usual[s]]
+                if react:
+                    k = sum(sc[s][b] >= 2 for s, b in react)
+                    w = {s: c / len(react) for s, c in Counter(s for s, _ in react).items()}
+                    q = sum(w[s] * sum(usual[s]) / len(usual[s]) for s in w)
+                    n_q = 1 / sum(w[s] ** 2 / len(usual[s]) for s in w)  # how many rounds a plain share this certain would have
+                    F.add("vs-opponent", side, f"After a site is hit (spike planted there), they have 2+ defenders on it at {int(SETUP_T)} s of the next round"
+                          f" {PCT(k / len(react))} of the time (vs {PCT(q)} usually).", k, len(react), (q * n_q, n_q), "the same sites in their other rounds", key="stackback")
                 # their own Operator
                 opr = [ri for ri in S if rounds[ri]["op"]]
                 if len(opr) >= MIN_N:
-                    w1 = sum(rounds[ri]["won"] for ri in opr) / len(opr)
+                    won = sum(rounds[ri]["won"] for ri in opr)
                     nop = [ri for ri in S if not rounds[ri]["op"] and rounds[ri]["buy"] == "full"]
-                    w0 = sum(rounds[ri]["won"] for ri in nop) / len(nop) if nop else None
-                    F.add("setup", side, f"They have an Operator in {PCT(len(opr) / len(S))} of defense rounds and win {PCT(w1)} of them"
-                          + (f" ({PCT(w0)} on full buys without it)." if w0 is not None else "."), len(opr), w1, w0, key="op")
+                    F.add("setup", side, f"They have an Operator in {PCT(len(opr) / len(S))} of defense rounds and win {PCT(won / len(opr))} of them.",
+                          won, len(opr), (sum(rounds[ri]["won"] for ri in nop), len(nop)), "their full buys without it", key="op")
 
             # ---------------- utility on this map and side
             nS = len(S)
@@ -544,39 +641,37 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
                         ph = "after the plant" if row[4] & 2 else "before first contact" if row[4] & 1 else "mid-round"
                         ult_phase[ck][ph] += 1
             util_rows = []
+            lifts = []
             for ck, rset in used.items():
                 if ck >= len(cast_keys):
                     continue
                 ag, ab, slot = cast_keys[ck]
                 rate = len(rset) / nS
                 notused = [ri for ri in S if ri not in rset]
-                w_used = sum(rounds[ri]["won"] for ri in rset) / len(rset)
-                w_not = sum(rounds[ri]["won"] for ri in notused) / len(notused) if len(notused) >= 10 else None
+                won = sum(rounds[ri]["won"] for ri in rset)
+                won_not = sum(rounds[ri]["won"] for ri in notused)
+                w_used = won / len(rset)
+                w_not = won_not / len(notused) if len(notused) >= 10 else None
+                if w_not is not None and slot != "ULTIMATE" and clear(won, len(rset), (won_not, len(notused))):
+                    lifts.append((abs(w_used - w_not), ag, ab, won, len(rset), won_not, len(notused)))
                 z, _ = top(zone_c[ck])
                 util_rows.append({"agent": ag, "ability": ab, "slot": slot, "rounds": len(rset), "rate": round(rate, 3),
                                   "early": round(len(pre[ck]) / nS, 3), "winUsed": round(w_used, 3),
                                   "winNot": None if w_not is None else round(w_not, 3), "zone": z})
             util_rows.sort(key=lambda x: -x["early"])
             tab["utility"] = util_rows[:12]
-            # opening utility: one line naming what comes out before first contact (expected, so low priority)
-            ups = [u for u in util_rows if u["early"] >= 0.5 and u["slot"] != "ULTIMATE"][:4]
-            if ups:
-                F.add("utility", side, f"Utility they use before first contact on {sl}: "
-                      + "; ".join(f"{title(u['agent'])} {title(u['ability'])} {PCT(u['early'])}" + (f" at {u['zone']}" if u["zone"] else "") for u in ups) + ".",
-                      nS, None, None, effect=0.05, key="early")
-            lifts = [u for u in util_rows if u["winNot"] is not None and u["rounds"] >= 8 and u["slot"] != "ULTIMATE"]
             if lifts:
-                best = max(lifts, key=lambda u: abs(u["winUsed"] - u["winNot"]))
-                d = best["winUsed"] - best["winNot"]
-                if abs(d) >= 0.12:
-                    F.add("utility", side, f"On {sl} they win {PCT(best['winUsed'])} of rounds when {title(best['agent'])}'s {title(best['ability'])} is used vs {PCT(best['winNot'])} when it is not"
-                          + (" — bait or deny it." if d > 0 else "."), best["rounds"], best["winUsed"], best["winNot"], key=f"lift{best['ability']}")
+                _, ag, ab, won, n_used, won_not, n_not = max(lifts)
+                F.add("utility", side, f"On {sl} they win {PCT(won / n_used)} of rounds when {title(ag)}'s {title(ab)} is used vs {PCT(won_not / n_not)} when it is not.",
+                      won, n_used, (won_not, n_not), "their rounds without it", key=f"lift{ab}")
             for ck, ph in ult_phase.items():
                 tot = sum(ph.values())
                 p0, c0 = top(ph)
-                if tot >= MIN_N and c0 / tot >= 0.55:
-                    ag, ab, _ = cast_keys[ck]
-                    F.add("utility", side, f"{title(ag)}'s ultimate ({title(ab)}) on {sl} is used {p0} {PCT(c0 / tot)} of the time.", tot, c0 / tot, 0.4, key=f"ult{ck}")
+                ag, ab, _ = cast_keys[ck]
+                F.tally(side, f"ult {ag} {ab}", ph)
+                if c0 / tot >= 0.55:
+                    F.add("utility", side, f"{title(ag)}'s ultimate ({title(ab)}) on {sl} is used {p0} {PCT(c0 / tot)} of the time.",
+                          c0, tot, League(f"ult {ag} {ab}", p0), OTHERS, key=f"ult{ck}", above=True)
             tables[side] = tab
 
         # ---------------------------------------------------------------- opponents faced on this map
@@ -586,31 +681,15 @@ def analyze_team(tid: str, prof: dict, geos: dict, game_cache: dict, opp_round_i
             if g:
                 opp[(g["opp"], g["won"])] += 1
         tables["opponents"] = [{"opp": o, "won": w, "n": n} for (o, w), n in opp.most_common()]
-        found = F.sorted()
-        for f_ in found:
-            f_.pop("_score", None)
-        out_maps[m] = {"games": n_games, "rounds": len(ris), "findings": found, "tables": tables}
-        all_findings += [dict(f_, _s=i) for i, f_ in enumerate(found)]
+        tallies.update(F.tallies)
+        out_maps[m] = {"games": n_games, "rounds": len(ris), "findings": F.rows, "tables": tables}
 
-    # overall: the strongest findings across maps, then the map pool
-    rank = {"strong": 0, "moderate": 1, "weak": 2}
-    overall, per_kind = [], Counter()
-    for f in sorted((f for f in all_findings if f["strength"] != "weak"), key=lambda f: (rank[f["strength"]], f["_s"])):
-        if per_kind[f["kind"]] < 2 and len(overall) < 12:
-            overall.append(f)
-            per_kind[f["kind"]] += 1
-    for f_ in overall:
-        f_.pop("_s", None)
-    pool = Counter(g["map"] for g in prof["games"])
-    if pool:
-        wins = Counter(g["map"] for g in prof["games"] if g["won"])
-        txt = "Map pool: " + ", ".join(f"{mm.title()} {wins[mm]}-{n - wins[mm]}" for mm, n in pool.most_common()) + "."
-        overall.insert(0, {"id": "all:pool", "map": None, "side": None, "kind": "map-pool", "text": txt, "n": len(prof["games"]),
-                           "rate": None, "base": None, "strength": "strong"})
+    # the findings are candidates until settle() has seen every team; it also fills "overall"
     return {
-        "team": {"id": tid, "name": name}, "version": 1,
-        "notes": "Positions come from sparse event samples and are estimates. Rates are shares of rounds; base is the comparison value.",
-        "maps": out_maps, "overall": overall,
+        "team": {"id": tid, "name": name}, "version": VERSION,
+        "notes": "Positions come from sparse event samples and are estimates. rate is a share of the n rounds, lo to hi its 90% range, "
+                 "base the share it is compared with (named by against). Findings whose range includes the base are left out.",
+        "maps": out_maps, "overall": [], "_tallies": tallies,
     }
 
 
@@ -620,18 +699,21 @@ def main():
         geos[p.stem] = Geo(load_json(p))
     idx = load_json(GEN_DIR / "index.json")
     game_cache: dict = {}
-    n = 0
+    circuits: dict[str | None, dict[str, dict]] = defaultdict(dict)  # circuit -> team -> its patterns
     for t in idx["teams"]:
         p = GEN_DIR / "teams" / f"{t['id']}.json"
         if not p.exists():
             continue
         prof = load_json(p)
-        write_json(f"patterns/{t['id']}.json", analyze_team(t["id"], prof, geos, game_cache, {}))
-        n += 1
+        circuits[t.get("circuit")][t["id"]] = analyze_team(t["id"], prof, geos, game_cache, {})
         if len(game_cache) > 400:
             game_cache.clear()
+    for docs in circuits.values():
+        settle(list(docs.values()))
+        for tid, doc in docs.items():
+            write_json(f"patterns/{tid}.json", doc)
     mark_built()
-    print("patterns", n, "teams")
+    print("patterns", sum(map(len, circuits.values())), "teams")
 
 
 if __name__ == "__main__":

@@ -59,6 +59,15 @@ writeFileSync(
   }),
 );
 
+// ---- patterns: Alpha's file is current, Bravo's was written before findings had a range
+
+const finding = (id: string, lo: number, hi: number, base: number) => ({ id, map: "haven", side: "attacker", kind: "opening", text: id, n: 40, rate: (lo + hi) / 2, lo, hi, base, against: "other teams" });
+const patternsFile = (version: number, findings: object[]) =>
+  JSON.stringify({ team: { id: "1", name: "Alpha" }, version, notes: "", maps: { haven: { games: 4, rounds: 80, findings, tables: { opponents: [] } } }, overall: findings });
+mkdirSync(path.join(dir, "patterns"));
+writeFileSync(path.join(dir, "patterns", "1.json"), patternsFile(2, [finding("above", 0.5, 0.7, 0.3), finding("inside", 0.5, 0.7, 0.6), finding("below", 0.1, 0.2, 0.3)]));
+writeFileSync(path.join(dir, "patterns", "2.json"), patternsFile(1, [{ id: "old", side: "attacker", kind: "opening", text: "old", n: 15, rate: 0.5, base: 0.3, strength: "strong" }]));
+
 interface Out { filters: string[]; rounds: number; players: { name: string; rounds: number }[]; abilities: { casts: number; damage?: number; kills?: number }[] }
 async function call(name: string, input: object): Promise<Out> {
   const r = await runTool(name, { team: "Alpha", ...input }, { emitDrawing: () => {} });
@@ -107,4 +116,25 @@ test("ability damage and kills are left out of a narrowed sample instead of read
     assert.equal(a.casts, 2 * ROUNDS);
     assert.ok(!("damage" in a) && !("kills" in a));
   }
+});
+
+test("team patterns hold only findings whose range leaves out the base, with the range and the base", async () => {
+  type Found = { id: string; n: number; lo: number; hi: number; base: number }[];
+  for (const input of [{ map: "haven" }, {}]) {
+    const r = await runTool("team_patterns", { team: "Alpha", ...input }, { emitDrawing: () => {} });
+    assert.equal(r.isError, false, r.content);
+    const o = r.output as { overall?: Found; maps: Record<string, { findings: Found }> };
+    for (const found of [o.maps.haven.findings, ...(o.overall ? [o.overall] : [])]) {
+      assert.deepEqual(found.map((f) => f.id), ["above", "below"]);
+      assert.ok(found.every((f) => f.n === 40 && (f.base < f.lo || f.base > f.hi)));
+    }
+  }
+});
+
+test("patterns built before the evidence rule are not passed on", async () => {
+  const r = await runTool("team_patterns", { team: "Bravo" }, { emitDrawing: () => {} });
+  const o = r.output as { available: boolean; note: string; maps?: unknown };
+  assert.equal(o.available, false);
+  assert.match(o.note, /built again/);
+  assert.ok(!("maps" in o));
 });
