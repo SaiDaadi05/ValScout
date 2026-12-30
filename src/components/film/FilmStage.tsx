@@ -28,7 +28,8 @@ export const LOOK: MapLook = {
 /**
  * Pages are drawn 1360 to 1600 wide and never lower than this, then scaled as a whole to the room they get, down to what a
  * window of 1280 px takes. In a smaller one they keep that size and the room scrolls. When somebody zooms in they keep the
- * scale of the room without zoom, fullW by fullH, so the zoom makes them larger.
+ * scale and the height of the room without zoom, fullW by fullH, so the zoom makes all of the text larger, also what is
+ * sized by the height of the page.
  */
 const NARROW = 1360;
 const LOW = 640;
@@ -36,7 +37,7 @@ const SMALLEST = 1280 / NARROW;
 function layout(w: number, h: number, fullW: number, fullH: number) {
   const s = Math.max(SMALLEST, Math.min(fullW / Math.min(1600, Math.max(NARROW, fullW)), fullH / LOW));
   const W = Math.max(NARROW, w / s);
-  return { W, H: Math.max(LOW, Math.min(h / s, W * 0.72)), s };
+  return { W, H: Math.max(LOW, Math.min(Math.max(h, fullH) / s, W * 0.72)), s };
 }
 /** The part of the page that is in sight: all of it, unless the room scrolls. */
 function inSight(page: HTMLElement) {
