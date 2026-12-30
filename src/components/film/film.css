@@ -545,6 +545,10 @@
     gap: 48px;
     overflow: hidden;
     padding-top: 34px;
+    /* the sheet takes the focus when it opens; its buttons draw the ring */
+    &:focus-visible {
+      outline: none;
+    }
     & h2 {
       font-size: 42px;
     }

@@ -212,16 +212,17 @@ function Planned({ x, w, h }: { x: Read; w: number; h: number }) {
   const d = readData(x);
   const c = plan.call(x.id);
   const none = noRead(d);
+  const does = none && x.side === "att" ? `No site stands out: ${paths.ends(d.rs)}` : `${x.want} in ${d.judge.k} of ${d.judge.n}`;
   const mapW = Math.min(w * (w < 340 ? 0.4 : 0.46), h * 1.05);
   return (
     <article className={w < 340 || h < 235 ? "a-tight" : undefined}>
-      <button onClick={() => go("CS", { read: x.id })} data-tip="Open in the Call Sheet"><Ground w={mapW} h={h} rs={d.rs} at={d.at} box={x.side === "att" ? frames.close : frames.back} letters={1.6} cap={2} /></button>
+      <button onClick={() => go("CS", { read: x.id })} data-tip="Open in the Call Sheet"><Ground w={mapW} h={h} label={`${x.name}: ${does}`} rs={d.rs} at={d.at} box={x.side === "att" ? frames.close : frames.back} letters={1.6} cap={2} /></button>
       <div>
         <p>{x.name}</p>
         <h1 className={c.say.length > 20 ? "a-longer" : undefined}><Edit label="What we say" value={c.say} on={(say) => plan.edit(x.id, { say })} /></h1>
         <p><Edit label="What we do" value={dot(c.act)} on={(act) => plan.edit(x.id, { act })} /></p>
         <p className="a-soft">
-          <button onClick={() => show({ title: x.name, rs: d.rs, t: d.at })}>{none && x.side === "att" ? `No site stands out: ${paths.ends(d.rs)}` : `${x.want} in ${d.judge.k} of ${d.judge.n}`}</button>
+          <button onClick={() => show({ title: x.name, rs: d.rs, t: d.at })}>{does}</button>
         </p>
         <span className="a-by">{c.to && <AgentIcon agent={M.agentNow(M.us, c.to)} size={26} />}{c.to && <b>{c.to}</b>}<span>{c.ok ? "Approved" : "Suggested"}</span></span>
       </div>
@@ -283,9 +284,9 @@ function Card({ name }: { name: string }) {
             </ul>
             <div className="a-mbmeet" style={{ height: mapH }}>
               {move && (
-                <Ground w={mapH * 1.12} h={mapH} rs={move.p.rs} at={move.p.at} box={frames.close} spots={{ [name]: move.to }} home={{ [name]: paths.home[name] }} r={40} names={false} cap={2} />
+                <Ground w={mapH * 1.12} h={mapH} label={`Your way to ${move.spot}. When: ${move.x.name}`} rs={move.p.rs} at={move.p.at} box={frames.close} spots={{ [name]: move.to }} home={{ [name]: paths.home[name] }} r={40} names={false} cap={2} />
               )}
-              {!move && meet && <Ground w={mapH * 1.12} h={mapH} rs={meet.rs} at={() => 10} box={frames.close} spots={{ [name]: paths.home[name] }} r={40} names={false} cap={1} who={(r) => [r.pn.indexOf(meet.player)]} />}
+              {!move && meet && <Ground w={mapH * 1.12} h={mapH} label={`You meet ${meet.player}, ${meet.k} of ${meet.n} early fights ${atZone(z)}. The map shows ${clock(10)}`} rs={meet.rs} at={() => 10} box={frames.close} spots={{ [name]: paths.home[name] }} r={40} names={false} cap={1} who={(r) => [r.pn.indexOf(meet.player)]} />}
               <div>
                 {move && <p><b>Your way to {move.spot}</b>When: {move.x.name}.</p>}
                 {meet ? (

@@ -10,7 +10,7 @@ import { useFilm, type FilmValue } from "../Film";
 import { cx, Fit, useDrag, useKeys, useKept, usePlay, type Play } from "../ui/base";
 import { isTheirs, MapView, RoundLayer, useLook } from "../ui/map";
 import { AbilityIcon, Armor, Gun } from "../ui/media";
-import { cap, Face, money, onControl, Scene, useGunName, usePlayed, useRounds, useSideOf, useStage, Walk, WORD } from "../kit";
+import { cap, Face, money, onControl, Scene, useGunName, usePlayed, useRounds, useSideOf, useStage, useStands, Walk, WORD } from "../kit";
 import { Wall, WallKey } from "../Proof";
 
 // ---- what happens in a round, in words
@@ -167,6 +167,7 @@ function Broadcast({ r }: { r: Round }) {
   const { M, tune, place, scope, go, V, toBoard } = L;
   const { quiet, setQuiet } = useStage();
   const tell = useTelling();
+  const stands = useStands();
   const id = `${scope}|${r.id}|${place.params.t ?? ""}`;
   const start = left.get(id) ?? (place.params.t !== undefined ? Math.min(r.dur - 0.1, Math.max(0, +place.params.t || 0)) : 15);
   const play = usePlay(r.dur, Math.min(start, r.dur - 0.2), 2);
@@ -288,7 +289,7 @@ function Broadcast({ r }: { r: Round }) {
         </div>
         <Fit>
           {(w, h) => (
-            <MapView w={w} h={h} box={shot} letters={0}>
+            <MapView w={w} h={h} interactive label={`${M.roundName(r)} at ${clock(play.t, r.pt)}. ${stands(r, play.t, only)}`} box={shot} letters={0}>
               <Scene callouts={quiet} r={r} t={play.t} names={layers.names ? "all" : "none"} size={20} trails={sel !== null ? 100 : layers.trails ? 8 : 0} util={layers.util ? 9 : 0} selected={sel} focus={sel !== null} onSelect={(j) => setWho(j)} only={only} />
             </MapView>
           )}
@@ -466,6 +467,7 @@ function TrackBody({ r, play, stops, seek, w, h, slim, max, sel }: { r: Round; p
 
 function Rounds({ r, other, close }: { r: Round; other?: boolean; close: () => void }) {
   const { all, att, def, T, tune, M } = useFilm();
+  const stands = useStands();
   const [look, setLook] = useState<Round>(r);
   const [shown, setShown] = useState<"both" | "att" | "def">("both");
   const rs = shown === "both" ? all : shown === "att" ? att : def;
@@ -485,7 +487,7 @@ function Rounds({ r, other, close }: { r: Round; other?: boolean; close: () => v
           {([["both", `Both sides, ${all.length}`], ["att", `They attack, ${att.length}`], ["def", `They defend, ${def.length}`]] as const).map(([k, n]) => <button key={k} aria-pressed={shown === k} onClick={() => setShown(k)}>{n}</button>)}
         </div>
         <button className="a-look" onClick={() => pick(look)} data-tip={other ? "Compare with this round" : "Watch this round"}>
-          <Fit>{(w, h) => <MapView w={w} h={h}><RoundLayer r={look} t={Math.min(20, look.dur)} names="none" size={24} trails={20} /></MapView>}</Fit>
+          <Fit>{(w, h) => <MapView w={w} h={h} label={stands(look, Math.min(20, look.dur))}><RoundLayer r={look} t={Math.min(20, look.dur)} names="none" size={24} trails={20} /></MapView>}</Fit>
           <span><b>{M.roundName(look)}</b> at 1:20, {look.w ? "won" : "lost"}</span>
         </button>
       </div>
@@ -500,6 +502,7 @@ function Rounds({ r, other, close }: { r: Round; other?: boolean; close: () => v
 
 function Versus({ r, q, play, seek, similar, layers, pick }: { r: Round; q: Round; play: Play; seek: (t: number) => void; similar: Round[]; layers: Layers; pick: () => void }) {
   const { M, tune, T } = useFilm();
+  const stands = useStands();
   const zones = useMemo(() => [...new Set(M.map.reg)], [M]);
   /** first moment from which two or more attackers stand around another part of the map, for 5 s at least */
   const part = useMemo(() => {
@@ -515,7 +518,7 @@ function Versus({ r, q, play, seek, similar, layers, pick }: { r: Round; q: Roun
       <header><h2>{end(x)}</h2><p>{M.roundName(x)}</p></header>
       <Fit>
         {(w, h) => (
-          <MapView w={w} h={h} box={shot} letters={0}>
+          <MapView w={w} h={h} label={`${M.roundName(x)} at ${clock(Math.min(play.t, x.dur), x.pt)}. ${stands(x, Math.min(play.t, x.dur))}`} box={shot} letters={0}>
             {play.t <= x.dur ? <Scene r={x} t={play.t} names={layers.names ? "theirs" : "none"} size={21} trails={layers.trails ? 10 : 0} util={layers.util ? 9 : 0} /> : <Scene r={x} t={x.dur} names="none" size={21} trails={0} util={0} />}
           </MapView>
         )}

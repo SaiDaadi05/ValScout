@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { clock, lower, median, plural } from "@/lib/playcall/math";
+import { clock, lower, median, noDot, plural } from "@/lib/playcall/math";
 import { abilityName } from "@/lib/playcall/names";
 import { FEW, knowText, type Path, type Topic, type Tried } from "../analysis/paths";
 import { useFilm } from "../Film";
@@ -110,7 +110,7 @@ function Split({ topic }: { topic: Topic }) {
                   {p.n < FEW && <p className="a-soft">Only {plural(p.n, "round")}.</p>}
                 </div>
                 <button className="a-pathmap" onClick={() => tune({ key: p.key })} data-tip="Open the map">
-                  <Ground w={mapW} h={h} rs={p.rs} at={p.at} spots={spots(p)} home={paths.home} r={46} names={false} letters={1} cap={2} />
+                  <Ground w={mapW} h={h} label={`${noDot(p.see)}: ${p.what}`} rs={p.rs} at={p.at} spots={spots(p)} home={paths.home} r={46} names={false} letters={1} cap={2} />
                 </button>
                 <div className="a-ourside">
                   <span className="a-tag">Our idea</span>
@@ -165,7 +165,7 @@ function One({ p, siblings, close }: { p: Path; siblings: Path[]; close: () => v
         {side !== p.side && <button className="a-link" onClick={() => setSide(p.side)}>This is about {theirs ? "our defense" : "our attack"}</button>}
       </header>
       <div className="a-onemap">
-        <Fit>{(w, h) => <Ground w={w} h={h} rs={p.rs} at={p.at} spots={spots(p)} home={paths.home} r={27} labels={false} cap={4} move={theirs ? (n, to) => move(p, n, to) : undefined} />}</Fit>
+        <Fit>{(w, h) => <Ground w={w} h={h} label={`${noDot(p.see)}: ${p.what}`} rs={p.rs} at={p.at} spots={spots(p)} home={paths.home} r={27} labels={false} cap={4} move={theirs ? (n, to) => move(p, n, to) : undefined} />}</Fit>
         <p className="a-soft">
           <b className="a-them">Red</b>: where {T} are {p.t ? `at ${p.when === "First kill" ? "the first kill" : p.when.replace(/^A/, "a")}` : "then"}. White: where they go next.
           {theirs && <> <b className="a-ours">Blue</b>: our five, drag them.{moved(p) && <> <button className="a-link" onClick={() => Object.entries(p.spots).forEach(([n, at]) => move(p, n, at))}>Put them back</button></>}</>}

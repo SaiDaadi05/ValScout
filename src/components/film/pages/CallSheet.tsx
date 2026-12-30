@@ -132,7 +132,7 @@ function Field({ list, asked }: { list: Line[]; asked?: Line }) {
         {W > 10 && tall > 120 && (
           <>
             <div style={{ position: "absolute", left: rect.x, top: rect.y }}>
-              <Ground w={rect.w} h={rect.h} rs={now.d.rs} at={now.d.at} box={view} letters={1.5} cap={3} />
+              <Ground w={rect.w} h={rect.h} label={`${now.x.name}: ${does(now)}`} rs={now.d.rs} at={now.d.at} box={view} letters={1.5} cap={3} />
             </div>
             <svg className="a-leads" width={W} height={H} aria-hidden>
               {[...lines].sort((a, b) => Number(a.q === now) - Number(b.q === now)).map(({ q, p, d }) => {
