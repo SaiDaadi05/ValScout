@@ -1,7 +1,7 @@
 "use client";
 
-import { Component, useId, useRef, useState, type CSSProperties, type ErrorInfo, type FocusEvent, type PointerEvent, type ReactNode } from "react";
-import { describe, focusedTip } from "../playcall/tips";
+import { Component, useEffect, useId, useRef, useState, type CSSProperties, type ErrorInfo, type FocusEvent, type PointerEvent, type ReactNode } from "react";
+import { describe, focusedText, focusedTip } from "../playcall/tips";
 import { FilmProvider, useFilmNav, useFilmSet, type FilmSet } from "./Film";
 import { Frame } from "./Frame";
 import { useSize } from "./ui/base";
@@ -54,17 +54,18 @@ function Tips({ children, s }: { children: ReactNode; s: number }) {
   const [tip, set] = useState<{ x: number; y: number; text: string; right: boolean; low: boolean } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const note = useRef<HTMLDivElement>(null);
-  // what the keyboard is on: its words stay until the focus moves on
-  const held = useRef<{ at: Element; release: () => void } | null>(null);
+  // what the keyboard is on: its words stay until the focus moves on. over: the pointer shows other words meanwhile
+  const held = useRef<{ at: Element; on: Element; text: string; release: () => void; watch: MutationObserver; over: boolean } | null>(null);
   const drop = () => {
     held.current?.release();
+    held.current?.watch.disconnect();
     held.current = null;
     set(null);
   };
   /** Below the focused element, or above it near the lower edge, so the element itself stays in sight. */
   const beside = () => {
     const at = held.current?.at;
-    const text = at?.isConnected ? at.getAttribute("data-tip") : null;
+    const text = at?.isConnected ? focusedText(at) : null;
     if (!at || !text) return drop();
     const [b, r] = [root.current!.getBoundingClientRect(), at.getBoundingClientRect()];
     const right = r.left - b.left > b.width * 0.66;
@@ -74,26 +75,50 @@ function Tips({ children, s }: { children: ReactNode; s: number }) {
     const y = low ? Math.max(90, (r.top - b.top) / s + 2) : (r.bottom - b.top) / s - 8;
     set({ x, y, text, right, low });
   };
+  /** The clock can move a focused portrait and change its counts: the words keep up, and stay off the portrait. */
+  const follow = () => {
+    const h = held.current;
+    if (!h) return;
+    const text = h.at.isConnected ? focusedText(h.at) : null;
+    if (text && text !== h.text) {
+      h.release();
+      h.release = describe(h.on, note.current!, text);
+      h.text = text;
+    }
+    if (!h.over) beside();
+  };
+  // for the observer, which outlives a drawing: always with the scale of the last one
+  const latest = useRef<() => void>(() => {});
+  useEffect(() => void (latest.current = follow));
   const move = (e: PointerEvent) => {
     const el = e.buttons ? null : (e.target as Element).closest?.("[data-tip]");
     const text = el?.getAttribute("data-tip");
+    if (held.current) held.current.over = !!text;
     if (!text) return held.current ? beside() : set((t) => (t ? null : t));
     const b = root.current!.getBoundingClientRect();
     const [x, y] = [(e.clientX - b.left) / s, (e.clientY - b.top) / s];
     set({ x, y, text, right: x > (b.width / s) * 0.66, low: y > (b.height / s) * 0.8 });
   };
+  const leave = () => {
+    if (!held.current) return set(null);
+    held.current.over = false;
+    beside();
+  };
   const focus = (e: FocusEvent) => {
     drop();
-    const at = focusedTip(e.target);
-    const text = at?.getAttribute("data-tip");
+    const on = e.target;
+    const at = focusedTip(on);
+    const text = at && focusedText(at);
     if (!at || !text) return;
-    held.current = { at, release: describe(e.target, note.current!, text) };
+    const watch = new MutationObserver(() => latest.current());
+    watch.observe(root.current!, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-tip", "transform", "width", "height"] });
+    held.current = { at, on, text, release: describe(on, note.current!, text), watch, over: false };
     beside();
   };
   const [head, more] = tip?.text.split("|") ?? [];
   return (
     <div
-      ref={root} className="a-tips" onPointerMove={move} onPointerLeave={() => (held.current ? beside() : set(null))} onPointerDown={drop}
+      ref={root} className="a-tips" onPointerMove={move} onPointerLeave={leave} onPointerDown={drop} onTransitionEnd={follow}
       onFocus={focus} onBlur={drop} onClick={() => held.current && drop()} onKeyDown={(e) => e.key === "Escape" && drop()}
     >
       {children}

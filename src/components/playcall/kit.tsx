@@ -22,7 +22,7 @@ import type { Mix, Round, Team } from "@/lib/playcall/model";
 import { type Read, type ReadData } from "@/lib/playcall/reads";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";
 import { INK, INK2, OPP, OUR, RAIL, STEEL } from "./colors";
-import { describe, focusedTip } from "./tips";
+import { describe, focusedText, focusedTip } from "./tips";
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(" ");
 
@@ -631,8 +631,9 @@ export function Tip() {
     };
     // the dark pages show their own
     const textOf = (at: Element | null | undefined) => (at?.closest(".film") ? null : at?.getAttribute("data-tip"));
-    /** Puts the words below `low`, or above `high` where there is no room below. */
-    const put = (text: string, left: number, low: number, high: number) => {
+    const heldText = (at: Element | null) => (!at || at.closest(".film") ? null : focusedText(at));
+    /** Puts the words below `low`, or above `high` where there is no room below. Next to `tall` where neither has room. */
+    const put = (text: string, left: number, low: number, high: number, tall?: DOMRect) => {
       const el = ref.current;
       if (!el) return;
       if (last !== text) {
@@ -648,13 +649,18 @@ export function Tip() {
       el.style.opacity = "1";
       el.style.left = `${Math.min(innerWidth - el.offsetWidth - 8, Math.max(8, left))}px`;
       el.style.top = `${low + el.offsetHeight > innerHeight ? Math.max(8, high - el.offsetHeight) : low}px`;
+      if (!tall || low + el.offsetHeight <= innerHeight || high >= el.offsetHeight + 8) return;
+      const right = tall.right + 8 + el.offsetWidth <= innerWidth;
+      if (!right && tall.left < el.offsetWidth + 16) return;
+      el.style.left = `${right ? tall.right + 8 : tall.left - 8 - el.offsetWidth}px`;
+      el.style.top = `${Math.max(8, Math.min(tall.top, innerHeight - el.offsetHeight - 8))}px`;
     };
-    /** Below or above the focused element, so the element itself stays in sight. */
+    /** Below, above or next to the focused element, so the element itself stays in sight. */
     const beside = () => {
-      const text = held?.isConnected ? textOf(held) : null;
+      const text = held?.isConnected ? heldText(held) : null;
       if (!held || !text) return drop();
       const b = held.getBoundingClientRect();
-      put(text, b.left, b.bottom + 8, b.top - 8);
+      put(text, b.left, b.bottom + 8, b.top - 8, b);
     };
     const show = (e: Event) => {
       const { clientX, clientY } = e as globalThis.PointerEvent;
@@ -666,7 +672,7 @@ export function Tip() {
       drop();
       const on = e.target as Element | null;
       const at = focusedTip(on);
-      const text = textOf(at);
+      const text = heldText(at);
       if (!on || !at || !text) return;
       held = at;
       if (note.current) release = describe(on, note.current, text);

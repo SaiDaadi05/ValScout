@@ -330,14 +330,18 @@ export function Person({
   const r = (size * rem) / s;
   const text = (0.875 * rem) / s;
   const src = icon(agent);
+  const called = name ?? label ?? "Player";
+  // nothing to press, but words to read: the keyboard can stop here to open the tip
+  const reads = !onClick && !!tip;
   return (
     <g
       transform={`translate(${u * 1000} ${v * 1000})`}
       opacity={dim ? 0.3 : 1}
       data-tip={tip}
-      {...press(onClick, name ?? label ?? "Player")}
-      className={cx("rp-person", onClick && "can")}
+      {...(reads ? { role: "img", tabIndex: 0, "aria-label": called } : press(onClick, called))}
+      className={cx("rp-person", onClick && "can", reads && "reads")}
     >
+      {reads && <circle className="rp-ring" r={r * 1.32} fill="none" stroke="#7dd3fc" strokeWidth={2.5 / s} />}
       {selected && <circle r={r * 1.32} fill="none" stroke="#fff" strokeWidth={r * 0.1} />}
       <circle
         r={r * 1.12}

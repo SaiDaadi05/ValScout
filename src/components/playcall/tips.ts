@@ -6,8 +6,11 @@
  */
 export function focusedTip(at: Element | null): Element | null {
   if (!at?.matches?.(":focus-visible")) return null;
-  return at.closest("[data-tip]") ?? (at.matches("button, a") ? at.querySelector(".verd[data-tip]") : null);
+  return at.closest("[data-tip], [data-focus-tip]") ?? (at.matches("button, a") ? at.querySelector(".verd[data-tip]") : null);
 }
+
+/** The words for the keyboard. A card whose parts have tips for the pointer sums them up in data-focus-tip, which the pointer never shows. */
+export const focusedText = (at: Element) => at.getAttribute("data-focus-tip") ?? at.getAttribute("data-tip");
 
 /** What the words add to the name an element already has: "Play|Space bar" on a button called Play is "Space bar". */
 export const addedWords = (tip: string, name: string) =>
