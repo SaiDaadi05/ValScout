@@ -13,7 +13,7 @@ const RE = new RegExp(
     // win and plant rates
     String.raw`\b(?:round win|plant rate|wins?|won) \d+%`,
     // keywords coaches look for
-    String.raw`\b(?:Operator|aggressive|lurk|stack(?:s|ed)?|rotate off it|stay and plant|light rotation|heavy rotation|spread out|switch to a different site|go back to the same site)\b`,
+    String.raw`\b(?:Operator|aggressive|lurk|stack(?:s|ed)?|rotate off it|stay and plant|spread out|switch to a different site|go back to the same site)\b`,
     // sites
     String.raw`\b(?:[ABC]|Mid)\b(?![’'])`,
     // any other number

@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import { Page } from "@/components/Page";
 import { useMatch } from "@/components/MatchContext";
-import { Bar, Card, Chip, Empty, SectionTitle, Toggle } from "@/components/ui";
+import { Bar, Card, Chip, Empty, SectionTitle } from "@/components/ui";
 import { ACCENT, LOSS, pct, PLANT_BASE, rateColor, recordColor, title, WIN } from "@/lib/format";
 import { usePatterns } from "@/lib/useData";
 import { highlight } from "@/lib/highlight";
+import { isClear, isCurrent } from "@/lib/patterns";
 import type { Finding, PatternKind, PatternMap, PatternSideTable, Side, TeamProfile } from "@/lib/types";
 import { shortTeam } from "@/lib/playcall/names";
 
@@ -31,28 +31,24 @@ export default function PatternsPage() {
 function Patterns({ them, map }: { them: TeamProfile; map: string }) {
   const { filters } = useMatch();
   const { data, error, loading } = usePatterns(them.team.id);
-  const [weak, setWeak] = useState(false);
   if (error) return <Empty>Patterns have not been built yet. Run npm run pipeline.</Empty>;
   if (loading || !data) return <p role="status" className="border-t border-edge pt-4 text-slate-400">Loading</p>;
+  if (!isCurrent(data)) return <Empty>These patterns were built before findings had to pass the 90% range. Run npm run pipeline to build them again.</Empty>;
   const pm = data.maps[map];
   if (!pm) return <Empty>Not enough {title(map)} maps for {them.team.name} to find patterns (needs 2+).</Empty>;
   const side = filters.side === "both" ? null : filters.side;
-  const shown = pm.findings.filter((f) => (!side || !f.side || f.side === side) && (weak || f.strength !== "weak"));
-  const key = shown.filter((f) => f.strength === "strong").slice(0, 5);
+  const shown = pm.findings.filter((f) => isClear(f) && (!side || f.side === side));
+  const key = shown.slice(0, 5);
   return (
     <>
       <Card>
         <SectionTitle
-          sub="Strongest patterns first. Strong = 15+ rounds and a clear gap to their usual; positions are estimated from sparse event samples. Site shares count only rounds that ended in a plant."
-          right={
-            <Toggle on={weak} onClick={() => setWeak(!weak)} color={ACCENT}>
-              Show weak signals
-            </Toggle>
-          }
+          sub="Positions are estimated from sparse event samples. Site shares count only rounds that ended in a plant."
+          hint="Only what clearly differs from the rounds it is compared with: at least 8 rounds, and a 90% range that leaves out the usual share. Clearest first."
         >
           Key patterns
         </SectionTitle>
-        {key.length ? <FindingList rows={key} /> : <Empty>No strong patterns on this map yet.</Empty>}
+        {key.length ? <FindingList rows={key} /> : <Empty>Nothing here differs clearly from what it is compared with. The counts below are only counts.</Empty>}
       </Card>
       {GROUPS.map((g) => {
         const rows = shown.filter((f) => g.kinds.includes(f.kind) && !key.includes(f));
@@ -73,21 +69,18 @@ function Patterns({ them, map }: { them: TeamProfile; map: string }) {
   );
 }
 
-/** A difference in win rate is a comparison, not a reason to act, so the advice tacked onto it is left out. */
-const plain = (text: string) => text.replace(/ — bait or deny it\.?$/, ".");
-
 function FindingList({ rows }: { rows: Finding[] }) {
   return (
     <ul className="flex flex-col">
       {rows.map((f) => (
         <li key={f.id} className="flex items-start gap-3 border-b border-slate-100 py-2.5 last:border-0">
-          <span
-            className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-            style={{ background: f.strength === "strong" ? ACCENT : f.strength === "moderate" ? "#64748B" : "transparent", border: f.strength === "weak" ? "1px solid #64748B" : undefined }}
-            title={`${f.strength} signal`}
-          />
-          <span className="w-14 shrink-0 pt-px text-[0.7812rem] text-slate-400">{f.side ? SIDE_TAG[f.side] : ""}</span>
-          <span className="flex-1 text-[0.875rem] leading-snug text-slate-800">{highlight(plain(f.text))}</span>
+          <span className="w-14 shrink-0 pt-px text-[0.7812rem] text-slate-400">{SIDE_TAG[f.side]}</span>
+          <span className="min-w-0 flex-1 text-[0.875rem] leading-snug text-slate-800">
+            {highlight(f.text)}
+            <span className="mt-0.5 block text-[0.7812rem] tabular-nums text-slate-500">
+              90% range {pct(f.lo)} to {pct(f.hi)}, against {pct(f.base)}: {f.against}
+            </span>
+          </span>
           <span className="shrink-0 pt-px text-[0.7188rem] tabular-nums text-slate-400" title="Rounds behind this pattern">
             {f.n} rds
           </span>

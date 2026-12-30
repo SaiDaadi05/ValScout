@@ -6,7 +6,8 @@ import { playersInScope } from "@/lib/players";
 import { deviations, adviceFor } from "@/lib/insights";
 import { predictVeto } from "@/lib/veto";
 import { title } from "@/lib/format";
-import type { Index, MapMeta, RoundRow, TeamProfile } from "@/lib/types";
+import { isClear, isCurrent } from "@/lib/patterns";
+import type { Finding, Index, MapMeta, RoundRow, TeamProfile } from "@/lib/types";
 import type { Drawing } from "./protocol";
 import { operatorDigest } from "@/lib/operator/server/digest";
 import { loadIndex, loadLeague, loadMap, loadPatterns, loadTeam, resolveTeam } from "./data";
@@ -385,19 +386,20 @@ const patterns = tool({
   name: "team_patterns",
   label: ({ team, map }) => `${team} patterns${map ? ` on ${title(map)}` : ""}`,
   description:
-    "Precomputed behavior patterns for a team on each map: what they tend to do after an opening kill or death, rotations, utility habits, setups, retakes, post-plants, economy, and how they react to specific opponents. Each finding has a plain sentence, sample size n, and strength. Check this early for any 'how do they play X' question.",
-  schema: z.object({ team: z.string(), map: z.string().optional(), side: SIDE.optional(), kind: z.string().optional().describe("opening, first-kill-rotation, rotation, utility, setup, retake, post-plant, vs-opponent or economy") }),
+    "Precomputed behavior patterns for a team on each map: what they tend to do after an opening kill or death, rotations, utility habits, setups, retakes, post-plants, economy, and how they react to specific opponents. Each finding has a plain sentence, the number of rounds n behind it, the share (rate) with its 90% range (lo to hi), and the base it is compared with (against says what that is). Only findings whose range leaves out the base are listed; when nothing is listed for something, no clear pattern was found. Check this early for any 'how do they play X' question.",
+  schema: z.object({ team: z.string(), map: z.string().optional(), side: SIDE.optional(), kind: z.string().optional().describe("opening, tempo, first-kill-rotation, rotation, utility, setup, retake, post-plant, vs-opponent or economy") }),
   run: async ({ team: q, map, side, kind }) => {
     const ix = await index();
     const t = resolveTeam(ix, q);
     if ("error" in t) throw new ToolError(t.error);
     const pat = await loadPatterns(t.id);
     if (!pat) return { team: t.name, available: false, note: "Pattern findings are not built yet on this machine. Use round_stats and opening_to_site instead." };
-    const keep = (fs: { side: string | null; kind: string }[]) => fs.filter((f) => (!side || !f.side || f.side === side) && (!kind || f.kind === kind));
+    if (!isCurrent(pat)) return { team: t.name, available: false, note: "The pattern findings on this machine were built before the current evidence rule and have to be built again (npm run pipeline). Use round_stats and opening_to_site instead." };
+    const keep = (fs: Finding[]) => fs.filter((f) => isClear(f) && (!side || f.side === side) && (!kind || f.kind === kind));
     const maps = map ? { [map.toLowerCase()]: pat.maps[map.toLowerCase()] } : pat.maps;
     return {
       team: t.name,
-      overall: map ? undefined : keep(pat.overall ?? []).slice(0, 12),
+      overall: map ? undefined : keep(pat.overall).slice(0, 12),
       maps: Object.fromEntries(Object.entries(maps).filter(([, v]) => v).map(([m, v]) => [m, { games: v.games, rounds: v.rounds, findings: keep(v.findings).slice(0, map ? 40 : 8) }])),
     };
   },

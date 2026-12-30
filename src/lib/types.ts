@@ -330,20 +330,24 @@ export interface Replay {
 
 /** One plain-language pattern from pipeline/patterns.py. */
 export type PatternKind =
-  | "opening" | "first-kill-rotation" | "rotation" | "setup" | "utility" | "retake" | "post-plant" | "vs-opponent" | "economy" | "tempo" | "map-pool";
+  | "opening" | "first-kill-rotation" | "rotation" | "setup" | "utility" | "retake" | "post-plant" | "vs-opponent" | "economy" | "tempo";
 
 export interface Finding {
   id: string;
-  map: string | null;
-  side: Side | null;
+  map: string;
+  side: Side;
   kind: PatternKind;
   text: string;
   /** rounds behind the finding */
   n: number;
-  rate: number | null;
-  /** comparison value, usually the team's own average */
-  base: number | null;
-  strength: "strong" | "moderate" | "weak";
+  /** the share of those rounds the finding talks about, and its 90% range */
+  rate: number;
+  lo: number;
+  hi: number;
+  /** the share it is compared with, always outside the range */
+  base: number;
+  /** what the base is, e.g. "other teams on this map and side" */
+  against: string;
 }
 
 export interface PatternSideTable {
