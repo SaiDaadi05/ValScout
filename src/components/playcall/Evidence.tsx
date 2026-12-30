@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { clock, pct, plural } from "@/lib/playcall/math";
 import type { Round } from "@/lib/playcall/model";
 import { useBring } from "../board/bring";
+import { useSheetFocus } from "../sheetFocus";
 import { RoundMap } from "./field";
 import { ByMatch, Col, cx, Fit, PlayButton, Row, Seg, Slider, usePlay } from "./kit";
 import { usePlaycall, type EvidenceRequest } from "./PlaycallContext";
@@ -13,7 +14,7 @@ type Show = "all" | "fit" | "miss" | "now";
 /** Every number opens this: the rounds behind it, which fit, which do not, and what each looked like. */
 export function Evidence({ e, close }: { e: EvidenceRequest; close: () => void }) {
   const { Q, M, frames, go } = usePlaycall();
-  const box = useRef<HTMLElement>(null);
+  const box = useSheetFocus();
   const [show, setShow] = useState<Show>("all");
   const [picked, setPicked] = useState<string | null>(null);
   const hit = e.hit ?? ((r: Round) => !!r.w);
@@ -25,7 +26,6 @@ export function Evidence({ e, close }: { e: EvidenceRequest; close: () => void }
   const T = all[0]?.T ?? M.them;
   const recent = all.filter((x) => x.recent);
   const won = all.filter((x) => x.w).length;
-  useEffect(() => box.current?.focus(), []);
   return (
     <aside className="evidence no-print" role="dialog" aria-label="Rounds behind this number" ref={box} tabIndex={-1}>
       <Row justify="space-between" align="flex-start">
