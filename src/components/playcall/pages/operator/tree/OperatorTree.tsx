@@ -6,7 +6,7 @@ import type { Team } from "@/lib/operator/tree/types";
 import { useIcons } from "@/lib/icons";
 import { useMatch } from "../../../../MatchContext";
 import { useFrame } from "../../../PlaycallContext";
-import { useFrameScale } from "../../../Stage";
+import { FOOTER, HEADER, useFrameScale } from "../../../Stage";
 import { useStored } from "../../../useStored";
 import { supply } from "./assets";
 import { Controls, Crumbs, Legend, Tip, useKeys, usePlayback, Zoom } from "./Chrome";
@@ -53,8 +53,10 @@ const Say = ({ children }: { children: ReactNode }) => (
 
 function Open({ team, us }: { team: Team; us: string }) {
   const notes = useStored(`scout.operator.map.${us}.${team.id}`, NO_NOTES);
-  const { s } = useFrameScale();
+  const { s, w, h, zoom } = useFrameScale();
   const ui = Math.max(1, s);
+  // zoomed in, the picture is drawn for the room it has without zoom, so that the zoom makes it larger
+  const full = { w: zoom > 1 ? w * zoom - (w * zoom > 1180 ? 388 : 348) * ui : 0, h: zoom > 1 ? h * zoom - (HEADER + FOOTER) * s : 0 };
   usePlayback();
   useKeys();
   useSameMap();
@@ -62,8 +64,8 @@ function Open({ team, us }: { team: Team; us: string }) {
     <NotesContext value={notes}>
       <MotionConfig reducedMotion="user">
         <div className="optree" style={{ "--ui": ui } as CSSProperties}>
-          <div className="canvas">
-            <Stage ui={ui} />
+          <div className={full.w ? "canvas over" : "canvas"}>
+            <Stage ui={ui} fullW={full.w} fullH={full.h} />
             <Crumbs />
             <Controls />
             <Legend />

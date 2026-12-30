@@ -7,6 +7,7 @@ import { Canvas, type Show } from "./Canvas";
 import { BG, INK, OPP, OUR, rose, steel } from "./colors";
 import { angle } from "./dial";
 import type { Item } from "./director";
+import { live, useRest } from "./live";
 import { useNote } from "./notes";
 import { Label, MapArt, Orb, Pins } from "./parts";
 import { glow, useStore, type State } from "./store";
@@ -28,6 +29,17 @@ const useMark = (id: string) => useStore((s) => markOf(s, id));
 const slice = arc<{ a0: number; a1: number; r0: number; r1: number }>().startAngle((d) => d.a0).endAngle((d) => d.a1).innerRadius((d) => d.r0).outerRadius((d) => d.r1).cornerRadius(4);
 const ringPath = (from: number, to: number, r0: number, r1: number) => slice({ a0: from, a1: to, r0, r1 }) ?? "";
 
+/** A font size in a circle of radius r that is never under the smallest size to read, --t in operator-tree.css. */
+const readable = (size: number, r: number) => `max(${size}px, calc(var(--t) * ${100 / r}))`;
+/** A name on one line, or on two where a small circle has no room for it. */
+const lines = (name: string) => {
+  const words = name.split(" ");
+  if (words.length < 2 || name.length < 8) return [name];
+  const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  const width = (c: string[]) => Math.max(...c.map((x) => x.length));
+  return cuts.reduce((a, b) => (width(b) < width(a) ? b : a));
+};
+
 /** Team in the middle, or small at the root of the branch once a map is open. */
 export const TeamNode = memo(function TeamNode({ id, data }: Data<{ big: boolean }>) {
   const { node, big, item } = data;
@@ -39,15 +51,23 @@ export const TeamNode = memo(function TeamNode({ id, data }: Data<{ big: boolean
       <Orb className="team">
         <circle r={100} className="body" />
         <circle r={96} className="rim" />
-        <text y={big ? -20 : 0} style={{ fontSize: big ? size : size * 1.25 }} className="name">
-          {name}
-        </text>
+        {big ? (
+          <text y={-20} style={{ fontSize: readable(size, item.r) }} className="name">
+            {name}
+          </text>
+        ) : (
+          lines(name).map((line, i, l) => (
+            <text key={i} dy={`${(i - (l.length - 1) / 2) * 1.05}em`} style={{ fontSize: readable(l.length > 1 ? Math.min(44, 230 / Math.max(3, ...l.map((x) => x.length))) : size * 1.25, item.r) }} className="name small">
+              {line}
+            </text>
+          ))
+        )}
         {big && (
           <>
-            <text y={17} className="num">
+            <text y={16} style={{ fontSize: readable(24, item.r) }} className="num">
               {node.n}
             </text>
-            <text y={41} className="cap">
+            <text y={42} style={{ fontSize: readable(12.5, item.r) }} className="cap">
               Operator rounds
             </text>
           </>
@@ -74,10 +94,10 @@ export const MapNode = memo(function MapNode({ id, data }: Data<{ mode: MapMode;
         </g>
         {mode === "bud" && (
           <>
-            <text y={-6} className="name" style={{ fontSize: Math.max(22, 1250 / R), strokeWidth: 330 / R }}>
+            <text y={-6} className="name" style={{ fontSize: readable(Math.max(22, 1250 / R), R), strokeWidth: 330 / R }}>
               {node.name}
             </text>
-            <text y={-6 + Math.max(22, 1250 / R) * 1.02} className="num" style={{ fontSize: Math.max(21, 1150 / R), strokeWidth: 330 / R }}>
+            <text y={-6} dy="1.1em" className="num" style={{ fontSize: readable(Math.max(21, 1150 / R), R), strokeWidth: 330 / R }}>
               {node.n}
             </text>
           </>
@@ -133,7 +153,7 @@ export const SideNode = memo(function SideNode({ id, data }: Data<{ on: boolean;
         <circle r={100} className="body" />
         <path d={ringPath(0, 2 * Math.PI, 86, 97)} fill={steel(0.25)} />
         <path d={ringPath(0, share * 2 * Math.PI, 86, 97)} fill={rose(0.9)} />
-        <text className="num" style={{ fontSize: 66 }} y={2}>
+        <text className="num" style={{ fontSize: readable(66, item.r) }} y={2}>
           {text ? node.name[0] : node.n}
         </text>
       </Orb>
@@ -156,7 +176,7 @@ export const PosNode = memo(function PosNode({ id, data }: Data<{ R: number; bud
         <circle r={buds ? reach + 5 * k : Math.max(100, 1500 / R)} className="grab" />
         <circle r={100} className="body" />
         {R > 12 && (
-          <text className="num" style={{ fontSize: `clamp(${Math.min(95, 1500 / R)}px, calc(1100px * var(--iz) / var(--r)), 125px)` }} y={2}>
+          <text className="num" style={{ fontSize: `clamp(${Math.min(95, 1500 / R)}px, calc(1100px * var(--iz) / var(--r)), max(125px, calc(var(--t) * ${100 / R})))` }} y={2}>
             {node.n}
           </text>
         )}
@@ -173,7 +193,10 @@ export const PosNode = memo(function PosNode({ id, data }: Data<{ R: number; bud
 });
 
 /** One round: the ring is the round clock, the arc how long the Operator lived, the dot its first fight. */
-const RoundGlyph = memo(function RoundGlyph({ r, text }: { r: TreeRound; text: boolean }) {
+const RoundGlyph = memo(function RoundGlyph({ r, text, R }: { r: TreeRound; text: boolean; R: number }) {
+  useRest();
+  const zoom = live.dir ? (live.dir.flying ? live.dir.fitted : live.dir.view.zoom) : 1;
+  // where the circle is too small for all of it, the number alone says enough
   const lived = angle(r, r.lost ?? r.dur);
   const c = r.contact ? angle(r, r.contact.t) - Math.PI / 2 : null;
   return (
@@ -184,8 +207,9 @@ const RoundGlyph = memo(function RoundGlyph({ r, text }: { r: TreeRound; text: b
       <circle r={72} fill={r.won ? OPP : "#0D1522"} />
       {c !== null && <circle cx={Math.cos(c) * 91} cy={Math.sin(c) * 91} r={11} fill={r.contact!.first ? "#fff" : OUR} stroke={BG} strokeWidth={5} />}
       {text && (
-        <text className="num" style={{ fontSize: r.rn > 9 ? 54 : 58, fill: r.won ? "#33101A" : INK }} y={2}>
-          R{r.rn}
+        <text className="num" style={{ fontSize: readable(r.rn > 9 ? 54 : 58, R), fill: r.won ? "#33101A" : INK }} y={2}>
+          {R * zoom >= 14 && "R"}
+          {r.rn}
         </text>
       )}
     </>
@@ -203,7 +227,7 @@ export const RoundNode = memo(function RoundNode({ id, data }: Data<{ on: boolea
         <circle r={112} className="grab" />
         <g>
           {(on || pinned) && <circle r={118} fill="none" stroke={on ? INK : OUR} strokeWidth={7} />}
-          <RoundGlyph r={node.round!} text={text} />
+          <RoundGlyph r={node.round!} text={text} R={item.r} />
           {saved && <circle cx={74} cy={-74} r={16} fill={INK} stroke={BG} strokeWidth={6} />}
         </g>
       </Orb>

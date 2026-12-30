@@ -25,7 +25,7 @@ export function Face({ agent, size = 32, color = OUR, dash, dim }: { agent: stri
   return (
     <span className="b2-face" style={{ width: size, height: size, border: `2px ${dash ? "dashed" : "solid"} ${color}`, opacity: dim ? 0.45 : 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src ? <img src={src} alt="" draggable={false} /> : <b style={{ fontSize: size * 0.34 }}>{agentName(agent).slice(0, 2)}</b>}
+      {src ? <img src={src} alt="" draggable={false} /> : <b style={{ fontSize: Math.max(size * 0.34, 11.2) }}>{agentName(agent).slice(0, 2)}</b>}
     </span>
   );
 }

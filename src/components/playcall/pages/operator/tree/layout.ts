@@ -36,13 +36,20 @@ export function spread(want: { a: number; half: number }[], closed: { a: number;
   return at.map(wrap);
 }
 
-/** The box around some nodes, with room for what is written beside them. */
-export function boxOf(items: Item[], ids: (id: string) => boolean, side = 0, tall = 0): Frame {
+/** Where the nodes are, in world units. */
+function placed(items: Item[]) {
   const by = new Map(items.map((i) => [i.id, i]));
   const where = (i: Item): [number, number] => {
     const [bx, by_] = i.base ? where(by.get(i.base)!) : [0, 0];
     return i.polar ? [bx + Math.cos(i.x) * i.y, by_ + Math.sin(i.x) * i.y] : [bx + i.x, by_ + i.y];
   };
+  return where;
+}
+export const spotOf = (items: Item[], id: string) => placed(items)(items.find((i) => i.id === id)!);
+
+/** The box around some nodes, with room for what is written beside them. */
+export function boxOf(items: Item[], ids: (id: string) => boolean, side = 0, tall = 0): Frame {
+  const where = placed(items);
   const f: Frame = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (const i of items) {
     if (!ids(i.id)) continue;

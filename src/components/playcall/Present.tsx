@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { lower } from "@/lib/playcall/math";
 import { noRead, type Read } from "@/lib/playcall/reads";
 import { title } from "@/lib/format";
@@ -9,9 +9,15 @@ import { Field, Formation } from "./field";
 import { Agent, cx, Ends, Fit, useSince, useSize } from "./kit";
 import { usePlaycall } from "./PlaycallContext";
 import { quote, ReadMap, useReadData } from "./ReadMap";
+import { useFrameScale } from "./Stage";
 
 /** Marks a line the staff have not looked at yet. */
 export const Suggested = ({ ok }: { ok: boolean }) => (ok ? null : <em className="suggested">suggested</em>);
+
+/** Slides are drawn for a screen of 1600 by 860 and scaled to the one they are on, never below a readable size. */
+const SMALLEST = 0.85;
+/** The smallest slide with the words next to the map. */
+const BESIDE = { width: 1300, height: 700 };
 
 /**
  * The full screen of a presentation: arrow keys or the dots change the slide. With `print`, all slides are laid out one a
@@ -20,6 +26,7 @@ export const Suggested = ({ ok }: { ok: boolean }) => (ok ? null : <em className
 export function Slides({ count, close, label, children, print }: { count: number; close: () => void; label: string; children: (i: number, set: (i: number) => void) => ReactNode; print?: boolean }) {
   const [i, set] = useState(0);
   const [ref, w, h] = useSize();
+  const { zoom } = useFrameScale();
   const [printing, setPrinting] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const n = count;
@@ -36,6 +43,7 @@ export function Slides({ count, close, label, children, print }: { count: number
       if ((e.target as HTMLElement).isContentEditable) return;
       if (["ArrowRight", " ", "PageDown"].includes(e.key)) set((v) => Math.min(n - 1, v + 1));
       else if (["ArrowLeft", "PageUp"].includes(e.key)) set((v) => Math.max(0, v - 1));
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") box.current?.querySelector(".on-screen .present > :first-child")?.scrollBy({ top: e.key === "ArrowDown" ? 120 : -120 });
       else if (e.key === "Escape") close();
       else return;
       e.preventDefault();
@@ -54,14 +62,16 @@ export function Slides({ count, close, label, children, print }: { count: number
       window.removeEventListener("afterprint", done);
     };
   }, [printing]);
-  const s = Math.max(0.5, Math.min(w / 1600, h / 860));
+  // the room without the zoom of the browser, so that zooming in makes a slide larger
+  const s = Math.max(SMALLEST, Math.min((w * zoom) / 1600, (h * zoom) / 860));
+  const stacked = w / s < BESIDE.width || h / s < BESIDE.height;
   const at = Math.min(i, n - 1);
   return (
     <div className={cx("app-present", printing ? "printing" : "no-print")} ref={box} tabIndex={-1} role="dialog" aria-label={label}>
       <div ref={ref} style={{ position: "absolute", inset: 0 }} className="on-screen">
         {w > 0 && (
-          <div className="pc" style={{ width: w / s, height: h / s, transform: `scale(${s})`, transformOrigin: "0 0" }}>
-            <div className="present">
+          <div className="pc" style={{ width: w / s, height: h / s, transform: `scale(${s})`, transformOrigin: "0 0", "--room": `${h / s}px` } as CSSProperties}>
+            <div className={cx("present", stacked && "stacked")}>
               {children(at, set)}
               <div className="slide-nav">
                 <button onClick={() => set(Math.max(0, at - 1))} disabled={!at}>

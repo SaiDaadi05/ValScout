@@ -293,7 +293,7 @@ function Branches({ outcomes, arrows, n, cur, pick }: { outcomes: Outcome[]; arr
         return (
           <g key={move} transform={`translate(${near.u * 1000 + (move === "dies" ? r * 1.7 : 0)} ${near.v * 1000})`} onClick={() => pick(key)} style={{ cursor: "pointer" }} data-tip={`${move === "stays" ? "Stays or comes back" : "Dies"}|${l.length} of ${n}`}>
             <circle r={r} fill={move === "stays" ? "#fff" : DEEP} stroke={move === "stays" ? DEEP : OPP} strokeWidth={2.4 / s} />
-            <text textAnchor="middle" dy=".35em" fontSize={r * 0.78} fontWeight="760" fill={move === "stays" ? DEEP : OPP} className="still">
+            <text textAnchor="middle" dy=".35em" fontSize={Math.max(r * 0.78, 11.2 / s)} fontWeight="760" fill={move === "stays" ? DEEP : OPP} className="still">
               {pct(l.length, n)}%
             </text>
           </g>

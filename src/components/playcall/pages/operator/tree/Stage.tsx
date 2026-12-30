@@ -12,7 +12,13 @@ import { get, go, set, subscribe, up } from "./store";
 const nodeTypes = { team: TeamNode, map: MapNode, canopy: CanopyNode, side: SideNode, pos: PosNode, round: RoundNode } as NodeTypes;
 const edgeTypes = { stem: Stem, nerve: Nerve, threads: Threads } as EdgeTypes;
 
-function Flow({ ui }: { ui: number }) {
+interface Room {
+  ui: number;
+  /** size of the canvas without the zoom of the browser, or 0 */
+  fullW: number;
+  fullH: number;
+}
+function Flow({ ui, fullW, fullH }: Room) {
   const [picture, draw] = useState<{ nodes: RFNode[]; edges: Edge[] }>({ nodes: [], edges: [] });
   const host = useRef<HTMLDivElement>(null);
   const rf = useReactFlow();
@@ -37,7 +43,7 @@ function Flow({ ui }: { ui: number }) {
     live.host = el;
     const show = (seconds: number) => {
       const s = get();
-      const scene = sceneOf(s, dir.w);
+      const scene = sceneOf(s, dir.fullW || dir.w);
       const v = dir.frame(scene);
       placeLabels(scene, dir, v.zoom, v.x, v.y);
       dir.show(scene, seconds);
@@ -85,8 +91,8 @@ function Flow({ ui }: { ui: number }) {
 
   // it only changes with the window, and then the canvas is measured and laid out again. rf: a new Director needs it too
   useLayoutEffect(() => {
-    if (held.current) held.current.ui = ui;
-  }, [ui, rf]);
+    if (held.current) Object.assign(held.current, { ui, fullW, fullH });
+  }, [ui, fullW, fullH, rf]);
 
   const from = useRef(1);
   return (
@@ -118,6 +124,14 @@ function Flow({ ui }: { ui: number }) {
         }}
         onNodeMouseEnter={(_, n) => set({ hover: n.id })}
         onNodeMouseLeave={() => set({ hover: null })}
+        onFocus={(e) => {
+          const at = e.target as HTMLElement;
+          const id = at.matches(".react-flow__node:focus-visible") && at.dataset.id;
+          const dir = held.current;
+          if (!id || !dir?.scene || !dir.reveal(id)) return;
+          placeLabels(dir.scene, dir, dir.view.zoom, dir.view.x, dir.view.y);
+          settle();
+        }}
         onKeyDown={(e) => {
           const id = (e.target as HTMLElement).closest?.<HTMLElement>(".react-flow__node")?.dataset.id;
           if (id && (e.key === "Enter" || e.key === " ")) {
@@ -154,7 +168,7 @@ function Flow({ ui }: { ui: number }) {
 function deeper(dir: Director, change: number, aim = { x: dir.w / 2, y: dir.h / 2 }) {
   const s = dir.scene!;
   const v = dir.view;
-  if (change < 0.98 && v.zoom < dir.fitted * 0.62) {
+  if (change < 0.98 && v.zoom < Math.min(dir.fitted, dir.whole) * 0.62) {
     const n = get().byId.get(s.focus);
     if (n?.parent) return up(), true;
     return false;
@@ -173,11 +187,11 @@ function deeper(dir: Director, change: number, aim = { x: dir.w / 2, y: dir.h / 
   return true;
 }
 
-export function Stage({ ui }: { ui: number }) {
+export function Stage(room: Room) {
   useEffect(() => () => set({ hover: null }), []);
   return (
     <ReactFlowProvider>
-      <Flow ui={ui} />
+      <Flow {...room} />
     </ReactFlowProvider>
   );
 }

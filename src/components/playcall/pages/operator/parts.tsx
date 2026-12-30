@@ -141,7 +141,7 @@ export function Spots({
       >
         <circle r={r + 4 / s} fill={DEEP} opacity=".55" />
         <circle r={r} fill={quiet ? DEEP : color} stroke={selected === g ? "#fff" : quiet ? color : "#070C15"} strokeWidth={(selected === g ? 3 : 2) / s} />
-        <text textAnchor="middle" dy=".35em" fontSize={r * 0.95} fontWeight="760" fill={quiet ? color : "#1A0308"} className="still">
+        <text textAnchor="middle" dy=".35em" fontSize={Math.max(r * 0.95, 11.2 / s)} fontWeight="760" fill={quiet ? color : "#1A0308"} className="still">
           {n}
         </text>
       </g>
@@ -246,8 +246,8 @@ export function Throws({ casts, color = OPP, opacity = 1, reach = 5, on }: { cas
         <Util u={p.u} v={p.v} ability={p.a} r={r} color={color} opacity={opacity * (0.5 + 0.5 * (p.n / most))} tip={`${abilityName(p.a)}|${p.list[0].player}, thrown from here in ${plural(p.n, "round")}`} />
         {p.n > 1 && (
           <g transform={`translate(${p.u * 1000 + r} ${p.v * 1000 - r})`}>
-            <circle r={7.4 / s} fill={INK} stroke={DEEP} strokeWidth={1.5 / s} />
-            <text textAnchor="middle" dy=".36em" fontSize={9.6 / s} fontWeight="760" fill={DEEP} className="still">
+            <circle r={8.4 / s} fill={INK} stroke={DEEP} strokeWidth={1.5 / s} />
+            <text textAnchor="middle" dy=".36em" fontSize={11.2 / s} fontWeight="760" fill={DEEP} className="still">
               {p.n}
             </text>
           </g>

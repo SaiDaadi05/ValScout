@@ -97,7 +97,7 @@ export function CoachDrawing({ d }: { d: Drawing }) {
               {src ? (
                 <image href={src} x={a.u * 1000 - 20} y={a.v * 1000 - 20} width={40} height={40} clipPath="url(#coach-clip)" />
               ) : (
-                <text x={a.u * 1000} y={a.v * 1000 + 6} textAnchor="middle" fontSize="18" fontWeight="700" fill="#F1F5F9">
+                <text x={a.u * 1000} y={a.v * 1000 + 12} textAnchor="middle" fontSize="35" fontWeight="700" fill="#F1F5F9">
                   {a.agent.slice(0, 2).toUpperCase()}
                 </text>
               )}

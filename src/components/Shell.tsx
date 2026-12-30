@@ -16,9 +16,9 @@ import { desk } from "./board/desk";
 import { useStore } from "./board/store";
 import { useFrame } from "./playcall/PlaycallContext";
 import { TreeReading } from "./playcall/pages/operator/tree/TreeBars";
-import { Narrow } from "./playcall/Narrow";
+import { Narrow, useZoomedIn } from "./playcall/Narrow";
 import { Present } from "./playcall/Present";
-import { ScaledBar, Stage } from "./playcall/Stage";
+import { ScaledBar, Stage, useFrameScale } from "./playcall/Stage";
 import { ACCENT } from "@/lib/format";
 import { shortTeam } from "@/lib/playcall/names";
 import { DATA_VERSION } from "@/lib/types";
@@ -141,8 +141,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { engine, evidence, close, presenting, present } = useFrame();
   const [filtersOn, setFiltersOn] = useState<string | null>(null);
   const filtersOpen = filtersOn === page.href;
-  // somebody asked for the full page in a window too narrow for it, as when they zoom in
-  const [anyway, setAnyway] = useState(false);
+  // somebody asked for the full page in a window too narrow for it
+  const [asked, setAsked] = useState(false);
+  // or zoomed in until it became too narrow: they want the page larger, not gone
+  const zoomedIn = useZoomedIn();
+  const anyway = asked || zoomedIn;
+  const { slim, low } = useFrameScale();
   // the board can take the whole window
   const alone = useStore(desk.ui, (u) => u.full) && page.href === "/coach";
   useEffect(() => {
@@ -155,7 +159,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", escape);
   }, [evidence, close]);
   return (
-    <div className={anyway ? "app anyway" : "app"}>
+    <div className={`app${anyway ? " anyway" : ""}${slim || low ? " cramped" : ""}`}>
       {!alone && (
         <ScaledBar height="header">
           {(style) => (
@@ -169,7 +173,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <div className="app-main">
         <main className="app-page">
           {page.screen === "map" ? (
-            <Stage overlay={engine && evidence && <Evidence key={evidence.title} e={evidence} close={close} />}>{children}</Stage>
+            <Stage whole={page.href === "/coach"} overlay={engine && evidence && <Evidence key={evidence.title} e={evidence} close={close} />}>{children}</Stage>
           ) : page.screen === "film" ? (
             <Suspense>
               <FilmStage>{children}</FilmStage>
@@ -202,7 +206,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       {presenting && engine && page.href !== "/operator" && <Present close={() => present(false)} />}
       <Tip />
-      <Narrow brief={page.href === "/brief"} showAnyway={() => setAnyway(true)} />
+      <Narrow brief={page.href === "/brief"} showAnyway={() => setAsked(true)} />
     </div>
   );
 }
