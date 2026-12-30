@@ -53,6 +53,14 @@
     min-height: 0;
     position: relative;
   }
+  & .a-source {
+    flex: none;
+    padding-top: 4px;
+    font-size: 14px;
+    line-height: 18px;
+    text-align: center;
+    color: var(--a-soft);
+  }
   & .a-which {
     position: absolute;
     left: 0;

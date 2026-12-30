@@ -109,6 +109,9 @@ function useTelling() {
 
 // ---- the page
 
+/** Said in every view of a round here, because the name of the page could promise footage. */
+const SOURCE = "Map replay from match data, not video";
+
 const left = new Map<string, number>();
 export interface Layers { names: boolean; trails: boolean; util: boolean; guess: boolean }
 const ALL_LAYERS: Layers = { names: true, trails: true, util: true, guess: true };
@@ -294,6 +297,7 @@ function Broadcast({ r }: { r: Round }) {
             </MapView>
           )}
         </Fit>
+        <p className="a-source">{SOURCE}</p>
       </section>
       {!quiet && <Team r={r} t={play.t} sel={sel} onPick={(j) => setWho(sel === j ? null : j)} />}
       <footer className="a-bottom">
@@ -530,6 +534,7 @@ function Versus({ r, q, play, seek, similar, layers, pick }: { r: Round; q: Roun
       {picture(r)}
       {picture(q)}
       <aside className="a-alike">
+        <p className="a-soft">{SOURCE}</p>
         <h2>{part === null ? "They never part clearly" : `They part at about ${clock(part)}`}</h2>
         <p className="a-soft">{part === null ? "At no time do two or more attackers stand around different places before the first plant." : `From there two or more attackers are around another part of the map. What made ${r.s === 0 ? T : "the attackers"} choose is not in the records.`}</p>
         {part !== null && <button className="a-link" onClick={() => seek(part)}>Go to {clock(part)}</button>}
